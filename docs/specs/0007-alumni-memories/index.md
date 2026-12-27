@@ -5,7 +5,7 @@
 
 ## Summary
 
-Two new tabs in People. **Alumni** shows the graduates of the department, first of all on a map of where they work. The administrator marks a series when it graduates. **Memories** has an album for each series. Its students add photos, and the page is made to be watched.
+Two new tabs in People. **Alumni** shows the graduates of the department, first of all on a map of where they work. The administrator marks a series when it graduates. **Memories** has an album for each series, which only that series can see. Its students add photos, and the page is made to be watched.
 
 ## Requirements
 
@@ -16,9 +16,9 @@ Two new tabs in People. **Alumni** shows the graduates of the department, first 
 - **AC-5**: A graduate adds, changes and takes away their own workplace: a company or university, a job if they like, and a city from a list. The form says who can see it.
 - **AC-6**: The administrator can do the same for any graduate, also for one without an account, with a roll number and a name.
 - **AC-7**: A second view shows graduates by series. Somebody who shares neither a workplace nor a profile is not shown.
-- **AC-8**: Every student can look at every album. Students of a series, its class representative and the administrator can add photos to it.
+- **AC-8**: Only the students of a series can look at its album and add photos to it, also after they graduate. A student who studies with another series after a re-add has the album of that series. The administrator can open every album, to take away what should not be there.
 - **AC-9**: Up to 40 photos can be chosen at a time, each with a caption if they like and a day. The day is read from the photo.
-- **AC-10**: A photo is made smaller in the browser. The server makes its own pictures of it and drops everything hidden in it, such as the place. Only signed in students can load a photo.
+- **AC-10**: A photo is made smaller in the browser. The server makes its own pictures of it and drops everything hidden in it, such as the place. Its address only answers who may see the album. To anyone else the photo is not there.
 - **AC-11**: Who added a photo, the class representative of the series and the administrator can change its caption and day, or delete it.
 - **AC-12**: One series may use 60 MB and all albums together 200 MB, about 170 and 600 photos.
 - **AC-13**: An album opens with a cover that slowly moves through some of its photos, then shows all of them by year, in rows of one height. A photo opens on the whole screen. Watch plays the album from the first day to the last.
@@ -52,7 +52,7 @@ Two new tabs in People. **Alumni** shows the graduates of the department, first 
 | `removeWorkplace`               | The graduate, administrator |                                           |
 | `GET /api/places`               | Anyone                      |                                           |
 | `POST /api/memories`            | As in **AC-8**              | Another series, not a photo, album full   |
-| `GET /api/memories/[id]/[size]` | Any signed in student       | Not found                                 |
+| `GET /api/memories/[id]/[size]` | As in **AC-8**              | Not found, also for another series        |
 | `changeMemory`, `deleteMemory`  | As in **AC-11**             | Not theirs                                |
 
 ## Build plan

@@ -22,11 +22,9 @@ function there(image: HTMLImageElement | null) {
 export default function Album({
   code,
   pictures,
-  canAdd,
 }: {
   code: string;
   pictures: Memory[];
-  canAdd: boolean;
 }) {
   const [open, setOpen] = useState<{ id: string; play: boolean } | null>(null);
   const still = useReducedMotion();
@@ -63,19 +61,16 @@ export default function Album({
         <EmptyNote
           title={`The album of ${name} is empty`}
           action={
-            canAdd && (
-              <AddPhotos code={code}>
-                <Button data-guide="add-photos">
-                  <ImagePlus aria-hidden />
-                  Add photos
-                </Button>
-              </AddPhotos>
-            )
+            <AddPhotos code={code}>
+              <Button data-guide="add-photos">
+                <ImagePlus aria-hidden />
+                Add photos
+              </Button>
+            </AddPhotos>
           }
         >
-          {canAdd
-            ? "Add the first tour, the last lab and everything between. All of you can add photos."
-            : `Its photos will appear here when somebody of ${name} adds them.`}
+          Add the first tour, the last lab and everything between. All of you
+          can add photos.
         </EmptyNote>
       </>
     );
@@ -103,18 +98,16 @@ export default function Album({
           {several ? <Play aria-hidden /> : <Expand aria-hidden />}
           {several ? "Watch" : "See the photo"}
         </Button>
-        {canAdd && (
-          <AddPhotos code={code}>
-            <Button
-              data-guide="add-photos"
-              variant="ghost"
-              className="border-white/50 bg-black/30 text-white hover:bg-black/50 hover:text-white dark:hover:bg-black/50"
-            >
-              <ImagePlus aria-hidden />
-              Add photos
-            </Button>
-          </AddPhotos>
-        )}
+        <AddPhotos code={code}>
+          <Button
+            data-guide="add-photos"
+            variant="ghost"
+            className="border-white/50 bg-black/30 text-white hover:bg-black/50 hover:text-white dark:hover:bg-black/50"
+          >
+            <ImagePlus aria-hidden />
+            Add photos
+          </Button>
+        </AddPhotos>
       </Cover>
       <div ref={list} data-guide="photos" className="flex flex-col gap-10">
         {/* The cover shows the class photo already, when it is the only one. */}
@@ -174,9 +167,8 @@ export default function Album({
       </div>
       {!dated.length && (
         <EmptyNote title="Only the class photo is here so far">
-          {canAdd
-            ? "Add the first tour, the last lab and everything between. All of you can add photos."
-            : `More will appear when somebody of ${name} adds them.`}
+          Add the first tour, the last lab and everything between. All of you
+          can add photos.
         </EmptyNote>
       )}
       {open && (

@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { getImageProps } from "next/image";
 import { getScheduleDb } from "@/db";
 import { memories } from "@/db/schema";
@@ -8,10 +8,13 @@ import { studentDirectory } from "@/lib/student-directory";
 import { classPhotos } from "./class-photos";
 import type { Memory } from "./words";
 
-/** Whether this person may add pictures to the album of a series. */
-export const canAdd = (access: ScheduleAccess, code: string) =>
+/**
+ * An album is only for the series itself, to look at and to add to. The
+ * administrator sees them all, to take away what should not be there.
+ */
+export const canSeeAlbum = (access: ScheduleAccess, code: string) =>
   access.configuredSeriesCodes.includes(code) &&
-  (access.ownSeries === code || canEditSeries(access, code));
+  (access.isAdmin || access.ownSeries === code);
 
 function classPhoto(code: string): Memory[] {
   const photo = classPhotos[code];
@@ -34,6 +37,7 @@ function classPhoto(code: string): Memory[] {
 
 /** The album of a series, from the class photo and the first day to the last. */
 export async function loadAlbum(access: ScheduleAccess, code: string) {
+  if (!canSeeAlbum(access, code)) return [];
   const roll = access.studentId.slice(8);
   const [rows, { people }] = await Promise.all([
     getScheduleDb()
@@ -65,23 +69,20 @@ export async function loadAlbum(access: ScheduleAccess, code: string) {
   ];
 }
 
-/** How many photos each album has, without the class photo. */
-export async function countAlbums() {
-  const rows = await getScheduleDb()
-    .select({
-      code: memories.seriesCode,
-      count: sql<number>`count(*)`.mapWith(Number),
-    })
-    .from(memories)
-    .groupBy(memories.seriesCode);
-  return new Map(rows.map(({ code, count }) => [code, count]));
-}
-
 /** One picture. Only its own column is read, so nothing loads for nothing. */
-export async function loadPicture(id: string, size: "small" | "large") {
+export async function loadPicture(
+  access: ScheduleAccess,
+  id: string,
+  size: "small" | "large",
+) {
   const [row] = await getScheduleDb()
-    .select({ data: memories[size] })
+    .select({ data: memories[size], code: memories.seriesCode })
     .from(memories)
-    .where(eq(memories.id, id));
-  return row?.data;
+    .where(
+      and(
+        eq(memories.id, id),
+        access.isAdmin ? undefined : eq(memories.seriesCode, access.ownSeries),
+      ),
+    );
+  return row && canSeeAlbum(access, row.code) ? row.data : undefined;
 }

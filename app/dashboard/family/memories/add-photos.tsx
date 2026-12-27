@@ -55,9 +55,9 @@ export default function AddPhotos({
         <SheetHeader>
           <SheetTitle>Add photos to {code} Series</SheetTitle>
           <SheetDescription>
-            Every student of the department can see them, with your name. The
-            place a photo was taken is never sent. Ask your friends before you
-            share a photo of them.
+            Only {code} Series and the administrator can see them, with your
+            name. The place a photo was taken is never sent. Ask your friends
+            before you share a photo of them.
           </SheetDescription>
         </SheetHeader>
         <Chosen code={code} onDone={() => setOpen(false)} />

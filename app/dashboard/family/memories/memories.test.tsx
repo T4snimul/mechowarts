@@ -52,7 +52,7 @@ const pictures = [
   photo("b", { takenOn: "2026-02-01" }),
 ];
 const album = (more: object = {}) =>
-  render(<Album code="24" pictures={pictures} canAdd {...more} />);
+  render(<Album code="24" pictures={pictures} {...more} />);
 const count = () =>
   within(screen.getByRole("dialog")).getByText(/^\d+ of \d+$/);
 
@@ -126,14 +126,13 @@ it("lets only who may do it delete a photo", async () => {
   await vi.waitFor(() => expect(count().textContent).toBe("3 of 3"));
 });
 
-it("says how an empty album fills, to who can and who can't", () => {
+it("says how an empty album fills", () => {
   album({ pictures: [] });
   expect(screen.getByText("The album of 24 Series is empty")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Add photos" })).toBeTruthy();
   cleanup();
-  album({ pictures: [pictures[0]], canAdd: false });
+  album({ pictures: [pictures[0]] });
   expect(screen.getByText(/Only the class photo/)).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Add photos" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Watch" })).toBeNull();
   // The cover may only show a part of it.
   fireEvent.click(screen.getByRole("button", { name: "See the photo" }));

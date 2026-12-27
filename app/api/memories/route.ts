@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
 import { memories } from "@/db/schema";
 import { guestMode, NOT_FOR_GUESTS } from "@/lib/guest-rules";
-import { canAdd } from "@/lib/memories/data";
+import { canSeeAlbum } from "@/lib/memories/data";
 import { keepPicture } from "@/lib/memories/pictures";
 import { memoryInput } from "@/lib/memories/rules";
 import {
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
       return refuse(413, "This photo is too big.");
     const form = await request.formData();
     const code = String(form.get("series") ?? "");
-    if (!canAdd(access, code))
+    if (!canSeeAlbum(access, code))
       return refuse(403, "You can only add photos to your own series.");
     const read = memoryInput.safeParse({
       caption: form.get("caption") ?? "",

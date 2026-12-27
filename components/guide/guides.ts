@@ -393,7 +393,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: '[data-guide="albums"]',
       title: "Every series has an album",
-      text: "Look at the others too. Only students of a series add to its own.",
+      text: "You see them all as the administrator. Students only see the album of their own series.",
     },
   ],
   "My profile": [
@@ -487,7 +487,7 @@ const hints: Record<string, string[]> = {
     "Search a blood group to find students who share it.",
     "Tap a person to see how to reach them.",
     "Search a company on the Alumni map to find a graduate who works there.",
-    "Every series has an album in Memories. You can add photos to yours.",
+    "Your series has its own album in Memories. Only your series can see it.",
   ],
   Chat: ["Make a group for your lab team or project."],
   Profile: [

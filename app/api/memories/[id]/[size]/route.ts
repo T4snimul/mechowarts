@@ -1,21 +1,21 @@
 import { z } from "zod";
 import { guestMode } from "@/lib/guest-rules";
 import { loadPicture } from "@/lib/memories/data";
-import { getStudentSession } from "@/lib/student-session";
+import { getScheduleAccess } from "@/lib/schedule/access";
 
 type Context = { params: Promise<{ id: string; size: string }> };
 
-/** A picture of an album, for every student who is signed in. */
+/** A picture of an album, for the series it belongs to. */
 export async function GET(_request: Request, { params }: Context) {
-  const [{ id, size }, session] = await Promise.all([
+  const [{ id, size }, access] = await Promise.all([
     params,
-    getStudentSession(),
+    getScheduleAccess(),
   ]);
-  if (!session?.allowed || session.pendingApproval || guestMode())
-    return new Response(null, { status: 401 });
+  if (!access || guestMode()) return new Response(null, { status: 401 });
   if (!z.uuid().safeParse(id).success || (size !== "small" && size !== "large"))
     return new Response(null, { status: 404 });
-  const picture = await loadPicture(id, size);
+  // Of another series, it looks the same as one that isn't there.
+  const picture = await loadPicture(access, id, size);
   if (!picture) return new Response(null, { status: 404 });
   return new Response(new Uint8Array(picture), {
     headers: {

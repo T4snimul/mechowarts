@@ -14,6 +14,10 @@
   --input: #788b8d;
   --ring: #0f766e;
   --night: #0b181b;
+  /* What a phone gains when its address bar goes away. The pinned scenes are as
+     tall as the screen with the bar, so that nothing in them moves or gets cut.
+     Their ground goes on below, into this strip. */
+  --strip: calc(100lvh - 100svh);
   color: var(--foreground);
   background: var(--background);
   overflow: clip;
@@ -62,7 +66,7 @@
 .stage::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 0 0 calc(var(--strip) * -1);
   pointer-events: none;
 }
 .stage::before {
@@ -127,7 +131,7 @@
   position: absolute;
   inset: 0;
   width: 100%;
-  height: 100%;
+  height: calc(100% + var(--strip));
   opacity: 0;
   transition: opacity 0.5s;
 }
@@ -149,22 +153,17 @@
   .stage {
     min-height: max(46rem, 100svh);
   }
+  /* Short phones: keep the gears below the sign-in note. A media query on the
+     height would resize them when the address bar goes away. The gears rise into
+     the room that the words leave. */
   .still {
     left: 50%;
     top: auto;
-    bottom: 0;
-    width: min(100%, 26rem);
+    bottom: clamp(-2rem, (100svh - 45rem) * 2, 0rem);
+    width: min(100%, clamp(18rem, 18rem + (100svh - 43rem) * 4, 26rem));
     height: auto;
-    transform: translate(-50%, 24%) scale(calc(1 + var(--p) * 1.6))
-      rotate(calc(var(--p) * 80deg));
-  }
-}
-/* Short phones: keep the gears below the sign-in note. */
-@media (max-width: 899px) and (max-height: 44rem) {
-  .still {
-    width: 18rem;
-    transform: translate(-50%, 34%) scale(calc(1 + var(--p) * 1.6))
-      rotate(calc(var(--p) * 80deg));
+    transform: translate(-50%, max(-50%, 24% - var(--p) * var(--p) * 200%))
+      scale(calc(1 + var(--p) * 1.6)) rotate(calc(var(--p) * 80deg));
   }
 }
 /* Hold the scene while the gears close. scene.tsx uses this query. */
@@ -178,6 +177,9 @@
     top: 0;
     height: 100svh;
     min-height: 0;
+    overflow: visible;
+    clip-path: inset(0 0 calc(var(--strip) * -1));
+    box-shadow: 0 var(--strip) var(--background);
     opacity: calc((1 - var(--p)) * 7);
   }
   .intro {

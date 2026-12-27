@@ -76,8 +76,23 @@
   }
 }
 @media (max-width: 899px) {
+  /* Short phones need smaller words, to clear the scene below them. A media
+     query on the height would resize them when the address bar goes away. */
   .copy {
-    padding-top: 1.5rem;
+    --room: clamp(0rem, 100svh - 44rem, 4rem);
+    padding-top: calc(1rem + var(--room) / 8);
+  }
+  .title {
+    margin-top: calc(0.375rem + var(--room) * 0.09);
+    font-size: calc(1.75rem + var(--room) / 16);
+  }
+  .text {
+    margin-top: calc(0.5rem + var(--room) / 16);
+    font-size: calc(0.875rem + var(--room) / 32);
+  }
+  .status {
+    margin-top: calc(0.5rem + var(--room) / 8);
+    font-size: calc(0.875rem + var(--room) / 32);
   }
   /* Leave room for the floating Sign in button. */
   .copy .title {
@@ -87,23 +102,6 @@
     border-width: 0.25rem;
     border-radius: 0.75rem;
     padding: 0.5rem 0.625rem;
-  }
-}
-/* Short phones need the copy to clear the scene below it. */
-@media (max-width: 899px) and (max-height: 48rem) {
-  .copy {
-    padding-top: 1rem;
-  }
-  .title {
-    margin-top: 0.375rem;
-    font-size: 1.75rem;
-  }
-  .text,
-  .status,
-  .hint {
-    margin-top: 0.5rem;
-    font-size: 0.875rem;
-    line-height: 1.5;
   }
 }
 
@@ -116,6 +114,9 @@
     top: 0;
     height: 100svh;
     min-height: 0;
+    /* Open at the bottom, for the ground that fills the strip. */
+    overflow: visible;
+    clip-path: inset(0 0 calc(var(--strip) * -1));
   }
   .hint {
     display: block;

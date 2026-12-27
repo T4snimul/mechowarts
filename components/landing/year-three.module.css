@@ -30,6 +30,7 @@
   height: 22%;
   background: #bd8652;
   border-top: 10px solid #d6a56c;
+  box-shadow: 0 var(--strip) #bd8652;
 }
 .arm {
   position: absolute;

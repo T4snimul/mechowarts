@@ -23,6 +23,7 @@
   background: var(--wall);
 }
 .night {
+  bottom: calc(var(--strip) * -1);
   background: var(--night);
   opacity: calc(var(--shade) * (1 - var(--dawn)));
 }
@@ -32,6 +33,7 @@
   height: 34%;
   background: #bd8652;
   border-top: 10px solid #d6a56c;
+  box-shadow: 0 var(--strip) #bd8652;
 }
 .decor {
   position: absolute;

@@ -9,6 +9,8 @@ import { POST } from "./route";
 
 const state = vi.hoisted(() => ({
   access: null as Record<string, unknown> | null,
+  /** Whether the administrator has admin editing on. */
+  editing: false,
   used: { all: 0, here: 0 },
   row: undefined as { data: Buffer; code: string } | undefined,
   mine: true,
@@ -16,6 +18,11 @@ const state = vi.hoisted(() => ({
   where: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: () => (state.editing ? { value: "1" } : undefined),
+  }),
+}));
 vi.mock("@/lib/schedule/access", () => ({
   getScheduleAccess: async () => state.access,
   noAccessReason: async () => "Sign in again.",
@@ -24,7 +31,9 @@ vi.mock("@/lib/schedule/access", () => ({
     code: string,
   ) => access.isAdmin || access.editableSeries.includes(code),
 }));
-vi.mock("@/lib/student-directory", () => ({ studentDirectory: vi.fn() }));
+vi.mock("@/lib/student-directory", () => ({
+  studentDirectory: async () => ({ people: [] }),
+}));
 vi.mock("@/db", () => {
   const changed = {
     where: (where: unknown) => {
@@ -37,9 +46,12 @@ vi.mock("@/db", () => {
     select: () => ({
       from: () =>
         Object.assign(Promise.resolve([state.used]), {
-          where: async (where: unknown) => {
+          where: (where: unknown) => {
             state.where(where);
-            return state.row ? [state.row] : [];
+            return Object.assign(
+              Promise.resolve(state.row ? [state.row] : []),
+              { orderBy: async () => [] },
+            );
           },
         }),
     }),
@@ -87,6 +99,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("GUEST_DEMO", "");
   state.access = student;
+  state.editing = false;
   state.used = { all: 0, here: 0 };
   state.row = { data: Buffer.from("webp"), code: "24" };
   state.mine = true;
@@ -129,6 +142,8 @@ it("lets the administrator add to every series that is there, and nobody else", 
   state.access = { ...student, editableSeries: ["23"] };
   expect((await add({ series: "23" }))[0]).toBe(403);
   state.access = { ...student, isAdmin: true };
+  expect((await add({ series: "23" }))[0]).toBe(403);
+  state.editing = true;
   expect((await add({ series: "23" }))[0]).toBe(200);
   expect((await add({ series: "99" }))[0]).toBe(403);
 });
@@ -166,8 +181,36 @@ it("keeps the photos of a series from every other series", async () => {
   expect(asked.params).toEqual([ID, "24"]);
   state.access = { ...student, ownSeries: "23" };
   expect((await get()).status).toBe(200);
+  // The administrator is a student like any other until editing is on.
   state.access = { ...student, isAdmin: true };
+  expect((await get()).status).toBe(404);
+  state.editing = true;
   expect((await get()).status).toBe(200);
+});
+
+it("keeps the class photo of a series from the others too", async () => {
+  const [own] = await loadAlbum(student as never, "24");
+  expect(own.small).toBe("/api/memories/class-24/small");
+  for (const [size, format] of [
+    ["small", "webp"],
+    ["large", "jpeg"],
+  ]) {
+    const response = await get("class-24", size);
+    expect(response.headers.get("content-type")).toBe("image/" + format);
+    const about = await sharp(await response.arrayBuffer()).metadata();
+    expect(about.format).toBe(format);
+    // The page keeps the right room for it.
+    expect(about.width / about.height).toBeCloseTo(own.width / own.height, 1);
+    expect((await get("class-23", size)).status).toBe(404);
+  }
+  expect((await get("class-99")).status).toBe(404);
+  expect((await get("class-24", "../24")).status).toBe(404);
+  state.access = { ...student, isAdmin: true };
+  expect((await get("class-23")).status).toBe(404);
+  state.editing = true;
+  expect((await get("class-23")).status).toBe(200);
+  state.access = null;
+  expect((await get("class-24")).status).toBe(401);
 });
 
 it("changes and deletes only what is one's own", async () => {

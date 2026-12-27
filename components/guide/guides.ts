@@ -393,7 +393,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: '[data-guide="albums"]',
       title: "Every series has an album",
-      text: "You see them all as the administrator. Students only see the album of their own series.",
+      text: "You see them all while admin editing is on. Students only see the album of their own series.",
     },
   ],
   "My profile": [

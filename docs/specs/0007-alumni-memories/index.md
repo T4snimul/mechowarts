@@ -16,7 +16,7 @@ Two new tabs in People. **Alumni** shows the graduates of the department, first 
 - **AC-5**: A graduate adds, changes and takes away their own workplace: a company or university, a job if they like, and a city from a list. The form says who can see it.
 - **AC-6**: The administrator can do the same for any graduate, also for one without an account, with a roll number and a name.
 - **AC-7**: A second view shows graduates by series. Somebody who shares neither a workplace nor a profile is not shown.
-- **AC-8**: Only the students of a series can look at its album and add photos to it, also after they graduate. A student who studies with another series after a re-add has the album of that series. The administrator can open every album, to take away what should not be there.
+- **AC-8**: Only the students of a series can look at its album and add photos to it, also after they graduate. A student who studies with another series after a re-add has the album of that series. The administrator sees only their own too, until they turn on admin editing in My profile. Then every album opens, to take away what should not be there.
 - **AC-9**: Up to 40 photos can be chosen at a time, each with a caption if they like and a day. The day is read from the photo.
 - **AC-10**: A photo is made smaller in the browser. The server makes its own pictures of it and drops everything hidden in it, such as the place. Its address only answers who may see the album. To anyone else the photo is not there.
 - **AC-11**: Who added a photo, the class representative of the series and the administrator can change its caption and day, or delete it.
@@ -31,7 +31,7 @@ Two new tabs in People. **Alumni** shows the graduates of the department, first 
 - **Adding a workplace is the choice to be seen.** It needs no second setting. The rest of a profile keeps its own.
 - **A mark on the series, not on each student.** It is one press a year, and the series after a re-add is known already.
 - **Photos in the database for now**, as paid notes are. The limits in **AC-12** protect the rest of the app. Each picture is loaded once by each device. A file service can replace the two picture columns later.
-- **The class photos** of 21 to 24 Series were in the app already. Each opens the album of its series and is not in the database.
+- **The class photos** of 21 to 24 Series were in the app already. Each opens the album of its series. They are files in `data/class-photos`, not in the database, and follow **AC-8** like every other photo.
 
 ## Data
 

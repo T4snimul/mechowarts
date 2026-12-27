@@ -1,6 +1,8 @@
 import "server-only";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { and, asc, eq } from "drizzle-orm";
-import { getImageProps } from "next/image";
+import { z } from "zod";
 import { getScheduleDb } from "@/db";
 import { memories } from "@/db/schema";
 import { canEditSeries, type ScheduleAccess } from "@/lib/schedule/access";
@@ -10,11 +12,17 @@ import type { Memory } from "./words";
 
 /**
  * An album is only for the series itself, to look at and to add to. The
- * administrator sees them all, to take away what should not be there.
+ * administrator sees the others too, to take away what should not be there, but
+ * only while admin editing is on: ask with `getDashboardAccess`.
  */
 export const canSeeAlbum = (access: ScheduleAccess, code: string) =>
   access.configuredSeriesCodes.includes(code) &&
   (access.isAdmin || access.ownSeries === code);
+
+const address = (id: string) => ({
+  small: `/api/memories/${id}/small`,
+  large: `/api/memories/${id}/large`,
+});
 
 function classPhoto(code: string): Memory[] {
   const photo = classPhotos[code];
@@ -22,11 +30,8 @@ function classPhoto(code: string): Memory[] {
   return [
     {
       ...photo,
+      ...address("class-" + code),
       id: "class-" + code,
-      // Twice this size, which is sharp on every screen.
-      small: getImageProps({ src: photo.src, alt: "", width: 540, height: 304 })
-        .props.src,
-      large: photo.src,
       caption: `Mechatronics, ${code} Series`,
       takenOn: null,
       by: null,
@@ -61,20 +66,33 @@ export async function loadAlbum(access: ScheduleAccess, code: string) {
     ...classPhoto(code),
     ...rows.map(({ roll: by, ...row }): Memory => ({
       ...row,
-      small: `/api/memories/${row.id}/small`,
-      large: `/api/memories/${row.id}/large`,
+      ...address(row.id),
       by: names.get(by) ?? by,
       mine: runs || by === roll,
     })),
   ];
 }
 
-/** One picture. Only its own column is read, so nothing loads for nothing. */
+/** One picture, if this person may see its album. */
 export async function loadPicture(
   access: ScheduleAccess,
   id: string,
   size: "small" | "large",
 ) {
+  const code = /^class-(\d\d)$/.exec(id)?.[1];
+  if (code) {
+    if (!classPhotos[code] || !canSeeAlbum(access, code)) return;
+    const [end, type] =
+      size === "small" ? [".webp", "image/webp"] : [".jpg", "image/jpeg"];
+    const file = join(
+      process.cwd(),
+      "data/class-photos",
+      `${code}-${size}${end}`,
+    );
+    return { data: await readFile(file), type };
+  }
+  if (!z.uuid().safeParse(id).success) return;
+  // Only its own column is read, so nothing loads for nothing.
   const [row] = await getScheduleDb()
     .select({ data: memories[size], code: memories.seriesCode })
     .from(memories)
@@ -84,5 +102,6 @@ export async function loadPicture(
         access.isAdmin ? undefined : eq(memories.seriesCode, access.ownSeries),
       ),
     );
-  return row && canSeeAlbum(access, row.code) ? row.data : undefined;
+  if (row && canSeeAlbum(access, row.code))
+    return { data: row.data, type: "image/webp" };
 }

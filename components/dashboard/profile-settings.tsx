@@ -79,7 +79,8 @@ export default function ProfileSettings({
                 Admin editing
                 <span className="text-muted-foreground block text-sm">
                   Adds editing to Courses and Calendar, and hides your own
-                  attendance and marks there. The Admin pages can always edit.
+                  attendance and marks there. Opens the Memories of every series
+                  too. The Admin pages can always edit.
                 </span>
               </span>
               <Switch

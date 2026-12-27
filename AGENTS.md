@@ -42,7 +42,7 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md`. Specs: `docs/specs/
 - Domain data is in Postgres: tables in `db/schema.ts`, migrations in `drizzle/` (`pnpm db:migrate` before the code that needs them goes live). `data/` holds what ships with the app: the curriculum, faculty and staff, and the lessons.
 - Never commit `.env.local`; document every new variable in `.env.example`.
 - Lessons: each is one file in `data/lessons/<course>/`, with its voice in `public/lessons`. Follow `docs/specs/0006-lessons/writing.md`, and run `scripts/lessons/check.mjs`. After changing a `say`, record it again with `scripts/lessons/voice.py`, or the tests fail. Never write a past question into one.
-- Alumni map: `public/map/world.json` and `data/places.json` are made by `scripts/map/build.mjs`. Never edit them by hand. Photos in `memories` are big, so always name the columns you select. Only the series itself and the administrator may see them: ask `canSeeAlbum` in `lib/memories/data.ts`.
+- Alumni map: `public/map/world.json` and `data/places.json` are made by `scripts/map/build.mjs`. Never edit them by hand. Photos in `memories` are big, so always name the columns you select. Only the series itself may see them, and the administrator while admin editing is on: ask `canSeeAlbum` in `lib/memories/data.ts` with `getDashboardAccess()`. Never put a photo of students in `public/`.
 - Design system: build all UI to `design.md` (art direction and the maximalist product bar); token values live in CSS.
 
 ## Agent skills

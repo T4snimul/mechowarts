@@ -11,7 +11,8 @@ import {
   MOST_UPLOAD_BYTES,
   UPLOAD_HEADER,
 } from "@/lib/memories/words";
-import { getScheduleAccess, noAccessReason } from "@/lib/schedule/access";
+import { noAccessReason } from "@/lib/schedule/access";
+import { getDashboardAccess } from "@/lib/schedule/dashboard-access";
 
 const refuse = (status: number, error: string) =>
   Response.json({ error }, { status });
@@ -19,7 +20,7 @@ const refuse = (status: number, error: string) =>
 /** Adds one picture to the album of a series. */
 export async function POST(request: Request) {
   try {
-    const access = await getScheduleAccess();
+    const access = await getDashboardAccess();
     if (!access) return refuse(401, await noAccessReason());
     if (guestMode()) return refuse(403, NOT_FOR_GUESTS);
     if (!request.headers.get(UPLOAD_HEADER))

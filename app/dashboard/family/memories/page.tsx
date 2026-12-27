@@ -2,7 +2,7 @@ import ViewLinks from "@/components/shared/view-links";
 import EmptyNote from "@/components/shared/empty-note";
 import { canSeeAlbum, loadAlbum } from "@/lib/memories/data";
 import { albumHref } from "@/lib/memories/words";
-import { getScheduleAccess } from "@/lib/schedule/access";
+import { getDashboardAccess } from "@/lib/schedule/dashboard-access";
 import { requireStudent } from "@/lib/student-session";
 import Album from "./album";
 
@@ -15,11 +15,11 @@ export default async function MemoriesPage({
 }) {
   await requireStudent();
   const [access, { series }] = await Promise.all([
-    getScheduleAccess(),
+    getDashboardAccess(),
     searchParams,
   ]);
   if (!access) return null;
-  // One for a student, all of them for the administrator.
+  // Your own, and the others only for the administrator who is editing.
   const codes = access.configuredSeriesCodes
     .filter((code) => canSeeAlbum(access, code))
     .toSorted((a, b) => b.localeCompare(a));

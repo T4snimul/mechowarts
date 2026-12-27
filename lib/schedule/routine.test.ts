@@ -8,6 +8,7 @@ import {
   ownClasses,
   semesterClasses,
 } from "./attendance";
+import type { Half } from "./groups";
 import {
   calendarDate,
   matchesFilters,
@@ -148,18 +149,18 @@ describe("personal attendance", () => {
       { ...lab, labGroup: "first" },
       { ...lab, id: "m4", day: "Tue", labGroup: "second" },
     ];
-    const days = (roll: string) =>
-      ownClasses(data, roll).map((entry) => entry.day);
-    expect(days("2408030")).toEqual(["Sat", "Mon"]);
-    expect(days("2408031")).toEqual(["Sat", "Tue"]);
+    const days = (half: Half) =>
+      ownClasses(data, half).map((entry) => entry.day);
+    expect(days("first")).toEqual(["Sat", "Mon"]);
+    expect(days("second")).toEqual(["Sat", "Tue"]);
     data.semester.routinePublishedAt = null;
-    expect(ownClasses(data, "2408030")).toEqual([]);
+    expect(ownClasses(data, "first")).toEqual([]);
   });
 
   it("offers a lab from its start and counts it from its end", () => {
     const data = baseData();
     data.semester.targetTeachingWeeks = 2;
-    const classes = ownClasses(data, "2408001");
+    const classes = ownClasses(data, "first");
     const at = (time: string) => new Date("2026-12-14T" + time + "+06:00");
     // Monday, P4 and P5: 10:50 AM to 12:30 PM.
     const first = (time: string) =>
@@ -415,7 +416,7 @@ describe("applyTestReplacements (AC-4)", () => {
     expect(week("2026-12-19")).toEqual([]);
     // It is not a class any more, so attendance never sees it.
     data.semester.targetTeachingWeeks = 1;
-    expect(ownClasses(data, "2408001")).toHaveLength(2);
+    expect(ownClasses(data, "first")).toHaveLength(2);
     data.classTests = [confirmedTest];
     expect(week("2026-12-12")).toEqual([]);
   });

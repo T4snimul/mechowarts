@@ -6,7 +6,12 @@ import { getScheduleAccess } from "@/lib/schedule/access";
 import Users from "./users";
 import PageHeader from "@/components/shared/page-header";
 import AdminPanel from "@/components/admin/admin-panel";
-import { getEmptySeries, getRoleAssignments } from "@/lib/schedule/admin-data";
+import {
+  getCurrentLevels,
+  getEmptySeries,
+  getPlacements,
+  getRoleAssignments,
+} from "@/lib/schedule/admin-data";
 import { isScheduleAdminEmail } from "@/lib/schedule/config";
 import { isWaiting } from "@/lib/roll-rules";
 import { registeredUsers } from "@/lib/student-directory";
@@ -18,11 +23,14 @@ export default async function RollAccessPage() {
   const access = await getScheduleAccess();
   if (!access || (!access.isAdmin && !access.editableSeries.length))
     return <NoAccess />;
-  const [{ users, incomplete }, roles, empty] = await Promise.all([
-    registeredUsers(access.isAdmin ? null : access.editableSeries),
-    getRoleAssignments(access.editableSeries),
-    access.isAdmin ? getEmptySeries() : [],
-  ]);
+  const [{ users, incomplete }, roles, empty, places, levels] =
+    await Promise.all([
+      registeredUsers(access.isAdmin ? null : access.editableSeries),
+      getRoleAssignments(access.editableSeries),
+      access.isAdmin ? getEmptySeries() : [],
+      getPlacements(),
+      getCurrentLevels(),
+    ]);
   // Somebody with a Google account can still sign in and answer.
   const sales = await openSales(
     getScheduleDb(),
@@ -46,13 +54,15 @@ export default async function RollAccessPage() {
         }
         detail={
           access.isAdmin
-            ? "Approve accounts, choose representatives and add series."
+            ? "Approve accounts, choose representatives, and set the semester of a student who took a re-add."
             : "Approve the accounts of your series."
         }
       />
       <Users
         users={users}
         roles={roles}
+        places={places}
+        levels={levels}
         sales={sales}
         series={access.configuredSeriesCodes}
         administrator={administrator}

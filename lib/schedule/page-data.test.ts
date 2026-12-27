@@ -104,6 +104,7 @@ describe("isArchived and isReadOnly (AC-6, AC-8)", () => {
       email: "2408020@student.ruet.ac.bd",
       isAdmin: false,
       ownSeries: "24",
+      ownGroup: "first" as const,
       ownSeriesConfigured: true,
       series: [{ code: "24", label: "24 Series" }],
       repSeries: [],

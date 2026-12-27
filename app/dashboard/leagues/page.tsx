@@ -26,7 +26,7 @@ export default async function LeaguesPage({
         guide="league-view"
         links={[
           {
-            label: access.ownSeries + " Series",
+            label: roll.slice(0, 2) + " Series",
             href: PAGE,
             open: !department,
           },

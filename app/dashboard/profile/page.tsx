@@ -17,6 +17,7 @@ import {
   toggleDashboardEdit,
 } from "@/lib/schedule/dashboard-access";
 import { getScheduleAccess } from "@/lib/schedule/access";
+import { labLabels, placeOf } from "@/lib/schedule/groups";
 import { awardBadges, loadBadges } from "@/lib/badges/data";
 import { settleDue } from "@/lib/championship/settle";
 import { clock } from "@/lib/clock";
@@ -63,6 +64,7 @@ export default async function ProfilePage() {
     };
   }
   const roles = access ? roleLines(access) : [];
+  const usual = placeOf(roll);
   return (
     // On phones the settings come last, so the details are reached first.
     <div className="mx-auto grid max-w-[70rem] gap-x-16 gap-y-8 lg:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
@@ -78,6 +80,14 @@ export default async function ProfilePage() {
             <p className="text-muted-foreground text-base tabular-nums">
               {roll} · {roll.slice(0, 2)} Series
             </p>
+            {access &&
+              (access.ownSeries !== usual.seriesCode ||
+                access.ownGroup !== usual.labGroup) && (
+                <p className="text-ink text-base">
+                  You study with {access.ownSeries} Series,{" "}
+                  {labLabels[access.ownGroup]}
+                </p>
+              )}
             {roles.map((role) => (
               <p key={role} className="text-ink text-base font-medium">
                 {role}

@@ -64,21 +64,21 @@ function data(classTests: ClassTestView[] = []): SemesterData {
 
 describe("overview agenda", () => {
   it("gives each class its start and end time", () => {
-    const { agenda } = overview(data(), "2408020", "2026-12-12");
+    const { agenda } = overview(data(), "first", "2026-12-12");
     expect(agenda).toMatchObject([
       { code: "MTE 2205", kind: "Class", time: "08:50", end: "10:30" },
     ]);
   });
 
   it("finds the next day with classes when today has none", () => {
-    const { agenda, next } = overview(data(), "2408020", "2026-12-13");
+    const { agenda, next } = overview(data(), "first", "2026-12-13");
     expect(agenda).toEqual([]);
     expect(next?.date).toBe("2026-12-19");
     expect(next?.items).toHaveLength(1);
   });
 
   it("lists a class test held outside the teaching week, once", () => {
-    const thursday = overview(data([test]), "2408020", "2026-12-17");
+    const thursday = overview(data([test]), "first", "2026-12-17");
     expect(thursday.agenda).toMatchObject([
       { kind: "Class test", time: "10:00", end: "10:45", title: "Sensors" },
     ]);
@@ -93,7 +93,7 @@ describe("overview agenda", () => {
           periodCount: 1,
         },
       ]),
-      "2408020",
+      "first",
       "2026-12-12",
     );
     expect(saturday.agenda.map((e) => e.kind)).toEqual(["Class test"]);
@@ -102,9 +102,9 @@ describe("overview agenda", () => {
   it("has nothing to show before the routine is published", () => {
     const draft = data([test]);
     draft.semester.routinePublishedAt = null;
-    const result = overview(draft, "2408020", "2026-12-12");
+    const result = overview(draft, "first", "2026-12-12");
     expect(result.agenda).toEqual([]);
     expect(result.next).toBeNull();
-    expect(overview(null, "2408020", "2026-12-12").next).toBeNull();
+    expect(overview(null, "first", "2026-12-12").next).toBeNull();
   });
 });

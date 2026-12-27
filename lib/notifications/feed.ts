@@ -14,7 +14,7 @@ import {
   todayInDhaka,
   utcMilliseconds,
 } from "@/lib/schedule/dates";
-import { groupOf, groupsOverlap } from "@/lib/schedule/groups";
+import { groupsOverlap, type Half } from "@/lib/schedule/groups";
 import { courseHref } from "@/lib/schedule/machines";
 import { noteHref, NOTES } from "@/lib/notes/words";
 import { questionHref, REPORT_XP, TAKEN_OUT } from "@/lib/questions/marking";
@@ -105,7 +105,7 @@ export type ReportNote = {
  */
 export function buildFeed({
   data,
-  roll,
+  group,
   chats,
   sales = [],
   reports = [],
@@ -115,7 +115,8 @@ export function buildFeed({
   now,
 }: {
   data: SemesterData | null;
-  roll: string;
+  /** The half of the series they are in. */
+  group: Half;
   chats: ChatNote[];
   sales?: SaleNote[];
   reports?: ReportNote[];
@@ -127,13 +128,13 @@ export function buildFeed({
 }): Note[] {
   return [
     ...(data?.semester.routinePublishedAt
-      ? [...classNotes(data, roll, now), ...testNotes(data, now)]
+      ? [...classNotes(data, group, now), ...testNotes(data, now)]
       : []),
     ...(data ? publishedNotes(data) : []),
     ...chats.map(chatNote),
     ...sales.map(saleNote),
     ...reports.map(reportNote),
-    ...newsNotes(news, roll, now),
+    ...newsNotes(news, group, now),
   ]
     .filter(
       (note) =>
@@ -150,8 +151,7 @@ export function buildFeed({
 const stillAhead = ({ key, kind }: Draft) =>
   kind === "work" || /^(test-soon|championship):/.test(key);
 
-function classNotes(data: SemesterData, roll: string, now: number): Draft[] {
-  const group = groupOf(roll);
+function classNotes(data: SemesterData, group: Half, now: number): Draft[] {
   const today = todayInDhaka(new Date(now));
   const oldest = addDays(today, -KEEP_DAYS.class);
   const absences = new Set(

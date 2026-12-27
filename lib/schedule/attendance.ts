@@ -1,5 +1,5 @@
 import { utcMilliseconds } from "./dates";
-import { groupOf, groupsOverlap } from "./groups";
+import { groupsOverlap, type Half } from "./groups";
 import { teachingWeekStarts, buildWeekEntries, entryTimes } from "./routine";
 import type { RoutineGridEntry, SemesterData } from "./types";
 
@@ -17,9 +17,8 @@ export function semesterClasses(data: SemesterData) {
 }
 
 /** Every class of the semester for the half a student is in. */
-export function ownClasses(data: SemesterData, roll: string) {
+export function ownClasses(data: SemesterData, group: Half) {
   if (!data.semester.routinePublishedAt) return [];
-  const group = groupOf(roll);
   return semesterClasses(data).filter((entry) =>
     groupsOverlap(group, entry.labGroup),
   );

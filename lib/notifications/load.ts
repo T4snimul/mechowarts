@@ -39,7 +39,6 @@ import { dueLessons } from "@/lib/lessons/reviews";
 import { countReports } from "@/lib/questions/manage";
 import { reportNews } from "@/lib/questions/practice";
 import { addDays, todayInDhaka } from "@/lib/schedule/dates";
-import { groupOf } from "@/lib/schedule/groups";
 import { buildFeed, KEEP_DAYS, type ChatNote, type SaleNote } from "./feed";
 import { chatNotification } from "./model";
 import type { News } from "./news";
@@ -76,7 +75,7 @@ export async function loadNotifications(access: ScheduleAccess) {
     now,
     notes: buildFeed({
       data,
-      roll,
+      group: access.ownGroup,
       chats,
       sales,
       reports,
@@ -107,7 +106,10 @@ const awarded = new Map<string, number>();
 async function loadNews(access: ScheduleAccess, roll: string): Promise<News> {
   // Results, XP and badges exist once a championship is marked, and somebody
   // has to be the first to come by.
-  await settleDue(access.ownSeries);
+  // Somebody who studies with another series still plays in the league of their
+  // roll, so that one comes last.
+  for (const series of new Set([access.ownSeries, roll.slice(0, 2)]))
+    await settleDue(series);
   if ((awarded.get(roll) ?? 0) < Date.now() - BADGES_EVERY_MS) {
     awarded.set(roll, Date.now());
     await awardBadges(roll);
@@ -115,7 +117,7 @@ async function loadNews(access: ScheduleAccess, roll: string): Promise<News> {
   const since = daysAgo(KEEP_DAYS.progress);
   const [told, roles, championship, league, badges, lessons, reports, waiting] =
     await Promise.all([
-      loadTold(access.ownSeries, roll),
+      loadTold(access, roll),
       loadRoles(roll),
       championshipNews(access, since),
       loadLeagueMove(roll, since),
@@ -137,13 +139,16 @@ async function loadNews(access: ScheduleAccess, roll: string): Promise<News> {
 }
 
 /** The newest news of each subject, for the current semester or this student. */
-async function loadTold(series: string, roll: string): Promise<News["told"]> {
+async function loadTold(
+  { ownSeries, ownGroup }: ScheduleAccess,
+  roll: string,
+): Promise<News["told"]> {
   const db = getScheduleDb();
   const current = db
     .select({ id: semesters.id })
     .from(semesters)
     .where(
-      and(eq(semesters.seriesCode, series), eq(semesters.state, "active")),
+      and(eq(semesters.seriesCode, ownSeries), eq(semesters.state, "active")),
     );
   const rows = await db
     .selectDistinctOn([bellNews.subject], {
@@ -161,7 +166,7 @@ async function loadTold(series: string, roll: string): Promise<News["told"]> {
       and(
         or(inArray(bellNews.semesterId, current), eq(bellNews.roll, roll)),
         // The newest may only be for the other half.
-        or(isNull(bellNews.labGroup), eq(bellNews.labGroup, groupOf(roll))),
+        or(isNull(bellNews.labGroup), eq(bellNews.labGroup, ownGroup)),
         gt(bellNews.createdAt, daysAgo(KEEP_DAYS.schedule)),
       ),
     )

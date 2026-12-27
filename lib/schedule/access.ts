@@ -4,13 +4,14 @@ import { asc, eq } from "drizzle-orm";
 import { cache } from "react";
 
 import { getScheduleDb } from "@/db";
-import { series, studentRoles } from "@/db/schema";
+import { series, studentPlacements, studentRoles } from "@/db/schema";
 import { studentDataId } from "@/lib/student-data";
 import { studentRoll } from "@/lib/student-directory";
 import { whyNoAccess } from "@/lib/signed-out";
 import { getStudentSession } from "@/lib/student-session";
 
 import { isScheduleAdminEmail, seriesLabel } from "./config";
+import { placeOf, type Half } from "./groups";
 import type { SeriesOption } from "./types";
 
 export interface ScheduleAccess {
@@ -20,7 +21,9 @@ export interface ScheduleAccess {
   isAdmin: boolean;
   /** The administrator while editing is off. They still read everything. */
   readsAll?: boolean;
+  /** The series they study with. After a re-add it is not the one of their roll. */
   ownSeries: string;
+  ownGroup: Half;
   ownSeriesConfigured: boolean;
   series: SeriesOption[];
   repSeries: string[];
@@ -39,15 +42,20 @@ export const getScheduleAccess = cache(
     const email = user.email.toLowerCase();
     const isAdmin = !user.roll && isScheduleAdminEmail(email);
     const roll = studentRoll(user);
-    const ownSeries = roll.slice(0, 2);
     const db = getScheduleDb();
 
-    const [allSeries, roleRows, studentId] = await Promise.all([
+    const [allSeries, roleRows, placed, studentId] = await Promise.all([
       db.select().from(series).orderBy(asc(series.code)),
       db.select().from(studentRoles).where(eq(studentRoles.roll, roll)),
+      db
+        .select()
+        .from(studentPlacements)
+        .where(eq(studentPlacements.roll, roll)),
       studentDataId(user),
     ]);
 
+    const place = placed.at(0) ?? placeOf(roll);
+    const ownSeries = place.seriesCode;
     const configuredSeriesCodes = allSeries.map((row) => row.code);
     const configuredSet = new Set(configuredSeriesCodes);
     const seriesWith = (role: "cr" | "cm") =>
@@ -80,6 +88,7 @@ export const getScheduleAccess = cache(
       email,
       isAdmin,
       ownSeries,
+      ownGroup: place.labGroup as Half,
       ownSeriesConfigured: configuredSet.has(ownSeries),
       series: seriesOptions,
       repSeries,

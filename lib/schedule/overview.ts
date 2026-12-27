@@ -1,5 +1,5 @@
 import { ownClasses } from "./attendance";
-import { groupOf, groupsOverlap } from "./groups";
+import { groupsOverlap, type Half } from "./groups";
 import { calendarFinals, teachingWeekStarts } from "./calendar";
 import { buildWeekEntries, entryTimes } from "./routine";
 import {
@@ -42,14 +42,13 @@ export function visibleTests(data: SemesterData) {
 
 export function overview(
   data: SemesterData | null,
-  roll: string,
+  group: Half,
   today: string,
 ) {
-  const group = groupOf(roll);
   const visible = data?.semester.routinePublishedAt
     ? { ...data, classTests: visibleTests(data) }
     : null;
-  const classes = visible ? ownClasses(visible, roll) : [];
+  const classes = visible ? ownClasses(visible, group) : [];
 
   const course = (id: string) => data?.courses.find((c) => c.id === id);
   const assessments: Assessment[] = (

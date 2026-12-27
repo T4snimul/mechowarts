@@ -11,7 +11,7 @@ import NoAccess from "@/components/dashboard/no-access";
 import CalendarNavigation from "@/components/schedule/calendar-navigation";
 import { WeekOptions } from "@/components/schedule/week-picker";
 import ClassRoutineActions from "@/components/schedule/class-routine-actions";
-import { alternatingLab, groupOf, groupsOverlap } from "@/lib/schedule/groups";
+import { alternatingLab, groupsOverlap } from "@/lib/schedule/groups";
 import RoutineGrid from "@/components/schedule/routine-grid";
 import EmptyBoard from "@/components/schedule/empty-board";
 import NoSemester from "@/components/schedule/no-semester";
@@ -71,10 +71,9 @@ export default async function ClassRoutinePage({
     semesterOptions,
     data,
   } = context;
-  const { studentId, ownSeries, isAdmin } = context.access;
+  const { ownSeries, ownGroup, isAdmin } = context.access;
   const initialWeek = defaultWeekStart(data, value(params.week));
-  const own =
-    !isAdmin && ownSeries === selectedSeries ? groupOf(studentId) : null;
+  const own = !isAdmin && ownSeries === selectedSeries ? ownGroup : null;
   // Students start on their own half. Whoever plans the week needs both.
   const home = canEdit ? null : own;
   const requested = value(params.group);
@@ -157,7 +156,7 @@ export default async function ClassRoutinePage({
     : [];
   const personal = calendar && own && calendar.semester.routinePublishedAt;
   // Attendance is about the classes of their own half, whoever is shown.
-  const classes = personal ? ownClasses(calendar, studentId) : [];
+  const classes = personal ? ownClasses(calendar, own) : [];
   const now = new Date();
   const marks = new Map(
     calendar?.results.map((result) => [result.classTestId, result]),

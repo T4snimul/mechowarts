@@ -13,7 +13,7 @@ import {
 } from "@/lib/report-cover";
 import { getScheduleAccess } from "@/lib/schedule/access";
 import { semesterClasses } from "@/lib/schedule/attendance";
-import { groupsOverlap } from "@/lib/schedule/groups";
+import { groupsOverlap, type Half } from "@/lib/schedule/groups";
 import {
   getSemesterOptions,
   loadSemesterData,
@@ -38,7 +38,7 @@ const byProfile = new Map(
 
 async function coverCourses(
   semester: SemesterOption,
-  roll: string,
+  group: Half,
 ): Promise<CoverCourse[]> {
   const data = await loadSemesterData(semester, null, true);
   const rows = await getScheduleDb()
@@ -55,7 +55,6 @@ async function coverCourses(
       designation: "",
       department: "",
     };
-  const group = Number(roll.slice(-3)) <= 30 ? "first" : "second";
   // Students only see dates from a timetable that has been published.
   const classes = semester.routinePublishedAt
     ? semesterClasses(data).filter((c) => groupsOverlap(group, c.labGroup))
@@ -106,7 +105,7 @@ export default async function ReportCoverPage() {
           roll,
           department: studentDepartments["08"],
           session: active?.academicSession ?? "",
-          courses: active ? await coverCourses(active, roll) : [],
+          courses: active ? await coverCourses(active, access.ownGroup) : [],
         }}
       />
     </div>

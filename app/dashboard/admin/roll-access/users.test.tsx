@@ -7,10 +7,11 @@ import {
   assignRoleAction,
   createSeriesAction,
   deleteSeriesAction,
+  placeStudentAction,
   removeRoleAction,
 } from "@/lib/schedule/actions";
 import { reviewRoll } from "@/lib/roll-actions";
-import type { RoleAssignment } from "@/lib/schedule/types";
+import type { Placement, RoleAssignment } from "@/lib/schedule/types";
 import type { RegisteredUser } from "@/lib/student-directory";
 import Users from "./users";
 
@@ -23,6 +24,7 @@ vi.mock("@/lib/schedule/actions", () => ({
   assignRoleAction: vi.fn().mockResolvedValue({ ok: true }),
   removeRoleAction: vi.fn().mockResolvedValue({ ok: true }),
   createSeriesAction: vi.fn(),
+  placeStudentAction: vi.fn().mockResolvedValue({ ok: true }),
   deleteSeriesAction: vi.fn().mockResolvedValue({ ok: true }),
 }));
 afterEach(() => {
@@ -94,6 +96,51 @@ it("lists Google and roll users together with the actions that apply", async () 
   await user.click(row("Site Admin").getByRole("button"));
   expect(
     screen.queryByRole("button", { name: /Assign|Reset|Take away/ }),
+  ).toBeNull();
+});
+
+it("puts a student who took a re-add in another semester and group", async () => {
+  Element.prototype.scrollIntoView ??= () => {};
+  const user = userEvent.setup();
+  const levels = { "23": "3-1", "24": "2-2" };
+  const { rerender } = render(<Users {...list} admin levels={levels} />);
+  await user.click(row("Rafi Ahmed").getByRole("button"));
+  const panel = within(screen.getByRole("dialog", { name: "Rafi Ahmed" }));
+  expect(panel.getByText("3-1 with 23 Series, 1st 30")).toBeTruthy();
+  await user.click(panel.getByRole("button", { name: "Semester and group" }));
+
+  const form = within(
+    screen.getByRole("dialog", { name: "Semester and group" }),
+  );
+  const save = form.getByRole("button", { name: "Save" });
+  expect(save).toHaveProperty("disabled", true);
+  const choose = async (label: string, option: string) => {
+    await user.click(form.getByRole("combobox", { name: label }));
+    await user.click(screen.getByRole("option", { name: option }));
+  };
+  await choose("Semester", "2-2 with 24 Series");
+  await choose("Group", "2nd 30");
+  expect(
+    form.getByText(/The roll says 3-1 with 23 Series, 1st 30/),
+  ).toBeTruthy();
+  await user.click(save);
+  const place = { roll: "2308002", seriesCode: "24", labGroup: "second" };
+  expect(placeStudentAction).toHaveBeenCalledWith(place);
+  expect(
+    await screen.findByText(
+      "Rafi Ahmed (2308002) is now in 2-2 with 24 Series, 2nd 30.",
+    ),
+  ).toBeTruthy();
+
+  // The list says who studies somewhere else.
+  const places = [place as Placement];
+  rerender(<Users {...list} admin={false} levels={levels} places={places} />);
+  expect(
+    row("Rafi Ahmed").getByText("2-2 with 24 Series, 2nd 30"),
+  ).toBeTruthy();
+  await user.click(row("Rafi Ahmed").getByRole("button"));
+  expect(
+    screen.queryByRole("button", { name: "Semester and group" }),
   ).toBeNull();
 });
 

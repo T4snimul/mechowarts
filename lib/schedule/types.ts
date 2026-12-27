@@ -248,6 +248,13 @@ export interface RoleAssignment {
   role: StudentRole;
 }
 
+/** Where a student studies: the series, and which half of it. */
+export interface Placement {
+  roll: string;
+  seriesCode: string;
+  labGroup: Exclude<LabGroup, "pending">;
+}
+
 export interface ActionResult<T = undefined> {
   ok: boolean;
   data?: T;

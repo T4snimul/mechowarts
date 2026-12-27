@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { series, studentRoles } from "@/db/schema";
+import { series, studentPlacements, studentRoles } from "@/db/schema";
 
 const state = vi.hoisted(() => ({
   series: [] as Array<{ code: string }>,
   roles: [] as Array<{ seriesCode: string; role: "cr" | "cm" }>,
+  places: [] as Array<{ seriesCode: string; labGroup: "first" | "second" }>,
   user: null as null | {
     id: string;
     primaryEmailAddress: {
@@ -36,7 +37,12 @@ vi.mock("@/db", () => ({
     select: () => ({
       from: (table: unknown) => ({
         orderBy: async () => (table === series ? state.series : []),
-        where: async () => (table === studentRoles ? state.roles : []),
+        where: async () =>
+          table === studentRoles
+            ? state.roles
+            : table === studentPlacements
+              ? state.places
+              : [],
       }),
     }),
   }),
@@ -60,6 +66,7 @@ beforeEach(() => {
     { code: "24" },
   ];
   state.roles = [];
+  state.places = [];
   state.user = null;
   process.env.SCHEDULE_ADMIN_EMAIL = "2408020@student.ruet.ac.bd";
 });
@@ -158,6 +165,27 @@ describe("getScheduleAccess series visibility (AC-7)", () => {
 
     expect(access?.series.map((option) => option.code)).toEqual(["24"]);
     expect(access?.editableSeries).toEqual([]);
+  });
+});
+
+describe("a student who took a re-add", () => {
+  it("studies with the series and half the administrator chose", async () => {
+    signedIn("2308015@student.ruet.ac.bd");
+    expect(await getScheduleAccess()).toMatchObject({
+      ownSeries: "23",
+      ownGroup: "first",
+    });
+
+    state.places = [{ seriesCode: "24", labGroup: "second" }];
+    const access = await getScheduleAccess();
+    expect(access).toMatchObject({
+      studentId: "student:2308015",
+      ownSeries: "24",
+      ownGroup: "second",
+      ownSeriesConfigured: true,
+      editableSeries: [],
+    });
+    expect(access?.series.map((option) => option.code)).toEqual(["24"]);
   });
 });
 

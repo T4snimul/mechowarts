@@ -1,9 +1,9 @@
 import "server-only";
 
 import { after } from "next/server";
-import { and, eq, inArray, like, ne } from "drizzle-orm";
+import { and, eq, inArray, like, ne, sql } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
-import { chatMembers, pushSubscriptions } from "@/db/schema";
+import { chatMembers, pushSubscriptions, studentPlacements } from "@/db/schema";
 import type { PushNotificationPayload } from "./model";
 import {
   isPushConfigured,
@@ -14,7 +14,10 @@ import {
 
 export type PushAudience =
   | { kind: "roll"; roll: string }
+  /** Everyone whose roll is of the series, as in its chat. */
   | { kind: "series"; seriesCode: string }
+  /** Everyone who studies with it, so also those who were added again. */
+  | { kind: "class"; seriesCode: string }
   | { kind: "group"; groupId: string };
 
 const subscriptionFields = {
@@ -47,6 +50,17 @@ async function findSubscriptions(
           : seriesMatch,
       );
   }
+  if (audience.kind === "class")
+    return db
+      .select(subscriptionFields)
+      .from(pushSubscriptions)
+      .leftJoin(
+        studentPlacements,
+        eq(studentPlacements.roll, pushSubscriptions.roll),
+      )
+      .where(
+        sql`coalesce(${studentPlacements.seriesCode}, left(${pushSubscriptions.roll}, 2)) = ${audience.seriesCode}`,
+      );
   const groupMatch = eq(chatMembers.groupId, audience.groupId);
   return db
     .select(subscriptionFields)

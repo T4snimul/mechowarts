@@ -50,7 +50,7 @@ export function notifySchedulePublished(
   seriesCode: string,
 ) {
   queuePush(
-    { kind: "series", seriesCode },
+    { kind: "class", seriesCode },
     schedulePublishedNotification(section, seriesCode),
   );
 }

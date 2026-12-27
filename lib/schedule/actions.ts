@@ -28,6 +28,7 @@ import {
   semesters,
   series,
   seriesRepresentatives,
+  studentPlacements,
   studentRoles,
   teacherAssignments,
   weeklyMeetings,
@@ -63,7 +64,7 @@ import {
   validatePeriodSpan,
   weekStartFor,
 } from "./dates";
-import { groupsOverlap, splitLab } from "./groups";
+import { groupsOverlap, placeOf, splitLab } from "./groups";
 import {
   validLabSlot,
   timetableIssue,
@@ -101,6 +102,7 @@ import type {
   CourseType,
   LabGroup,
   LabFinals,
+  Placement,
   RoleAssignment,
   ScheduleDayName,
   SemesterData,
@@ -552,6 +554,7 @@ export async function deleteSeriesAction(input: {
         ["a semester", semesters],
         ["an account", rollAccounts],
         ["a role", studentRoles],
+        ["a student of another series", studentPlacements],
         ["a role", seriesRepresentatives],
         ["a championship", championships],
       ] as const;
@@ -572,16 +575,44 @@ export async function deleteSeriesAction(input: {
   });
 }
 
-function requireRoleInput(input: RoleAssignment): RoleAssignment {
+function requireRollAndSeries(input: { roll: string; seriesCode: string }) {
   const roll = String(input.roll ?? "").trim();
   if (!rollPattern.test(roll))
     throw new ActionError("Enter a seven-digit Mechatronics roll number.");
   const seriesCode = String(input.seriesCode ?? "").trim();
   if (!/^\d{2}$/.test(seriesCode))
     throw new ActionError("Choose a valid series.");
+  return { roll, seriesCode };
+}
+
+function requireRoleInput(input: RoleAssignment): RoleAssignment {
+  const known = requireRollAndSeries(input);
   if (input.role !== "cr" && input.role !== "cm")
     throw new ActionError("Choose a role.");
-  return { roll, seriesCode, role: input.role };
+  return { ...known, role: input.role };
+}
+
+/** A series that exists, and a student who can sign in. */
+async function requireStudentOf(
+  db: ReturnType<typeof getScheduleDb>,
+  { roll, seriesCode }: { roll: string; seriesCode: string },
+) {
+  const [seriesRow] = await db
+    .select({ code: series.code })
+    .from(series)
+    .where(eq(series.code, seriesCode))
+    .limit(1);
+  if (!seriesRow) throw new ActionError("That series does not exist.");
+  if (await approvedRoll(roll)) return;
+  const google = await verifiedClerkStudent(roll).catch(() => {
+    throw new ActionError(
+      "Could not check that roll with Google sign-in right now. Please try again.",
+    );
+  });
+  if (!google)
+    throw new ActionError(
+      "No approved student uses this roll. Ask them to register, then approve their account.",
+    );
 }
 
 export async function assignRoleAction(
@@ -590,25 +621,8 @@ export async function assignRoleAction(
   return runAction(async (access) => {
     requireAdmin(access);
     const assignment = requireRoleInput(input);
-    const { roll, seriesCode } = assignment;
     const db = getScheduleDb();
-    const [seriesRow] = await db
-      .select({ code: series.code })
-      .from(series)
-      .where(eq(series.code, seriesCode))
-      .limit(1);
-    if (!seriesRow) throw new ActionError("That series does not exist.");
-    if (!(await approvedRoll(roll))) {
-      const google = await verifiedClerkStudent(roll).catch(() => {
-        throw new ActionError(
-          "Could not check that roll with Google sign-in right now. Please try again.",
-        );
-      });
-      if (!google)
-        throw new ActionError(
-          "No approved student uses this roll. Ask them to register, then approve their account.",
-        );
-    }
+    await requireStudentOf(db, assignment);
     await db
       .insert(studentRoles)
       .values({ ...assignment, assignedBy: access.userId })
@@ -638,6 +652,37 @@ export async function removeRoleAction(
         .returning({ roll: studentRoles.roll });
       if (removed.length) await tellRoleTaken(tx, held);
     });
+    return undefined;
+  });
+}
+
+/** Puts a student in the semester of a series, and in one half of it. */
+export async function placeStudentAction(
+  input: Placement,
+): Promise<ActionResult> {
+  return runAction(async (access) => {
+    requireAdmin(access);
+    const { roll, seriesCode } = requireRollAndSeries(input);
+    const { labGroup } = input;
+    if (labGroup !== "first" && labGroup !== "second")
+      throw new ActionError("Choose the 1st or the 2nd 30.");
+    const db = getScheduleDb();
+    await requireStudentOf(db, { roll, seriesCode });
+    const usual = placeOf(roll);
+    if (seriesCode === usual.seriesCode && labGroup === usual.labGroup)
+      await db
+        .delete(studentPlacements)
+        .where(eq(studentPlacements.roll, roll));
+    else {
+      const place = { seriesCode, labGroup, assignedBy: access.userId };
+      await db
+        .insert(studentPlacements)
+        .values({ roll, ...place })
+        .onConflictDoUpdate({
+          target: studentPlacements.roll,
+          set: { ...place, createdAt: new Date() },
+        });
+    }
     return undefined;
   });
 }

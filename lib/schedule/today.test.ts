@@ -92,7 +92,7 @@ function plan(
   date = saturday,
   time = "07:00",
 ) {
-  const { agenda, next } = overview(source, "2408020", date);
+  const { agenda, next } = overview(source, "first", date);
   return planToday({
     data: source,
     learned,
@@ -124,7 +124,7 @@ describe("Today with a class test ahead", () => {
 
   it("begins with what class tests asked before", () => {
     const source = data();
-    const { agenda, next } = overview(source, "2408020", saturday);
+    const { agenda, next } = overview(source, "first", saturday);
     const { button } = planToday({
       data: source,
       learned: learn(1),
@@ -272,7 +272,7 @@ describe("Today without a test to prepare for", () => {
     const lesson = { label: "Continue Linearity", href: "/lesson" };
     const ask = (classTests: ClassTestView[]) => {
       const source = data(classTests);
-      const { agenda, next } = overview(source, "2408020", saturday);
+      const { agenda, next } = overview(source, "first", saturday);
       const now = at(saturday, "07:00");
       const learned = learn(0);
       return planToday({ data: source, learned, agenda, next, lesson, now });

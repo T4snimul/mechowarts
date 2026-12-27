@@ -1,6 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { KeyRound, LogIn, ShieldCheck, UserPlus } from "lucide-react";
+import { BookOpen, KeyRound, LogIn, ShieldCheck, UserPlus } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +11,7 @@ import {
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import NewPasswordForm from "@/components/new-password-form";
 import FilterPills from "@/components/shared/filter-pills";
 import PersonCard from "@/components/shared/person-card";
 import PersonDetails from "@/components/shared/person-details";
@@ -19,11 +19,16 @@ import TeacherAvatar from "@/components/schedule/teacher-avatar";
 import { ROLE_LABELS } from "@/constants";
 import { cn } from "@/lib/utils";
 import AssignRole from "@/components/admin/assign-role";
+import PlaceStudent, {
+  placeName,
+  type Levels,
+} from "@/components/admin/place-student";
 import { resetRollPassword } from "@/lib/roll-actions";
 import { isWaiting } from "@/lib/roll-rules";
 import type { OpenSale } from "@/lib/notes/buyers";
+import { placeOf } from "@/lib/schedule/groups";
 import { listed } from "@/lib/schedule/names";
-import type { RoleAssignment } from "@/lib/schedule/types";
+import type { Placement, RoleAssignment } from "@/lib/schedule/types";
 import type { RegisteredUser } from "@/lib/student-directory";
 import RollReview from "./roll-review";
 
@@ -35,6 +40,8 @@ function signIn(user: RegisteredUser) {
 export default function Users({
   users,
   roles,
+  places = [],
+  levels = {},
   sales = [],
   series: seriesCodes,
   administrator,
@@ -45,6 +52,9 @@ export default function Users({
 }: {
   users: RegisteredUser[];
   roles: RoleAssignment[];
+  /** Students who don't study where their roll says. */
+  places?: Placement[];
+  levels?: Levels;
   /** Paid notes of students who have only a roll login. */
   sales?: OpenSale[];
   series: string[];
@@ -60,7 +70,6 @@ export default function Users({
   const [series, setSeries] = useState("");
   const [target, setTarget] = useState<RegisteredUser | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [opened, setOpened] = useState("");
   const pending = users.filter(isWaiting);
@@ -216,61 +225,17 @@ export default function Users({
               devices and keeps their marks.
             </DialogDescription>
           </DialogHeader>
-          <form
-            className="grid gap-3"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const form = new FormData(e.currentTarget);
-              if (!target) return;
-              setBusy(true);
-              try {
-                const message = await resetRollPassword(form);
-                setError(message);
-                if (!message) {
-                  setNotice("Password reset for " + target.roll + ".");
-                  setTarget(null);
-                }
-              } catch {
-                setError("Could not reach the server.");
-              } finally {
-                setBusy(false);
-              }
+          <NewPasswordForm
+            label="Reset password"
+            save={resetRollPassword}
+            onBusy={setBusy}
+            onSaved={() => {
+              setNotice("Password reset for " + target?.roll + ".");
+              setTarget(null);
             }}
           >
             <input type="hidden" name="id" value={target?.account?.id ?? ""} />
-            <Label htmlFor="password">New password</Label>
-            <Input
-              autoComplete="new-password"
-              type="password"
-              id="password"
-              name="password"
-              minLength={4}
-              maxLength={128}
-              required
-              aria-describedby="password-rule"
-            />
-            <p id="password-rule" className="text-muted-foreground text-sm">
-              At least 4 characters.
-            </p>
-            <Label htmlFor="confirm">Confirm new password</Label>
-            <Input
-              autoComplete="new-password"
-              type="password"
-              id="confirm"
-              name="confirm"
-              minLength={4}
-              maxLength={128}
-              required
-            />
-            {error && (
-              <p role="alert" className="text-destructive">
-                {error}
-              </p>
-            )}
-            <Button disabled={busy}>
-              {busy ? "Saving…" : "Reset password"}
-            </Button>
-          </form>
+          </NewPasswordForm>
         </DialogContent>
       </Dialog>
     </div>
@@ -280,6 +245,8 @@ export default function Users({
     const { roll, account } = user;
     const revoked = account?.approved === false;
     const held = roles.filter((role) => role.roll === roll);
+    const moved = places.find((place) => place.roll === roll);
+    const place = moved ?? placeOf(roll);
     const duties = [
       ...(roll === administrator ? ["Admin"] : []),
       ...held.map(
@@ -295,6 +262,7 @@ export default function Users({
         detail={
           <>
             {roll}
+            {moved && <span className="block">{placeName(moved, levels)}</span>}
             {revoked && <span className="block">Approval taken away</span>}
             {duties.map((duty) => (
               <span key={duty} className="text-ink block font-medium">
@@ -310,6 +278,11 @@ export default function Users({
           lines={[
             { icon: LogIn, label: "Signs in with", text: signIn(user) },
             {
+              icon: BookOpen,
+              label: "Studies in",
+              text: placeName(place, levels),
+            },
+            {
               icon: ShieldCheck,
               label: "Role",
               text: duties.join(". ") || "Student",
@@ -317,6 +290,22 @@ export default function Users({
           ]}
         />
         <div className="grid gap-2 empty:hidden [&_button]:w-full">
+          {admin && (
+            <PlaceStudent
+              student={user}
+              place={place}
+              series={seriesCodes}
+              levels={levels}
+              onPlaced={(message) => {
+                setOpened("");
+                setNotice(message);
+              }}
+            >
+              <Button variant="outline">
+                <BookOpen aria-hidden /> Semester and group
+              </Button>
+            </PlaceStudent>
+          )}
           {admin && roll !== administrator && (
             <AssignRole
               users={users}
@@ -338,7 +327,6 @@ export default function Users({
               onClick={() => {
                 setOpened("");
                 setNotice("");
-                setError("");
                 setTarget(user);
               }}
             >

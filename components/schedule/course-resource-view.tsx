@@ -179,7 +179,7 @@ export default async function CourseResourceView({
     course && !lessonId && hasLessons ? dueLessons(rollOf(viewer)) : [],
   ]);
   const now = clock();
-  const classes = data ? ownClasses(data, access.studentId.slice(8)) : [];
+  const classes = data ? ownClasses(data, access.ownGroup) : [];
   const availableCourses = here
     ? local.map((c) => ({
         ...c,

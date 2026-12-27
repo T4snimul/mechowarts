@@ -72,7 +72,7 @@ const feed = (
 ) =>
   buildFeed({
     data,
-    roll: "2408001",
+    group: "first",
     chats: [],
     states: new Map(),
     now,
@@ -121,7 +121,7 @@ it("leaves out the other half's lab", () => {
   expect(feed(data, now).map((note) => note.key)).toEqual([
     "class:weekly:a:2026-12-26/2026-12-26",
   ]);
-  expect(feed(data, now, { roll: "2408031" }).map((n) => n.key)).toEqual([
+  expect(feed(data, now, { group: "second" }).map((n) => n.key)).toEqual([
     "class:weekly:b:2026-12-26/2026-12-26",
   ]);
 });

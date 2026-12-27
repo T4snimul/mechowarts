@@ -46,7 +46,11 @@ export default async function DashboardPage() {
   const data = semester?.data ?? null;
   const championship = await championshipToday(data, roll, now);
   const learned = semester?.learned ?? new Map<string, Set<string>>();
-  const { group, agenda, next, classes } = overview(data, roll, today);
+  const { group, agenda, next, classes } = overview(
+    data,
+    access.ownGroup,
+    today,
+  );
   const week = data
     ? teachingWeekStarts(data).indexOf(weekStartFor(today)) + 1
     : 0;

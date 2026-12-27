@@ -2,7 +2,7 @@ import { badges, type BadgeId } from "@/lib/badges/list";
 import { CHAMPIONSHIP, fridayHref, MINUTES } from "@/lib/championship/rules";
 import { ordinal, tierName } from "@/lib/leagues/rules";
 import { addDays, todayInDhaka, utcMilliseconds } from "@/lib/schedule/dates";
-import { groupOf, groupsOverlap } from "@/lib/schedule/groups";
+import { groupsOverlap, type Half } from "@/lib/schedule/groups";
 import { courseHref } from "@/lib/schedule/machines";
 import { counted, listed } from "@/lib/schedule/names";
 import type { CourseView, LabGroup, StudentRole } from "@/lib/schedule/types";
@@ -50,9 +50,9 @@ export type News = {
   waiting?: { roll: string; name: string; at: number }[];
 };
 
-export function newsNotes(news: News, roll: string, now: number): Draft[] {
+export function newsNotes(news: News, group: Half, now: number): Draft[] {
   return [
-    ...toldNotes(news, roll, now),
+    ...toldNotes(news, group, now),
     ...championshipNotes(news),
     ...leagueNotes(news),
     ...badgeNotes(news),
@@ -87,13 +87,12 @@ const boardLabels: Record<string, string> = {
 /** What is not about the schedule. */
 const toldKinds: Record<string, Draft["kind"]> = { note: "note", role: "work" };
 
-function toldNotes({ told = [] }: News, roll: string, now: number): Draft[] {
+function toldNotes({ told = [] }: News, group: Half, now: number): Draft[] {
   const today = todayInDhaka(new Date(now));
   return told
     .filter(
       ({ labGroup, lastDay }) =>
-        groupsOverlap(groupOf(roll), labGroup) &&
-        (!lastDay || lastDay >= today),
+        groupsOverlap(group, labGroup) && (!lastDay || lastDay >= today),
     )
     .map(({ id, subject, title, body, href, at }) => {
       const [about] = subject.split(":");

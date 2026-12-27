@@ -128,6 +128,34 @@ export const studentRoles = pgTable(
   ],
 );
 
+// Where a student studies when their roll does not say it, such as after they
+// were added to a later series again. It follows that series into its next
+// semester. Without a row, the roll decides.
+export const studentPlacements = pgTable(
+  "student_placements",
+  {
+    roll: varchar("roll", { length: 7 }).primaryKey(),
+    seriesCode: varchar("series_code", { length: 2 })
+      .notNull()
+      .references(() => series.code),
+    labGroup: labGroup("lab_group").notNull(),
+    assignedBy: text("assigned_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    check(
+      "student_placements_roll_format",
+      sql`${t.roll} ~ '^[0-9]{2}08[0-9]{3}$'`,
+    ),
+    check(
+      "student_placements_group_known",
+      sql`${t.labGroup} in ('first', 'second')`,
+    ),
+  ],
+);
+
 export const semesters = pgTable(
   "semesters",
   {

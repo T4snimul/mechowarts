@@ -55,7 +55,7 @@ export async function recordAttendanceBatch(
   if (present === true)
     return { ok: false, error: "Cannot mark a class present." };
   const available = new Map(
-    ownClasses(data, access.studentId)
+    ownClasses(data, access.ownGroup)
       .filter((entry) => startedBy(entry))
       .map((entry) => [occurrenceId(entry), entry.courseId]),
   );

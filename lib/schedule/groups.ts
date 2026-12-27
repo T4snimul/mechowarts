@@ -6,9 +6,21 @@ export const labLabels = {
   second: "2nd 30",
 };
 
-/** The half of its series a roll is in. The first half is rolls 1 to 30. */
-export const groupOf = (roll: string) =>
+/** One of the two halves of a series. */
+export type Half = Exclude<LabGroup, "pending">;
+
+/**
+ * The half of its series a roll is in. The first half is rolls 1 to 30. For a
+ * student, ask `access.ownGroup`: the administrator may have changed it.
+ */
+export const groupOf = (roll: string): Half =>
   Number(roll.slice(-3)) <= 30 ? "first" : "second";
+
+/** The series and half that a roll says, unless somebody changed them. */
+export const placeOf = (roll: string) => ({
+  seriesCode: roll.slice(0, 2),
+  labGroup: groupOf(roll),
+});
 
 export function groupsOverlap(a?: LabGroup | null, b?: LabGroup | null) {
   return !a || !b || a === "pending" || b === "pending" || a === b;

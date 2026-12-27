@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { utcMilliseconds as at } from "@/lib/schedule/dates";
+import type { Half } from "@/lib/schedule/groups";
 import { buildFeed } from "./feed";
 import { ROLE_NEWS, type News } from "./news";
 
@@ -7,7 +8,7 @@ const now = at("2026-12-27", "10:00");
 const feed = (news: News) =>
   buildFeed({
     data: null,
-    roll: "2408001",
+    group: "first",
     chats: [],
     news,
     states: new Map(),
@@ -145,10 +146,10 @@ it("tells whoever looks after things what waits for them", () => {
 });
 
 describe("news that was written down", () => {
-  const told = (row: object = {}, roll = "2408001") =>
+  const told = (row: object = {}, group: Half = "first") =>
     buildFeed({
       data: null,
-      roll,
+      group,
       chats: [],
       news: {
         told: [
@@ -183,7 +184,7 @@ describe("news that was written down", () => {
     expect(told({ lastDay: null })).toHaveLength(1);
     expect(told({ at: now - 14 * 86_400_000 })).toEqual([]);
     expect(told({ labGroup: "second" })).toEqual([]);
-    expect(told({ labGroup: "second" }, "2408031")).toHaveLength(1);
+    expect(told({ labGroup: "second" }, "second")).toHaveLength(1);
   });
 
   it("only offers to open what is still there", () => {
@@ -217,7 +218,7 @@ it("tells somebody about a new role, also when they are new themselves", () => {
   ];
   const notes = buildFeed({
     data: null,
-    roll: "2408001",
+    group: "first",
     chats: [],
     news: { roles },
     states: new Map(),

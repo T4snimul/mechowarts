@@ -3,6 +3,7 @@ import {
   assignRoleAction,
   changeCourseBookAction,
   deleteLectureSlideAction,
+  placeStudentAction,
   publishSectionAction,
   removeRoleAction,
   saveLectureSlideAction,
@@ -60,6 +61,32 @@ beforeEach(() => {
     editableSeries: ["24"],
     contentSeries: ["24"],
   };
+});
+
+it("puts a student in another semester and group, and back", async () => {
+  const save = vi.fn();
+  state.values.mockReturnValue({ onConflictDoUpdate: save });
+  state.approved.mockResolvedValue("roll:1");
+  const place = { roll: "2308005", seriesCode: "24", labGroup: "first" };
+  const run = (changes: object = {}) =>
+    placeStudentAction({ ...place, ...changes } as Parameters<
+      typeof placeStudentAction
+    >[0]);
+  expect(await run()).toMatchObject({ ok: true });
+  expect(state.values).toHaveBeenCalledWith({ ...place, assignedBy: "admin" });
+  expect(save).toHaveBeenCalledOnce();
+
+  // What the roll says needs no row.
+  expect(await run({ seriesCode: "23" })).toMatchObject({ ok: true });
+  expect(state.remove).toHaveBeenCalledOnce();
+  expect(save).toHaveBeenCalledOnce();
+
+  expect(await run({ labGroup: "pending" })).toMatchObject({ ok: false });
+  state.approved.mockResolvedValue(null);
+  expect((await run()).error).toMatch(/No approved student/);
+  state.access = { ...state.access, isAdmin: false };
+  expect((await run()).ok).toBe(false);
+  expect(save).toHaveBeenCalledOnce();
 });
 
 it("assigns a role to an approved roll login or a Google student", async () => {

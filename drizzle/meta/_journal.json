@@ -260,6 +260,13 @@
       "when": 1798266169186,
       "tag": "0036_schedule_news",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798382489599,
+      "tag": "0037_student_placements",
+      "breakpoints": true
     }
   ]
 }

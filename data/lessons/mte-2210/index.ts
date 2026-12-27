@@ -1,11 +1,12 @@
+import type { Lesson } from "@/lib/lessons/types";
 import convolution from "./convolution";
 import dcMotorModel from "./dc-motor-model";
-import type { Lesson } from "@/lib/lessons/types";
 import massSpringDamper from "./mass-spring-damper";
 import proteus from "./proteus";
 import python from "./python";
 import pythonData from "./python-data";
 import rlc from "./rlc";
+import rotational from "./rotational";
 import simulink from "./simulink";
 import stability from "./stability";
 import systemModels from "./system-models";
@@ -14,6 +15,7 @@ import systemModels from "./system-models";
 export const lessons: Lesson[] = [
   systemModels,
   massSpringDamper,
+  rotational,
   rlc,
   dcMotorModel,
   simulink,

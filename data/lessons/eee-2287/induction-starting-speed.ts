@@ -61,9 +61,16 @@ const lesson: Lesson = {
   title: "Three phase induction motor: starting, speed and braking",
   topics: [
     "Starting",
-    "Braking and speed control of single and 3 phase induction motor",
+    "Braking and speed control of single and three phase induction motors",
     "Linear induction motor",
   ],
+  before: {
+    topics: [
+      "Starting",
+      "Braking and speed control of single and 3 phase induction motor",
+      "Linear induction motor",
+    ],
+  },
   asked:
     "Asked now and then in finals, for 2 to 4 marks: the star delta starter, plugging, the induction generator and the linear motor. One class test gave 10 marks for a speed problem.",
   recap: "write",

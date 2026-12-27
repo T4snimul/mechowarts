@@ -254,6 +254,7 @@ const lesson: Lesson = {
     "Transfer molding",
     "Blow molding",
     "Vacuum forming",
+    "Thermo-forming etc",
   ],
   asked:
     "One of these four processes came in each of the five finals from 2019 to 2023, for 4 to 6 marks.",

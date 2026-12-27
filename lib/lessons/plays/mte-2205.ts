@@ -820,4 +820,187 @@ export const plays: Record<string, Play> = {
       };
     },
   },
+  "aircraft-sensors": {
+    knobs: [
+      {
+        id: "v",
+        name: "True speed",
+        unit: "m/s",
+        from: 20,
+        to: 120,
+        step: 1,
+        start: 50,
+      },
+      {
+        id: "h",
+        name: "Height",
+        unit: "km",
+        from: 0,
+        to: 6,
+        step: 0.5,
+        start: 0,
+      },
+    ],
+    goals: [
+      {
+        ask: "Stay at the ground. Make the pressure difference four times as big as it is at 50 m/s.",
+        hint: "The difference goes with the square of the speed.",
+        done: ({ v, h }) => h === 0 && Math.abs(v - 100) <= 1,
+      },
+      {
+        ask: "Climb to 6 km. How fast do you have to fly, so that the dial still shows 80 m/s?",
+        hint: "The air is thinner there, so the same difference needs more speed.",
+        done: ({ v, h }) =>
+          h === 6 && Math.abs(v * (1 - 0.0225577 * h) ** 2.128 - 80) < 1,
+      },
+      {
+        ask: "Find the height where the dial shows about 10% too little.",
+        hint: "Compare the true speed with what the dial shows. The speed itself does not matter.",
+        done: ({ h }) => Math.abs((1 - 0.0225577 * h) ** 2.128 - 0.9) < 0.01,
+      },
+    ],
+    show: ({ v, h }) => {
+      // The dial is made for the air at the ground, with 1.225 kg/m³.
+      const air = 1.225 * (1 - 0.0225577 * h) ** 4.256;
+      const difference = (air * v * v) / 2;
+      const shown = v * Math.sqrt(air / 1.225);
+      const x = (speed: number) => 90 + speed * 4.4;
+      const y = (pressure: number) => 340 - pressure * 0.034;
+      const [px, py, sx] = [x(v), y(difference), x(shown)];
+      return {
+        label: `At ${v} metres per second and ${h} kilometres the pressure difference is ${difference.toFixed(0)} pascals. The dial shows ${shown.toFixed(0)} metres per second.`,
+        draw: [
+          path("M90 30V340H640"),
+          text(104, 26, "difference", { at: "start" }),
+          text(640, 376, "speed", { at: "end" }),
+          trace(
+            (px) => [px, y((1.225 * ((px - 90) / 4.4) ** 2) / 2)],
+            90,
+            618,
+            {
+              tone: "soft",
+            },
+          ),
+          trace((px) => [px, y((air * ((px - 90) / 4.4) ** 2) / 2)], 90, 618, {
+            tone: "action",
+          }),
+          path(`M${px} ${py}H${sx}V340`, { dashed: true }),
+          path(`M${px} ${py}V340`, { tone: "action", dashed: true }),
+          bead(px, py, { tone: "action" }),
+          bead(sx, py),
+          text(300, 120, h ? `${h} km` : "ground", {
+            tone: "action",
+            at: "end",
+          }),
+        ],
+        read: [
+          ["Difference", `${difference.toFixed(0)} Pa`],
+          ["Air", `${air.toFixed(2)} kg/m³`],
+          ["The dial shows", `${shown.toFixed(0)} m/s`],
+        ],
+      };
+    },
+  },
+  "data-acquisition": {
+    knobs: [
+      {
+        id: "n",
+        name: "Channels",
+        unit: "",
+        from: 1,
+        to: 8,
+        step: 1,
+        start: 4,
+      },
+      {
+        id: "all",
+        name: "ADC, samples per second",
+        unit: "",
+        from: 10,
+        to: 120,
+        step: 5,
+        start: 100,
+      },
+      {
+        id: "f",
+        name: "Signal",
+        unit: "Hz",
+        from: 1,
+        to: 12,
+        step: 1,
+        start: 5,
+      },
+    ],
+    goals: [
+      {
+        ask: "Eight channels carry signals of 5 Hz. Find the slowest ADC that still shows them right.",
+        hint: "Each channel needs more than 10 samples in a second. Take that eight times.",
+        done: ({ n, all, f }) => n === 8 && f === 5 && all === 85,
+      },
+      {
+        ask: "The ADC makes 60 samples per second, and the signal has 10 Hz. What is the highest number of channels?",
+        hint: "Three channels get 20 each. That is exactly twice, and it has to be more.",
+        done: ({ n, all, f }) => n === 2 && all === 60 && f === 10,
+      },
+      {
+        ask: "Make a signal of 8 Hz look like 2 Hz.",
+        hint: "Each channel has to get 10 samples per second, or 6.",
+        done: ({ n, all, f }) => {
+          const each = all / n;
+          return (
+            f === 8 &&
+            Math.abs(Math.abs(f - each * Math.round(f / each)) - 2) < 0.01
+          );
+        },
+      },
+    ],
+    show: ({ n, all, f }) => {
+      const each = all / n;
+      const right = each > 2 * f;
+      const seen = right ? f : Math.abs(f - each * Math.round(f / each));
+      const place = (t: number) => 66 + 580 * t;
+      const y = (hz: number, t: number) =>
+        225 - 90 * Math.cos(2 * Math.PI * hz * t);
+      const others: string[] = [];
+      const mine: string[] = [];
+      for (let i = 0; i <= all; i++)
+        (i % n ? others : mine).push(`M${place(i / all)} 40v36`);
+      return {
+        label: `${n} channels share ${all} samples per second. The signal of ${f} hertz ${right ? "is seen as it is" : `looks like ${seen.toFixed(1)} hertz`}.`,
+        draw: [
+          text(54, 58, "ADC", { small: true, at: "end" }),
+          path(others.join("") || "M0 0", { tone: "soft" }),
+          path(mine.join(""), { tone: "action" }),
+          trace(
+            (x) => [x, y(f, (x - 66) / 580)],
+            66,
+            646,
+            { tone: "soft" },
+            400,
+          ),
+          trace(
+            (x) => [x, y(seen, (x - 66) / 580)],
+            66,
+            646,
+            { tone: "action" },
+            400,
+          ),
+          Array.from({ length: Math.floor(each + 1e-9) + 1 }, (_, i) =>
+            bead(place(i / each), y(f, i / each)),
+          ),
+          text(356, 386, "1 second"),
+          path("M66 345v14M646 345v14M66 352H646"),
+        ],
+        read: [
+          ["Each channel gets", `${Number(each.toFixed(1))} per second`],
+          ["It needs more than", `${2 * f} per second`],
+          // Exactly two samples for each wave only work when they hit its tops.
+          [
+            "The computer sees",
+            `${Number(seen.toFixed(1))} Hz${each === 2 * f ? ", by luck" : ""}`,
+          ],
+        ],
+      };
+    },
+  },
 };

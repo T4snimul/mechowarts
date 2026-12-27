@@ -65,6 +65,7 @@ const lesson: Lesson = {
     "System transfer function",
     "System response and distortion less systems",
   ],
+  chapter: "Frequency Domain Analysis of LTI Systems",
   asked:
     "In eight of the nine finals, for 2 to 5 marks a part, but in no class test so far. Transform a pulse, prove a property, or find the output of a circuit.",
   recap: "write",

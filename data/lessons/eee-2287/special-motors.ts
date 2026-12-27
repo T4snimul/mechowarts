@@ -43,9 +43,9 @@ const lesson: Lesson = {
   course: "EEE 2287",
   title: "Universal, reluctance and other special motors",
   topics: [
-    "Universal motor",
     "Switched reluctance motors",
-    "Reluctance motor and electrostatic motor",
+    "Universal motor",
+    "Electrostatic motor",
   ],
   asked:
     "In each of the last four finals, for 2 to 4 marks a part. The universal motor comes most: its connection, how it runs on AC, and its speed control. The others are short notes.",

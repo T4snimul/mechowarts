@@ -218,7 +218,7 @@ function testNotes(data: SemesterData, now: number): Draft[] {
           body: details.length
             ? details.join(" ") + "."
             : "The time has not been set yet.",
-          href: courseHref(course),
+          href: courseHref(course) + "&tab=syllabus",
           at: utcMilliseconds(addDays(date, -1), "08:00"),
           action: { type: "open", label: "See topics" },
         },

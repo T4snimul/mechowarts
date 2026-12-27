@@ -9,6 +9,7 @@ const lesson: Lesson = {
   title: "Simulink that decides: a belt and a pump",
   topics: [
     "Modeling and simulation of mechatronic systems using MATLAB and Simulink",
+    "Modeling a system with MATLAB and simulate it by SIMULINK",
   ],
   asked:
     "The first experiment of the newest series. You build a conveyor belt with a switch and a watering system with feedback, and explain each block.",

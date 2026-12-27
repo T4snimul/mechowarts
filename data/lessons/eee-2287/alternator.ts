@@ -77,10 +77,13 @@ const lesson: Lesson = {
   id: "alternator",
   course: "EEE 2287",
   title: "Alternator and synchronization",
-  topics: [
-    "Operation of alternator",
-    "Equivalent circuit and method of synchronization",
-  ],
+  topics: ["Operation of Alternator", "Starting and method of synchronization"],
+  before: {
+    topics: [
+      "Operation of alternator",
+      "Equivalent circuit and method of synchronization",
+    ],
+  },
   asked:
     "In three of the eight finals, for 2 to 5 marks a part. The paper of 2018 asked five parts: the fixed armature, the distribution factor and the synchronous reactance.",
   recap: "write",

@@ -58,12 +58,15 @@ const lesson: Lesson = {
   id: "drive-selection",
   course: "EEE 2287",
   title: "Electric drives: how to choose one",
-  topics: [
-    "Definition",
-    "Analyzing drive systems",
-    "Selection of drives",
-    "Sizing of motor drives",
-  ],
+  topics: ["Factors influencing the choice of electrical drives"],
+  before: {
+    topics: [
+      "Definition",
+      "Analyzing drive systems",
+      "Selection of drives",
+      "Sizing of motor drives",
+    ],
+  },
   asked:
     "Each final from 2020 to 2023 asked it once or twice, for 4 marks, and always in words. Class tests have not asked it so far.",
   recap: "write",

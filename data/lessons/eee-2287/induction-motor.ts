@@ -35,7 +35,8 @@ const lesson: Lesson = {
   id: "induction-motor",
   course: "EEE 2287",
   title: "Induction motor: rotating field and slip",
-  topics: ["Equivalent circuit"],
+  topics: ["Theory of operation", "Slip"],
+  before: { topics: ["Equivalent circuit"], chapter: "Induction Motors" },
   asked:
     "Every final in the bank asked the induction motor. The rotating field, why the rotor turns, and slip with numbers come back most, for 2 to 5 marks, in class tests for up to 10.",
   recap: "write",

@@ -52,7 +52,8 @@ const lesson: Lesson = {
   id: "transformer-load",
   course: "EEE 2287",
   title: "Transformer: no load current and load current",
-  topics: ["Electro-magnetic principle and Transformers"],
+  topics: ["Single and three phase transformer"],
+  before: { topics: ["Transformers"] },
   asked:
     "Every class test on transformers in the bank and most finals since 2020 ask for the no load current, by phasor diagram or by numbers, for 3 to 10 marks.",
   recap: "write",

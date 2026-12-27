@@ -84,6 +84,13 @@ export type Lesson = {
   title: string;
   /** The topics of the syllabus that it covers, in the words of the syllabus. */
   topics: string[];
+  /** Its chapter, where the syllabus has a topic of that name in two of them. */
+  chapter?: string;
+  /**
+   * The same in an older syllabus of the course. Other series and the question
+   * bank can still use that one.
+   */
+  before?: { topics: string[]; chapter?: string };
   /** Where exams asked for this, in one sentence. */
   asked: string;
   scenes: Scene[];

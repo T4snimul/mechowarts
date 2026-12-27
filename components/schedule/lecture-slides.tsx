@@ -84,7 +84,8 @@ function SlideTopics({
               key={key}
               className="text-muted-foreground max-w-full text-sm wrap-anywhere not-last:after:content-[',_']"
             >
-              {labels.get(key) ?? "Topic removed from syllabus"}
+              {labels.get(key)?.replace(/\.$/, "") ??
+                "Topic removed from syllabus"}
             </li>
           ),
         )}
@@ -166,6 +167,7 @@ export default function LectureSlides({
   editor,
   empty = "No slides yet.",
   show,
+  open = false,
 }: Resources & {
   slides: LectureSlideView[];
   canStudy?: boolean;
@@ -176,6 +178,8 @@ export default function LectureSlides({
   empty?: string;
   /** The slide a link leads to. */
   show?: string;
+  /** Every chapter starts open, for a course with only a few slides. */
+  open?: boolean;
 }) {
   const action = useScheduleAction();
   const [editing, setEditing] = useState<LectureSlideView | "new" | null>(null);
@@ -324,7 +328,10 @@ export default function LectureSlides({
                 {groups.map((group) => (
                   <Collapsible
                     key={group.key}
-                    open={toggled[teacher.id + group.key] ?? group === start}
+                    open={
+                      toggled[teacher.id + group.key] ??
+                      (open || group === start)
+                    }
                     onOpenChange={(open) =>
                       setToggled((all) => ({
                         ...all,

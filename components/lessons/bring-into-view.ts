@@ -12,8 +12,12 @@ export function bringIntoView(element: Element | null) {
   });
 }
 
-/** Leaves room for the tab bar of a phone below what comes into view. */
-export const ABOVE_TABS = "scroll-mb-24 lg:scroll-mb-8";
+/**
+ * Leaves room for the tab bar of a phone below what comes into view, and for
+ * the floating timer.
+ */
+export const ABOVE_TABS =
+  "scroll-mb-[max(6rem,1.5rem+var(--timer-room))] lg:scroll-mb-[max(2rem,1.5rem+var(--timer-room))]";
 
 /**
  * For a place that is out of sight when it matters, because a lesson fills the

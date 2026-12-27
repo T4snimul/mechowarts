@@ -1,0 +1,104 @@
+"use client";
+
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import StayLink from "@/components/shared/stay-link";
+import { cn } from "@/lib/utils";
+
+const tabs = {
+  lessons: "Lessons",
+  materials: "Materials",
+  syllabus: "Syllabus",
+};
+export type CourseTab = keyof typeof tabs;
+const names = Object.keys(tabs) as CourseTab[];
+
+/** The three parts of a course. All are on the page, so they open at once. */
+export default function CourseTabs({
+  href,
+  first,
+  ...parts
+}: {
+  /** The page of the course, which every tab adds its name to. */
+  href: string;
+  /** The one that opens when the address names none. */
+  first: CourseTab;
+} & Record<CourseTab, ReactNode>) {
+  const params = useSearchParams();
+  // A link to a topic or a slide opens the tab that has it.
+  const place = params.get("topic") ?? params.get("slide");
+  const open =
+    names.find((name) => name === params.get("tab")) ??
+    (params.get("topic")
+      ? "syllabus"
+      : params.get("slide")
+        ? "materials"
+        : first);
+
+  const bar = useRef<HTMLElement>(null);
+  const view = useRef<HTMLDivElement>(null);
+  const before = useRef(open);
+  /** How far each tab was scrolled, for the way back from a topic. */
+  const places = useRef<Partial<Record<CourseTab, number>>>({});
+  // Before the next frame, which would tell where the page is now as if it
+  // were the place in the tab that just closed.
+  useLayoutEffect(() => {
+    const page = bar.current?.closest("main");
+    if (!page || !bar.current || !view.current) return;
+    if (before.current !== open) {
+      before.current = open;
+      // A new tab starts at its top. A topic brings itself into view.
+      const past =
+        bar.current.getBoundingClientRect().bottom -
+        view.current.getBoundingClientRect().top;
+      if (!place)
+        page.scrollTop =
+          places.current[open] ?? page.scrollTop - Math.max(0, past);
+    }
+    const keep = () => {
+      places.current[open] = page.scrollTop;
+    };
+    page.addEventListener("scroll", keep, { passive: true });
+    return () => page.removeEventListener("scroll", keep);
+  }, [open, place]);
+
+  return (
+    <div>
+      <nav
+        ref={bar}
+        aria-label="Parts of this course"
+        data-guide="course-tabs"
+        // Over the space at the top of a page, so that it sticks to the edge.
+        className="bg-page border-line sticky -top-6 z-10 -mx-4.5 flex border-b px-4.5 lg:mx-0 lg:gap-6 lg:px-0"
+      >
+        {names.map((name) => (
+          <StayLink
+            key={name}
+            href={href + "&tab=" + name}
+            aria-current={name === open ? "page" : undefined}
+            className={cn(
+              "-mb-px flex min-h-12 items-center border-b-2 text-base -outline-offset-2 max-lg:flex-1 max-lg:justify-center",
+              name === open
+                ? "border-action text-ink font-semibold"
+                : "text-muted-foreground hover:text-ink border-transparent",
+            )}
+          >
+            {tabs[name]}
+          </StayLink>
+        ))}
+      </nav>
+      <div ref={view}>
+        {names.map((name) => (
+          <section
+            key={name}
+            aria-label={tabs[name]}
+            hidden={name !== open}
+            className={cn("flex-col gap-8 pt-6", name === open && "flex")}
+          >
+            {parts[name]}
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}

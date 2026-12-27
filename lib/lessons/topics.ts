@@ -2,56 +2,83 @@ import { courseHref } from "@/lib/schedule/machines";
 import type { Chapter } from "@/lib/schedule/topics";
 import type { SemesterData } from "@/lib/schedule/types";
 import { lessonsOf, STEPS, type RecordedLesson, type Step } from "./lessons";
+import { aboutIn, topicsIn } from "./names";
 
 type Steps = ReadonlyMap<string, Step[]>;
-
-const plain = (text: string) =>
-  text.replace(/\s+/g, " ").trim().replace(/\.$/, "").toLowerCase();
 
 export const finishedLesson = (steps: Steps, { id }: RecordedLesson) =>
   steps.get(id)?.length === STEPS.length;
 
+/** The lessons about a topic. */
+type About = {
+  /** In the order of the course. */
+  lessons: Set<RecordedLesson>;
+  /** Those that name the whole topic. One of them is enough to know it. */
+  whole: RecordedLesson[];
+  /** Those that name a part of it. It takes one for each part. */
+  parts: Map<string, RecordedLesson[]>;
+};
+
+/** The topics of the syllabus that a lesson is about, its main one first. */
+export const topicsOf = (lesson: RecordedLesson, chapters: Chapter[]) => [
+  ...new Set(
+    aboutIn(lesson, topicsIn(chapters)).flatMap(({ topics }) => topics),
+  ),
+];
+
 /**
  * The lessons about each topic of a syllabus, by the key of the topic. Lessons
  * name their topics in the words of the syllabus. Where a missing full stop
- * joined two topics, the name is only a part of the longer one.
+ * joined two topics, a name is only a part of the longer one.
  */
 export function lessonsByTopic(course: string, chapters: Chapter[]) {
-  const topics = chapters.flatMap((chapter) =>
-    chapter.topics.map(({ key, text }) => ({ key, words: plain(text) })),
-  );
-  const about = new Map<string, Set<RecordedLesson>>();
+  const topics = topicsIn(chapters);
+  const about = new Map<string, About>();
   for (const lesson of lessonsOf(course))
-    for (const name of lesson.topics.map(plain)) {
-      const same = topics.filter(({ words }) => words === name);
-      for (const { key } of same.length
-        ? same
-        : topics.filter(({ words }) => words.includes(name)))
-        about.set(key, (about.get(key) ?? new Set()).add(lesson));
-    }
+    for (const { name, topics: named } of aboutIn(lesson, topics))
+      for (const { key, words } of named) {
+        const one: About = about.get(key) ?? {
+          lessons: new Set(),
+          whole: [],
+          parts: new Map(),
+        };
+        one.lessons.add(lesson);
+        if (words === name) one.whole.push(lesson);
+        else one.parts.set(name, [...(one.parts.get(name) ?? []), lesson]);
+        about.set(key, one);
+      }
   return about;
 }
 
-/** The topics a student knows once this lesson and all others on them are done. */
+/** How many more lessons it takes to know a topic. */
+function missing({ whole, parts }: About, steps: Steps) {
+  const done = (lessons: RecordedLesson[]) =>
+    lessons.some((one) => finishedLesson(steps, one));
+  if (done(whole)) return 0;
+  const left = [...parts.values()].filter((lessons) => !done(lessons)).length;
+  return whole.length && (left || !parts.size) ? 1 : left;
+}
+
+/** The topics that a finished lesson taught. */
 export function topicsLearned(
   lesson: RecordedLesson,
   chapters: Chapter[],
   steps: Steps,
 ) {
+  if (!finishedLesson(steps, lesson)) return [];
   const about = lessonsByTopic(lesson.course, chapters);
   return chapters
     .flatMap((chapter) => chapter.topics)
     .filter(({ key }) => {
-      const all = about.get(key);
-      return (
-        all?.has(lesson) && [...all].every((one) => finishedLesson(steps, one))
-      );
+      const one = about.get(key);
+      return one?.lessons.has(lesson) && !missing(one, steps);
     });
 }
 
 /**
  * How far the topics of a finished lesson are: the one that needs the fewest
- * other lessons, unless the student knows them all.
+ * other lessons, unless the student knows them all. Only a topic that is really
+ * two needs more than one.
  */
 export function lessonsLeft(
   lesson: RecordedLesson,
@@ -63,9 +90,9 @@ export function lessonsLeft(
   return chapters
     .flatMap((chapter) => chapter.topics)
     .flatMap(({ key, text }) => {
-      const all = [...(about.get(key) ?? [])];
-      if (!all.includes(lesson) || known?.has(key)) return [];
-      const lessons = all.filter((one) => !finishedLesson(steps, one)).length;
+      const one = about.get(key);
+      if (!one?.lessons.has(lesson) || known?.has(key)) return [];
+      const lessons = missing(one, steps);
       return lessons ? [{ topic: text.replace(/\.$/, ""), lessons }] : [];
     })
     .toSorted((a, b) => a.lessons - b.lessons)[0];
@@ -76,7 +103,7 @@ type Course = SemesterData["courses"][number];
 /** Lessons about a topic that are not finished. Those of class tests first. */
 function openLessons(course: Course, key: string, steps: Steps) {
   const about = lessonsByTopic(course.code, course.chapters ?? []).get(key);
-  return [...(about ?? [])]
+  return [...(about?.lessons ?? [])]
     .filter((one) => !finishedLesson(steps, one))
     .toSorted((a, b) => Number(testsAsk(b)) - Number(testsAsk(a)));
 }

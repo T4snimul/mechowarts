@@ -52,10 +52,13 @@ const lesson: Lesson = {
   id: "single-phase-induction",
   course: "EEE 2287",
   title: "Single phase induction motor",
-  topics: [
-    "Starting",
-    "Braking and speed control of single and 3 phase induction motor",
-  ],
+  topics: ["Theory of operation", "Starting"],
+  before: {
+    topics: [
+      "Starting",
+      "Braking and speed control of single and 3 phase induction motor",
+    ],
+  },
   asked:
     "In five of the eight finals, for 4 to 5 marks a part: why it does not start by itself, the two field theory, and the starting capacitor. It was in two class tests too.",
   recap: "write",

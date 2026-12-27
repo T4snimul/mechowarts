@@ -117,14 +117,14 @@ export const guides: Record<string, GuideStep[]> = {
   ],
   Course: [
     {
-      target: '[data-guide="course-tools"]',
-      title: "Study this course",
-      text: "Start focus counts your time towards it. Tick the topics you know in the syllabus, and they fill your machine.",
+      target: '[data-guide="next-lesson"] a',
+      title: "Go on learning here",
+      text: "This button always opens the next lesson. The focus timer starts with it and counts your time.",
     },
     {
-      target: '[data-guide="lesson"]',
-      title: "Short lessons",
-      text: "They cover the syllabus, as deep as past class tests and finals ask.",
+      target: '[data-guide="lesson-topics"]',
+      title: "What a lesson teaches",
+      text: "These are its topics in the syllabus. Finish the lesson and they are ticked as learned.",
     },
     {
       target: '[data-guide="again"]',
@@ -132,9 +132,9 @@ export const guides: Record<string, GuideStep[]> = {
       text: "After 3, 10 and 30 days. A quick look then keeps them until the exam.",
     },
     {
-      target: '[aria-label="Lecture slides"]',
-      title: "Slides of your teachers",
-      text: "Open a chapter and set your progress on a slide. Done ticks its topics too.",
+      target: '[data-guide="course-tabs"]',
+      title: "Files and topics",
+      text: "Materials has the slides and books. Syllabus has every topic, to tick what you already know.",
     },
   ],
   "Focus timer": [
@@ -161,9 +161,14 @@ export const guides: Record<string, GuideStep[]> = {
       text: "It stops now and then to ask you something. The words are below the drawing, so you can watch without sound.",
     },
     {
+      target: '[data-guide="lesson-controls"]',
+      title: "Go anywhere in it",
+      text: "Tap or drag the bar. The focus timer starts with the lesson, and you can move or hide it.",
+    },
+    {
       target: '[data-guide="lesson-steps"]',
       title: "Then do it yourself",
-      text: "Practise it, write an answer, and try the questions of past papers. A topic is ticked in your syllabus once all its lessons are done.",
+      text: "Practise it, write an answer, and try the questions of past papers. After that, its topics are ticked in your syllabus.",
     },
   ],
   "Question bank": [
@@ -171,6 +176,11 @@ export const guides: Record<string, GuideStep[]> = {
       target: '[data-guide="practise"]',
       title: "Practise one at a time",
       text: "Answer, then see the solution. You go on from where you stopped.",
+    },
+    {
+      target: '[data-guide="pick-topics"]',
+      title: "Or only some topics",
+      text: "Tick those of your next class test, and practise just them.",
     },
     {
       target: '[data-guide="take-test"]',
@@ -415,7 +425,7 @@ const hints: Record<string, string[]> = {
     "Focus on four of the last seven days to meet your goal.",
   ],
   Courses: [
-    "Start focus on a course page counts your time towards that course.",
+    "Start a lesson and the focus timer starts with it.",
     "Mark a slide as done and its topics fill your machine.",
     "Classmates share their notes under Notes.",
     "Add your results after each semester to see your CGPA.",

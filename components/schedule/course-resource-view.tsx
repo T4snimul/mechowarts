@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, Timer } from "lucide-react";
+import { ArrowLeft, Timer } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -49,10 +49,17 @@ import {
 } from "@/lib/schedule/page-data";
 import { levels, visibleLevel, topicStudySummary } from "@/lib/schedule/topics";
 import { splitSyllabus } from "@/lib/schedule/syllabus";
+import { loadSteps, rollOf } from "@/lib/lessons/data";
 import { lessonsOf } from "@/lib/lessons/lessons";
-import LessonList from "@/components/lessons/lesson-list";
+import { dueLessons } from "@/lib/lessons/reviews";
+import { lessonShelves, studyPlan } from "@/lib/lessons/study-plan";
+import AgainRows from "@/components/lessons/again-rows";
 import LessonView from "@/components/lessons/lesson-view";
-import CourseSyllabus from "./course-syllabus";
+import CourseLessons from "./course-lessons";
+import CourseStudy from "./course-study";
+import CourseTabs from "./course-tabs";
+import ManageTopics from "./manage-topics";
+import Meter from "./meter";
 import CurriculumEditor from "@/components/admin/curriculum-editor";
 import { Button } from "@/components/ui/button";
 import LectureSlides from "./lecture-slides";
@@ -65,10 +72,12 @@ export type CourseParams = {
   lesson?: string;
   /** "1" when a finished lesson came back. */
   again?: string;
-  /** A slide to open the course at, or a topic of its syllabus. */
+  /** A slide to open the course at. The tabs read the rest of the address. */
   slide?: string;
-  topic?: string;
 };
+
+/** A longer list of slides starts with its chapters closed. */
+const FEW_SLIDES = 12;
 
 export default async function CourseResourceView({
   type,
@@ -84,7 +93,6 @@ export default async function CourseResourceView({
     lesson: lessonId,
     again,
     slide,
-    topic,
   } = await searchParams;
   await preloadOwnSemesters(series);
   const access = await getDashboardAccess();
@@ -116,6 +124,7 @@ export default async function CourseResourceView({
   // Related rows select their courses with a subquery, so the course list and
   // everything about an opened course load in one round trip.
   const all = here && semesterCourseIds(here.id);
+  const hasLessons = !!course && lessonsOf(course).length > 0;
   const opened =
     here && course ? semesterCourseIds(here.id, { code: course, type }) : null;
   const [
@@ -129,6 +138,8 @@ export default async function CourseResourceView({
     minutes,
     learnedTopics,
     data,
+    steps,
+    due,
   ] = await Promise.all([
     !here || isAdmin
       ? db
@@ -163,6 +174,9 @@ export default async function CourseResourceView({
     own && (type === "lab" || course)
       ? loadSemesterData(own, access.studentId, true)
       : null,
+    // What is finished of the lessons. An open lesson loads its own.
+    course && !lessonId && hasLessons ? loadSteps(viewer) : undefined,
+    course && !lessonId && hasLessons ? dueLessons(rollOf(viewer)) : [],
   ]);
   const now = clock();
   const classes = data ? ownClasses(data, access.studentId.slice(8)) : [];
@@ -217,6 +231,7 @@ export default async function CourseResourceView({
           again={again === "1"}
           back={base + "&course=" + encodeURIComponent(lesson.course)}
           backTo={openCourse.title}
+          timed={own ? localIds[0] : null}
         />
       </div>
     );
@@ -405,6 +420,7 @@ export default async function CourseResourceView({
   function renderCourse(c: (typeof rows)[number]) {
     const { chapters, topics, saved, taught, labs } = counts(c, true);
     const master = catalog.find((row) => row.code === c.code);
+    const page = base + "&course=" + encodeURIComponent(c.code);
     const editor = editorFor(c);
     const assigned = "teachers" in c ? c.teachers : [];
     const courseSlides =
@@ -413,6 +429,8 @@ export default async function CourseResourceView({
       topics.map((topic) => topic.key),
       study ?? new Map(),
     );
+    const done = steps ?? new Map();
+    const plan = studyPlan(c.code, chapters, courseSlides, done, study);
     const calendar =
       here && "id" in c
         ? "/dashboard/schedule/class-routine?" +
@@ -422,6 +440,21 @@ export default async function CourseResourceView({
             course: c.id,
           })
         : "";
+    const editors = editable && (
+      <>
+        {canEdit && editor && semester && "id" in c && (
+          <CurriculumEditor
+            course={{ ...c, version: semester.version }}
+            semester={{
+              ...editor,
+              expectedVersion: semester.version,
+              type: c.type,
+            }}
+          />
+        )}
+        {isAdmin && master && <CurriculumEditor course={master} />}
+      </>
+    );
     return (
       <>
         <div className="flex flex-col gap-4">
@@ -439,93 +472,126 @@ export default async function CourseResourceView({
               .filter(Boolean)
               .join(" · ")}
             title={c.title}
-            detail={
-              personal && minutes > 0
-                ? "You studied this for " + duration(minutes) + "."
-                : undefined
+            actions={
+              (own || editors) && (
+                <>
+                  {own && (
+                    <Button asChild variant={plan.next ? "outline" : "default"}>
+                      <Link href={"/dashboard/pomodoro?course=" + localIds[0]}>
+                        <Timer aria-hidden /> Start focus
+                      </Link>
+                    </Button>
+                  )}
+                  {editors}
+                </>
+              )
             }
           />
           <TeacherNames teachers={assigned} empty="" className="text-base" />
-          {data && "id" in c && renderOwnLine(c.id, labs ? "" : calendar)}
-          <div
-            data-guide="course-tools"
-            className="flex flex-wrap items-center gap-2"
-          >
-            {own && (
-              <Button asChild>
-                <Link href={"/dashboard/pomodoro?course=" + localIds[0]}>
-                  <Timer aria-hidden /> Start focus
-                </Link>
-              </Button>
-            )}
-            {(topics.length > 0 || !c.syllabus?.trim()) && (
-              <CourseSyllabus
-                key={topic}
-                code={c.code}
-                syllabus={c.syllabus}
-                tracked={!!here}
-                chapters={chapters}
-                teachers={assigned}
-                progress={saved}
-                editor={editor}
-                study={study}
-                tick={own ? localIds[0] : undefined}
-                topic={topic}
-              />
-            )}
-            {calendar && (
-              <Button variant="outline" asChild>
-                <Link href={calendar}>
-                  <CalendarDays aria-hidden /> Its classes
-                </Link>
-              </Button>
-            )}
-            {canEdit && editor && semester && "id" in c && (
-              <CurriculumEditor
-                course={{ ...c, version: semester.version }}
-                semester={{
-                  ...editor,
-                  expectedVersion: semester.version,
-                  type: c.type,
-                }}
-              />
-            )}
-            {editable && isAdmin && master && (
-              <CurriculumEditor course={master} />
-            )}
-          </div>
+          {"id" in c && renderOwnLine(c.id, calendar, !!labs)}
+          {!!labs?.total && (
+            <Meter
+              label="Labs you were at"
+              done={labs.done}
+              total={labs.total}
+              things="labs"
+            />
+          )}
         </div>
-        {labs?.total
-          ? meter("Labs you were at", labs.done, labs.total, "labs")
-          : here &&
-            topics.length > 0 &&
-            (study
-              ? meter(
-                  "Learned by you",
-                  learned,
-                  topics.length,
-                  "topics",
-                  taught + " taught in class.",
-                )
-              : meter("Taught in class", taught, topics.length, "topics"))}
-        <LessonList
-          access={viewer}
-          course={c.code}
-          href={base + "&course=" + encodeURIComponent(c.code)}
+        <CourseTabs
+          href={page}
+          first={
+            hasLessons
+              ? "lessons"
+              : courseSlides.length || books.length
+                ? "materials"
+                : "syllabus"
+          }
+          lessons={
+            <CourseLessons
+              course={c.code}
+              shelves={lessonShelves(c.code, chapters, done)}
+              next={plan.next}
+              href={page}
+              study={study}
+            >
+              <AgainRows
+                lessons={due
+                  .map(({ lesson }) => lesson)
+                  .filter((lesson) => lesson.course === c.code)}
+                href={page}
+              />
+            </CourseLessons>
+          }
+          materials={
+            <>
+              <LectureSlides
+                key={slide}
+                slides={courseSlides}
+                study={study}
+                assignments={saved}
+                canStudy={!!own}
+                teachers={assigned}
+                topics={chapters}
+                editor={editor}
+                empty={noSlides(!!editor && !assigned.length)}
+                show={slide}
+                open={courseSlides.length <= FEW_SLIDES}
+              />
+              <CourseBooks books={books} editor={editor} />
+            </>
+          }
+          syllabus={
+            topics.length ? (
+              <>
+                {here && (
+                  <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+                    {study ? (
+                      <Meter
+                        label="Learned by you"
+                        done={learned}
+                        total={topics.length}
+                        things="topics"
+                        note={taught + " taught in class."}
+                      />
+                    ) : (
+                      <Meter
+                        label="Taught in class"
+                        done={taught}
+                        total={topics.length}
+                        things="topics"
+                      />
+                    )}
+                    {editor && (
+                      <ManageTopics
+                        code={c.code}
+                        chapters={chapters}
+                        teachers={assigned}
+                        progress={saved}
+                        editor={editor}
+                      />
+                    )}
+                  </div>
+                )}
+                <CourseStudy
+                  plan={plan}
+                  href={page}
+                  tick={own ? localIds[0] : undefined}
+                  study={study}
+                  taught={
+                    here
+                      ? new Map(saved.map((row) => [row.topicKey, row.status]))
+                      : undefined
+                  }
+                />
+              </>
+            ) : (
+              <p className="text-muted-foreground max-w-prose text-base whitespace-pre-line">
+                {c.syllabus?.trim() || "No syllabus yet."}
+              </p>
+            )
+          }
         />
-        <LectureSlides
-          key={slide}
-          slides={courseSlides}
-          study={study}
-          assignments={saved}
-          canStudy={!!own}
-          teachers={assigned}
-          topics={chapters}
-          editor={editor}
-          empty={noSlides(!!editor && !assigned.length)}
-          show={slide}
-        />
-        <CourseBooks books={books} editor={editor} />
       </>
     );
   }
@@ -534,8 +600,15 @@ export default async function CourseResourceView({
    * What the student keeps about this course, each where it is changed. A
    * sessional has its attendance in the bar below.
    */
-  function renderOwnLine(id: string, calendar: string) {
-    if (!data) return null;
+  function renderOwnLine(id: string, calendar: string, lab: boolean) {
+    if (!data)
+      return (
+        calendar && (
+          <Link href={calendar} className="section-link w-fit text-base">
+            See its classes
+          </Link>
+        )
+      );
     const { attended, recorded } = attendanceStats(
       courseSessions(data, id, classes, now),
       todayInDhaka(now),
@@ -548,7 +621,6 @@ export default async function CourseResourceView({
       tests.map((test) => test.id),
       data.results,
     );
-    const attendance = calendar && recorded > 0;
     const today = todayInDhaka(now);
     const marked = new Set(data.results.map((result) => result.classTestId));
     const over = tests
@@ -556,15 +628,13 @@ export default async function CourseResourceView({
       .filter((test) => !marksIssue(test.date, today))
       .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
     const unmarked = over.find((test) => !marked.has(test.id));
-    if (!attendance && !over.length) return null;
     return (
       <p className="flex flex-wrap gap-x-5 text-base tabular-nums">
-        {attendance && (
-          <Link href={calendar} className="section-link">
-            You were at {attended} of {recorded}{" "}
-            {recorded === 1 ? "class" : "classes"}
-          </Link>
-        )}
+        <Link href={calendar} className="section-link">
+          {lab || !recorded
+            ? "See its classes"
+            : `You were at ${attended} of ${counted(recorded, "class", "classes")}`}
+        </Link>
         {over.length > 0 && (
           <Link
             href={
@@ -580,6 +650,11 @@ export default async function CourseResourceView({
                 ? `${recordedCount} of ${tests.length} class test marks added`
                 : "Add your class test marks"}
           </Link>
+        )}
+        {minutes > 0 && (
+          <span className="text-muted-foreground flex min-h-8 items-center text-sm max-lg:min-h-11">
+            You studied this for {duration(minutes)}
+          </span>
         )}
       </p>
     );
@@ -602,28 +677,7 @@ function credits(value: string | number | null | undefined) {
   return Number(value) + (Number(value) === 1 ? " credit" : " credits");
 }
 
-function meter(
-  label: string,
-  done: number,
-  total: number,
-  things: string,
-  note?: string,
-) {
-  return (
-    <div className="flex max-w-xl flex-col gap-2">
-      <p className="flex justify-between gap-2 text-base">
-        <span>{label}</span>
-        <span className="text-muted-foreground tabular-nums">
-          {done} of {total} {things}
-        </span>
-      </p>
-      <ProgressTrack plain done={done} total={total} />
-      {note && <p className="text-muted-foreground text-sm">{note}</p>}
-    </div>
-  );
-}
-
-/** The same for a row of the list. */
+/** How far a course is, for a row of the list. */
 function countBar(
   done: number,
   total: number,

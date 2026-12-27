@@ -75,9 +75,17 @@ const lesson: Lesson = {
   course: "EEE 2287",
   title: "Synchronous motor: excitation and V curves",
   topics: [
-    "Synchronous motor types and operation",
-    "Equivalent circuit and method of synchronization",
+    "Equivalent circuit",
+    "Effect of loading under different excitation condition",
+    "V-curves",
   ],
+  chapter: "Synchronous Motor",
+  before: {
+    topics: [
+      "Synchronous motor types and operation",
+      "Equivalent circuit and method of synchronization",
+    ],
+  },
   asked:
     "In five of the eight finals, for 3 to 4 marks a part: the circuit with its power, the motor on load, the three kinds of excitation, the V curves, and a problem with a leading power factor.",
   recap: "write",

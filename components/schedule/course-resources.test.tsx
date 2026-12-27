@@ -16,14 +16,11 @@ import {
   saveLectureSlideAction,
   setSlideCoverageAction,
   setStudyProgressAction,
-  setTopicStudyAction,
   swapSlidesAction,
   updateCourseAction,
 } from "@/lib/schedule/actions";
-import CourseSyllabus from "./course-syllabus";
 import LectureSlides from "./lecture-slides";
 import SlideProgress from "./slide-progress";
-import { splitSyllabus } from "@/lib/schedule/syllabus";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/schedule/actions", () => ({
@@ -31,7 +28,6 @@ vi.mock("@/lib/schedule/actions", () => ({
   saveLectureSlideAction: vi.fn().mockResolvedValue({ ok: true }),
   setSlideCoverageAction: vi.fn().mockResolvedValue({ ok: true }),
   setStudyProgressAction: vi.fn().mockResolvedValue({ ok: true }),
-  setTopicStudyAction: vi.fn().mockResolvedValue({ ok: true }),
   swapSlidesAction: vi.fn().mockResolvedValue({ ok: true }),
   updateCourseAction: vi.fn().mockResolvedValue({ ok: true }),
 }));
@@ -116,6 +112,21 @@ it("groups by teacher, opens one chapter at a time and lists each matching slide
   expect(screen.getAllByText(slide.title)).toHaveLength(2);
 });
 
+it("starts with every chapter open for a course with only a few slides", async () => {
+  const user = userEvent.setup();
+  render(
+    <LectureSlides
+      open
+      teachers={teachers}
+      topics={chapters}
+      slides={[slide]}
+    />,
+  );
+  expect(screen.getByText(slide.title)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: /Sensors/ }));
+  expect(screen.queryByText(slide.title)).toBeNull();
+});
+
 it("opens the chapter of a slide that was just saved and moves slides in it", async () => {
   const user = userEvent.setup();
   vi.mocked(saveLectureSlideAction).mockResolvedValueOnce({
@@ -188,103 +199,6 @@ it("keeps untagged and outdated slides accessible for editing", async () => {
     screen.getByRole("dialog", { name: "Edit lecture slide" }),
   ).toBeTruthy();
   expect(screen.getByDisplayValue(slide.title)).toBeTruthy();
-});
-
-it("keeps the topic list out of the course page until the syllabus opens", async () => {
-  const user = userEvent.setup();
-  render(
-    <CourseSyllabus
-      code={course.code}
-      syllabus={course.syllabus}
-      chapters={chapters}
-      progress={[]}
-      teachers={teachers}
-    />,
-  );
-  expect(screen.queryByText("Angular displacement")).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Syllabus" }));
-  const modal = within(screen.getByRole("dialog", { name: /MTE 2205/ }));
-  expect(modal.queryByText("Angular displacement")).toBeNull();
-  await user.click(modal.getByRole("button", { name: /Sensors/ }));
-  expect(modal.getByText("Angular displacement")).toBeTruthy();
-  expect(modal.queryByRole("checkbox")).toBeNull();
-  await user.keyboard("{Escape}");
-  expect(screen.queryByRole("dialog")).toBeNull();
-});
-
-it("lets a student tick a topic, and takes the tick back when saving fails", async () => {
-  const user = userEvent.setup();
-  const syllabus = (study: Map<string, "Learned">) => (
-    <CourseSyllabus
-      code={course.code}
-      syllabus={course.syllabus}
-      chapters={chapters}
-      progress={[{ topicKey: "angle", teacherId: null, status: "Taught" }]}
-      teachers={teachers}
-      study={study}
-      tick="course"
-      topic="angle"
-    />
-  );
-  const { rerender } = render(syllabus(new Map()));
-  // A link to a topic opens its chapter and starts at its mark.
-  const mark = screen.getByRole("button", {
-    name: "I know Angular displacement",
-  });
-  expect(document.activeElement).toBe(mark);
-  expect(screen.getByText("Taught in class")).toBeTruthy();
-  const pressed = () => mark.getAttribute("aria-pressed");
-  await user.click(mark);
-  expect(pressed()).toBe("true");
-  expect(screen.getByText(/1 of 1 learned/)).toBeTruthy();
-  expect(setTopicStudyAction).toHaveBeenLastCalledWith({
-    courseId: "course",
-    topicKey: "angle",
-    status: "Learned",
-  });
-  rerender(syllabus(new Map([["angle", "Learned"]])));
-  vi.mocked(setTopicStudyAction).mockResolvedValueOnce({
-    ok: false,
-    error: "No.",
-  });
-  await user.click(mark);
-  expect(setTopicStudyAction).toHaveBeenLastCalledWith(
-    expect.objectContaining({ status: null }),
-  );
-  expect(pressed()).toBe("true");
-});
-
-it("uses original chapter text with independent class and personal markers", async () => {
-  const user = userEvent.setup();
-  const syllabus =
-    "Control: open loop, PID control; gain at 1.5 V. Motors: DC motors.";
-  const parsed = splitSyllabus(syllabus, true);
-  const [first, second] = parsed[0].topics;
-  render(
-    <CourseSyllabus
-      tracked
-      code={course.code}
-      syllabus={syllabus}
-      chapters={parsed}
-      teachers={teachers}
-      progress={[{ topicKey: first.key, teacherId: null, status: "Taught" }]}
-      study={
-        new Map([
-          [first.key, "Learned"],
-          [second.key, "Studying"],
-        ])
-      }
-    />,
-  );
-  await user.click(screen.getByRole("button", { name: "Syllabus" }));
-  await user.click(screen.getByRole("button", { name: /Control/ }));
-  expect(screen.getByTitle("Taught · Learned").textContent).toContain(
-    "open loop",
-  );
-  expect(screen.getByTitle("Planned · Studying").textContent).toContain(
-    "PID control",
-  );
-  expect(screen.queryByText("DC motors.")).toBeNull();
 });
 
 it("saves partial coverage or marks the full slide taught", async () => {

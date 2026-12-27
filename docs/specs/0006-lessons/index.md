@@ -22,7 +22,7 @@ Short narrated lessons for every course of a semester, on the page of the course
 - **AC-2**: No word of the voice is cut off: not at the start of a line, not after a pause or a jump, and not after a question. A check listens to the finished file and fails when one is.
 - **AC-3**: A lesson uses at most 260 KB a minute.
 - **AC-4**: A lesson covers topics of the syllabus, in the words of the syllabus, and says how often and for how many marks exams asked for them.
-- **AC-5**: Class tests and finals share the lesson. Their past questions are kept apart, because they ask in different ways. A lesson that only finals need says so in the list.
+- **AC-5**: Class tests and finals share the lesson. Their past questions are kept apart, because they ask in different ways. A lesson that only finals need says so in the list, and so does one that no paper asked for so far.
 - **AC-6**: Every lesson stops to ask, and has practice with new numbers each time. Where a slider teaches something, there is something to play with.
 - **AC-7**: Each finished step pays XP once and says so there. The course page does not. The server checks what a computer can check.
 - **AC-8**: Past questions come from the question bank. Neither their texts nor their answers are in the repository.
@@ -35,11 +35,11 @@ Short narrated lessons for every course of a semester, on the page of the course
 
 **Chosen option**: draw the lesson in the browser and store only the voice.
 
-| Option                               | A 3 minute lesson | 137 lessons | Playables inside | Changing a word           |
+| Option                               | A 3 minute lesson | 156 lessons | Playables inside | Changing a word           |
 | ------------------------------------ | ----------------- | ----------- | ---------------- | ------------------------- |
 | MP4 files that we host               | 15 to 30 MB       | 2 to 4 GB   | No               | Render again              |
 | MP4 files on YouTube                 | 0                 | 0           | No               | Upload again, new address |
-| **Drawn in the browser, voice only** | about 0.5 MB      | 74 MB       | Yes              | Record one line again     |
+| **Drawn in the browser, voice only** | about 0.5 MB      | 84 MB       | Yes              | Record one line again     |
 
 It is also sharp on every screen, follows dark mode, can be read by a screen reader, and uses little mobile data. The price is that a lesson can't be sent to someone as a video file.
 
@@ -51,8 +51,10 @@ The first plan made lessons for single class tests, by teacher and date. That wa
 
 1. What papers ask again and again is taught fully.
 2. What they ask rarely gets a line or two, or a row in a table.
-3. What nobody asked is left out, unless the rest makes no sense without it.
-4. A topic that has too many marks for one lesson is split into two.
+3. A topic of the syllabus that nobody asked still gets a lesson, because a final can always ask it. It is a short one, as deep as 3 to 5 marks, and `asked` says that no paper asked for it. Whatever is neither asked nor in the syllabus is left out.
+4. A topic that has too many marks for one lesson is split into two, or three at most.
+
+Every topic of every theory syllabus has a lesson, and none has more than three. A test checks it.
 
 Class tests ask few and long questions, finals ask many parts of 2 to 5 marks. The lesson is the same for both. Only `past` keeps them apart.
 
@@ -71,9 +73,17 @@ A lesson is data in `data/lessons/<course>/<id>.ts`: words, drawings, questions.
 - Numbers in the practice come from a seed. The server makes the same questions again from it, and checks the answers before it pays.
 - `lesson_steps` holds `roll`, `lesson`, `step` and `earned_on`, one row for each step. `xp_daily` counts it as `lesson`. It does not count in a league, for the same reason as topics: students can mark it themselves.
 - `lesson_reviews` holds `roll`, `lesson`, `round` and `done_on`, one row for each time a lesson came back and was done. `lib/lessons/reviews.ts` works out what is due: round 1 three days after the last step, round 2 ten days after round 1 was done, round 3 thirty days after round 2. Then it stays done. Days are those of Dhaka.
-- The course page lists what is due above the chapters, three at most. `&lesson=<id>&again=1` opens it. When the lesson is not due, this address shows the whole lesson.
+- The Lessons tab of the course page lists what is due above the lessons, three at most. `&lesson=<id>&again=1` opens it. When the lesson is not due, this address shows the whole lesson.
 - The seed also decides which two tasks are asked, so the server knows what to check. A lesson without tasks asks two questions of its viva. At the moment every lesson has tasks.
-- `data/lessons/chapters.ts` says where each chapter of a course begins on its page.
+- The page of a course has three tabs: Lessons, Materials and Syllabus. `&tab=` names one, `&topic=` opens the syllabus at a topic, and `&slide=` opens the materials at a slide.
+- `lib/lessons/study-plan.ts` joins lessons and syllabus by the words in `topics`. `lessonShelves` puts every lesson once in the chapter of its first topic, for the Lessons tab and the question bank. `studyPlan` puts each topic beside its lessons and slides, for the Syllabus tab. A lesson that names no topic of the syllabus is in "More lessons", and shows its own names.
+- A syllabus can change while other series and the question bank still use the old one. A lesson keeps its names in both, `topics` and `before`, and the syllabus on the page decides which of them count. When a name could mean two topics, it means none.
+- A lesson card marks a topic only when it is learned.
+- Saving a course joins the lines of its syllabus that end in the middle of a sentence (`unwrapLines`). Text copied from a PDF has such lines, and they would cut topics in two. Marks and slides follow the topics.
+- The picture of a lesson is the drawing that most of its lines point at, at its fullest moment. `components/lessons/lesson-picture.tsx` draws it, so a new lesson needs no picture of its own.
+- The first finished lesson that names a whole topic ticks it as learned. Where a missing full stop joined two topics, it takes a lesson for each part. `lib/lessons/topics.ts` has the rules. A student can also tick a topic by hand.
+- Starting a lesson starts the focus timer for its course, once for each visit. A timer that runs goes on, and a paused one goes on from where it was. The minute of a lesson that came back does not start it.
+- Today recommends lessons with `lib/lessons/next.ts`. The question bank lists the lessons of a course too, and offers those about the question on the page.
 - The first lesson, `equation-to-circuit`, has a stage and circuits of its own in `components/lessons/`.
 
 `node scripts/lessons/check.mjs` finds mistakes in all lessons: topics that are not in the syllabus, lines that are too long, cues to parts that don't exist, words that leave a drawing or lie on each other, plays that can't be won, questions without a right answer. With `--sheet` it draws every line on one picture. The tests run the same checks.
@@ -105,17 +115,17 @@ python -m venv ~/.cache/mechowarts-voice/env
 
 ## The lessons
 
-Semester 2-2, 137 in all:
+Semester 2-2, 156 in all:
 
 | Course                                     | Lessons |
 | ------------------------------------------ | ------- |
-| MTE 2205 Sensors and Instrumentations      | 19      |
-| ME 2255 Manufacturing Processes            | 25      |
+| MTE 2205 Sensors and Instrumentations      | 24      |
+| ME 2255 Manufacturing Processes            | 33      |
 | EEE 2297 Signals and Linear Systems        | 19      |
-| EEE 2287 Electro-Mechanical Systems        | 20      |
+| EEE 2287 Electro-Mechanical Systems        | 25      |
 | Math 2227 Complex Variables                | 20      |
 | MTE 2206 Sensors and Instrumentations, lab | 8       |
-| MTE 2210 Modeling and Simulation, lab      | 10      |
+| MTE 2210 Modeling and Simulation, lab      | 11      |
 | EEE 2288 Electro-Mechanical Systems, lab   | 8       |
 | ME 2256 Manufacturing Processes, lab       | 8       |
 

@@ -18,7 +18,11 @@ const lesson: Lesson = {
   id: "lab-mass-spring-damper",
   course: "MTE 2210",
   title: "Mass, spring and damper in Simulink",
-  topics: ["Simulation of a mass spring damper system"],
+  topics: [
+    "Simulation of a mass spring damper system",
+    "Mechanical",
+    "Modeling of dynamic systems",
+  ],
   asked:
     "The classic experiment of this lab. You build the diagram, change the damping, and explain rise time, overshoot and settling time to the board.",
   recap: "board",

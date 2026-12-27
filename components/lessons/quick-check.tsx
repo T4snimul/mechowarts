@@ -6,6 +6,7 @@ import QuestionText from "@/components/questions/question-text";
 import { Button } from "@/components/ui/button";
 import type { ReadyStop } from "@/lib/lessons/lessons";
 import { cn } from "@/lib/utils";
+import { ABOVE_TABS } from "./bring-into-view";
 import Choices, { SLIDES } from "./choices";
 
 /** One question in the middle of a lesson. A wrong answer costs nothing. */
@@ -26,7 +27,7 @@ export default function QuickCheck({
       ref={box}
       tabIndex={-1}
       aria-label="Quick question"
-      className="grid grid-cols-1 gap-4 outline-none"
+      className={cn("grid grid-cols-1 gap-4 outline-none", ABOVE_TABS)}
     >
       <p className={cn(SLIDES, "text-section")}>
         <QuestionText pieces={question} />
@@ -49,7 +50,7 @@ export default function QuickCheck({
             <QuestionText pieces={because} />
           </p>
           {/* Focused, so that it is in view and Enter goes on. */}
-          <Button autoFocus onClick={onDone}>
+          <Button autoFocus className={ABOVE_TABS} onClick={onDone}>
             Go on <ArrowRight aria-hidden />
           </Button>
         </div>

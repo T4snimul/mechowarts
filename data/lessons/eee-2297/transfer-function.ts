@@ -34,6 +34,7 @@ const lesson: Lesson = {
   course: "EEE 2297",
   title: "Transfer function: from a circuit to its output",
   topics: ["System transfer function"],
+  chapter: "Laplace Transformation",
   asked:
     "In all nine finals, some years in several parts, for 2 to 5 marks each, but in no class test so far. Define it, find it for a circuit, then use it for an output.",
   recap: "write",

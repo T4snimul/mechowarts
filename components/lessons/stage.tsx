@@ -3,21 +3,21 @@ import type { Shape } from "@/lib/lessons/draw";
 import type { ReadyStage } from "@/lib/lessons/lessons";
 import { cn } from "@/lib/utils";
 
-const strokes = {
+export const strokes = {
   ink: "stroke-ink",
   action: "stroke-action",
   soft: "stroke-dash",
 };
-const fills = {
+export const fills = {
   ink: "fill-ink",
   action: "fill-action",
   soft: "fill-muted-foreground",
 };
 // One unit is about half a pixel on a phone, so this is 14px there.
-const SIZE = { normal: 30, small: 26 };
+export const SIZE = { normal: 30, small: 26 };
 
 /** R_f, x^2 and e^{-st} with real small letters. */
-function Words({ words, small }: { words: string; small: number }) {
+export function Words({ words, small }: { words: string; small: number }) {
   return words
     .split(/([_^](?:\{[^}]*\}|[\p{L}\d+−-]))/u)
     .map((part, i, all) => {

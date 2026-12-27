@@ -27,7 +27,7 @@ export type TodayPlan = {
   until: number;
 };
 
-const LONGEST_BUTTON_TOPIC = 36;
+export const LONGEST_BUTTON_TOPIC = 36;
 /** "Definition" or "Linearity" could be about anything. */
 const LONGEST_BARE_TOPIC = 20;
 const focus = { label: "Start a focus session", href: "/dashboard/pomodoro" };
@@ -40,6 +40,7 @@ export function planToday({
   questions,
   learnAt = courseHref,
   asked,
+  lesson,
   over,
   now,
 }: {
@@ -53,6 +54,8 @@ export function planToday({
   learnAt?: (course: Course, topicKey: string) => string;
   /** Past class tests asked about a topic, so it comes before the others. */
   asked?: (course: Course, topicKey: string) => boolean;
+  /** The lesson to go on with, when no class test is near. */
+  lesson?: Action;
   /** The semester that ended, when the next one has not started. */
   over?: string;
   now: number;
@@ -88,6 +91,7 @@ export function planToday({
       ...planTest(test, learned, today, now, learnAt, asked, questions),
     };
 
+  const study = lesson ? { button: lesson, link: focus } : { button: focus };
   const upcoming = nextItem(agenda, next, today, now);
   if (!upcoming)
     return {
@@ -96,7 +100,7 @@ export function planToday({
       detail: data.semester.routinePublishedAt
         ? "New classes and tests will appear here."
         : "Your timetable has not been published yet.",
-      button: focus,
+      ...study,
     };
   const { item, date, start, end } = upcoming;
   const name =
@@ -120,7 +124,7 @@ export function planToday({
     ]
       .filter(Boolean)
       .join(" "),
-    button: focus,
+    ...study,
     until: Math.min(midnight, live ? end : start),
   };
 }

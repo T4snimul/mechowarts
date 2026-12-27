@@ -96,4 +96,8 @@ it("finds a topic, and what belongs to none", () => {
       }),
     ),
   ).toBe("ad");
+  // Those that belong to no topic can be one of them.
+  expect(
+    ids(pickRows(list, two, { topic: topicId(two[0].key) + ",other" })),
+  ).toBe("abc");
 });

@@ -15,6 +15,32 @@ export function fixTopicCasing(value: string): string {
   );
 }
 
+const isHeading = (line: string) => /^[^:;.,]{2,90}:(?:\s|$)/.test(line);
+
+/** Whether a sentence goes on in the next line, as in text copied from a PDF. */
+function goesOn(line: string, next: string) {
+  // Lines without any commas or stops are a list, with a topic in each.
+  if (!next || !/[,;:.](?:\s|$)/.test(line) || /[.;:]$/.test(line))
+    return false;
+  return (
+    /^\p{Ll}/u.test(next) ||
+    (line.endsWith(",") && !isHeading(next)) ||
+    // Somebody who ends sentences with a full stop did not end this one.
+    /\.\s/.test(line)
+  );
+}
+
+/**
+ * A syllabus without the line breaks in the middle of its sentences. They would
+ * cut a topic in two, or a chapter off from its name.
+ */
+export function unwrapLines(syllabus: string) {
+  const lines = syllabus.split(/\r?\n/).map((line) => line.trim());
+  return lines.reduce(
+    (text, line, i) => text + (goesOn(lines[i - 1], line) ? " " : "\n") + line,
+  );
+}
+
 // Keep decimals, abbreviations and parenthesized lists intact.
 export function splitSyllabus(
   source: string | null,
@@ -61,7 +87,8 @@ export function splitSyllabus(
       seen.set(hash, ordinal + 1);
       // Hash the original text so saved progress keys remain stable.
       chapter.topics.push({
-        text: fixTopicCasing(text),
+        // The last one of a list: "stepper motor, and universal motor".
+        text: fixTopicCasing(text.replace(/^and\s+/i, "")),
         key: hash + "-" + ordinal,
         ...(preserveText
           ? {

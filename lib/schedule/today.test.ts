@@ -268,6 +268,23 @@ describe("Today without a test to prepare for", () => {
     );
   });
 
+  it("recommends a lesson, unless there is a class test to learn for", () => {
+    const lesson = { label: "Continue Linearity", href: "/lesson" };
+    const ask = (classTests: ClassTestView[]) => {
+      const source = data(classTests);
+      const { agenda, next } = overview(source, "2408020", saturday);
+      const now = at(saturday, "07:00");
+      const learned = learn(0);
+      return planToday({ data: source, learned, agenda, next, lesson, now });
+    };
+    expect(ask([])).toMatchObject({
+      title: "Next: Signals and Linear Systems at 8:50 AM",
+      button: lesson,
+      link: { label: "Start a focus session" },
+    });
+    expect(ask([test]).button?.label).toMatch(/^Study /);
+  });
+
   it("explains an unpublished timetable", () => {
     const source = data();
     source.semester.routinePublishedAt = null;

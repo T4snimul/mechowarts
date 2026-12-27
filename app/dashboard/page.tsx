@@ -3,6 +3,7 @@ import { championshipToday } from "@/lib/championship/plan";
 import { clock } from "@/lib/clock";
 import { focusDays } from "@/lib/focus/data";
 import { loadSteps } from "@/lib/lessons/data";
+import { lessonsToLearn } from "@/lib/lessons/next";
 import { askedInTests, whereToLearn } from "@/lib/lessons/topics";
 import { practiceCourses } from "@/lib/questions/practice";
 import { getScheduleAccess } from "@/lib/schedule/access";
@@ -21,7 +22,7 @@ import {
   loadSemesterData,
   semesterCourseIds,
 } from "@/lib/schedule/queries";
-import { planToday } from "@/lib/schedule/today";
+import { LONGEST_BUTTON_TOPIC, planToday } from "@/lib/schedule/today";
 import { requireStudent } from "@/lib/student-session";
 
 // The name of the site is only added to the pages below this one.
@@ -50,20 +51,37 @@ export default async function DashboardPage() {
     ? teachingWeekStarts(data).indexOf(weekStartFor(today)) + 1
     : 0;
 
+  const lessons = data
+    ? lessonsToLearn({ data, learned, steps, today, agenda, next })
+    : [];
+  const [first] = lessons;
+  const plan = planToday({
+    data,
+    learned,
+    agenda,
+    next,
+    questions,
+    learnAt: (course, topic) => whereToLearn(course, topic, steps),
+    asked: (course, topic) => askedInTests(course, topic, steps),
+    lesson: first && {
+      label:
+        (first.done ? "Continue " : "Start ") +
+        (first.title.length <= LONGEST_BUTTON_TOPIC
+          ? first.title
+          : first.done
+            ? "your last lesson"
+            : "your next lesson"),
+      href: first.href,
+    },
+    over: semester?.over,
+    now: now.getTime(),
+  });
+
   return (
     <Today
       eyebrow={formatDateLabel(today) + (week ? ", teaching week " + week : "")}
-      plan={planToday({
-        data,
-        learned,
-        agenda,
-        next,
-        questions,
-        learnAt: (course, topic) => whereToLearn(course, topic, steps),
-        asked: (course, topic) => askedInTests(course, topic, steps),
-        over: semester?.over,
-        now: now.getTime(),
-      })}
+      plan={plan}
+      lessons={lessons}
       today={today}
       agenda={championship ? [...agenda, championship] : agenda}
       next={next}

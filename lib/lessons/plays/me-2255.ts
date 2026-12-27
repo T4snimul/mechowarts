@@ -90,6 +90,40 @@ const cooling = (wall: number) =>
 const cooled = (pattern: number, shrink: number) =>
   pattern / (1 + shrink / 1000);
 
+/** Kilowatts on a square millimetre of the spot of a beam. */
+const beamPower = (power: number, spot: number) =>
+  power / ((Math.PI * spot * spot) / 4);
+
+/**
+ * Turns a minute of a spindle with four belt steps. The motor side runs at 500,
+ * and the back gear makes it 6.3 times slower. Each speed is 1.58 times the next.
+ */
+const spindle = (step: number, geared: number) =>
+  (geared ? [160, 100, 63, 40] : [1000, 630, 400, 250])[step - 1];
+const rim = (step: number, geared: number, bar: number) =>
+  (Math.PI * bar * spindle(step, geared)) / 1000;
+
+/**
+ * Orthogonal cutting after Merchant, in newtons. The chip is 3 mm wide and
+ * 0.2 mm deep, and the steel shears at 400 MPa.
+ */
+function forces(rake: number, friction: number) {
+  const rad = Math.PI / 180;
+  const beta = Math.atan(friction) / rad;
+  const shear = 45 + rake / 2 - beta / 2;
+  const all =
+    (400 * 3 * 0.2) /
+    Math.sin(shear * rad) /
+    Math.cos((shear + beta - rake) * rad);
+  return {
+    beta,
+    shear,
+    all,
+    cut: all * Math.cos((beta - rake) * rad),
+    thrust: all * Math.sin((beta - rake) * rad),
+  };
+}
+
 /** By the id of the lesson. */
 export const plays: Record<string, Play> = {
   patterns: {
@@ -386,6 +420,85 @@ export const plays: Record<string, Play> = {
       };
     },
   },
+  "laser-electron-welding": {
+    knobs: [
+      {
+        id: "power",
+        name: "Power of the beam",
+        unit: "kW",
+        from: 0.2,
+        to: 10,
+        step: 0.2,
+        start: 2,
+      },
+      {
+        id: "spot",
+        name: "Diameter of the spot",
+        unit: "mm",
+        from: 0.2,
+        to: 3,
+        step: 0.1,
+        start: 2,
+      },
+    ],
+    goals: [
+      {
+        ask: "This laser of 2 kW only warms the plate. Keep the power, and open a keyhole.",
+        hint: "The keyhole needs 10 kW/mm². Focus the beam on a smaller spot.",
+        done: ({ power, spot }) =>
+          Math.abs(power - 2) < 1e-6 && beamPower(power, spot) >= 10,
+      },
+      {
+        ask: "Another lens makes no spot smaller than 1 mm. How much power does the keyhole need there?",
+        hint: "Twice the diameter is four times the area. So you need four times the power.",
+        done: ({ power, spot }) => spot > 0.99 && beamPower(power, spot) >= 10,
+      },
+      {
+        ask: "A keyhole would go right through a thin foil. Melt it by conduction only, with a spot of 0.5 mm or less.",
+        hint: "Make the spot small first. Then lower the power until the hole closes, but stay above 1 kW/mm².",
+        done: ({ power, spot }) =>
+          spot < 0.51 &&
+          beamPower(power, spot) >= 1 &&
+          beamPower(power, spot) < 10,
+      },
+    ],
+    show: ({ power, spot }) => {
+      const q = beamPower(power, spot);
+      const state = q < 1 ? "only warm" : q < 10 ? "conduction" : "keyhole";
+      const half = spot * 30;
+      const top = 170;
+      const wide = half + 18;
+      const deep = q < 10 ? 24 + q * 2.4 : Math.min(100 + power * 9, 185);
+      return {
+        label: `A beam on a plate. Its spot is ${spot.toFixed(1)} mm wide and gets ${q.toFixed(1)} kilowatts on a square millimetre: ${state}.`,
+        draw: [
+          path(`M40 ${top}H640V390H40z`),
+          q < 1
+            ? []
+            : q < 10
+              ? path(
+                  `M${340 - wide} ${top}A${wide} ${deep} 0 0 0 ${340 + wide} ${top}z`,
+                  { tone: "action", fill: true },
+                )
+              : path(
+                  `M${340 - wide} ${top}Q${340 - half * 0.7 - 14} ${top + 30} ${340 - half * 0.6 - 12} ${top + deep * 0.85}Q340 ${top + deep * 1.15} ${340 + half * 0.6 + 12} ${top + deep * 0.85}Q${340 + half * 0.7 + 14} ${top + 30} ${340 + wide} ${top}H${340 + half * 0.6 + 2}L${340 + half * 0.4 + 2} ${top + deep * 0.75}H${340 - half * 0.4 - 2}L${340 - half * 0.6 - 2} ${top}z`,
+                  { tone: "action", fill: true },
+                ),
+          path(
+            `M${340 - half - 26} 20L${340 - half} ${top - 4}M${340 + half + 26} 20L${340 + half} ${top - 4}`,
+            { tone: "action" },
+          ),
+          path(`M340 10V${top - 8}`, { moves: true }),
+          text(130, 90, state, { tone: "action" }),
+          text(570, 90, "beam"),
+        ],
+        read: [
+          ["Power on the spot", `${q.toFixed(1)} kW/mm²`],
+          ["Weld", state],
+        ],
+      };
+    },
+  },
   "press-working": {
     knobs: [
       {
@@ -605,6 +718,87 @@ export const plays: Record<string, Play> = {
         read: [
           ["Shear plane", `${angle.toFixed(0)}°`],
           ["Chip, times the cut", thick.toFixed(2)],
+        ],
+      };
+    },
+  },
+  "cutting-forces": {
+    knobs: [
+      {
+        id: "rake",
+        name: "Rake angle",
+        unit: "°",
+        from: -5,
+        to: 30,
+        step: 1,
+        start: 0,
+      },
+      {
+        id: "friction",
+        name: "Friction on the face",
+        from: 0.2,
+        to: 0.9,
+        step: 0.05,
+        start: 0.7,
+      },
+    ],
+    goals: [
+      {
+        ask: "This work is thin and bends away. Keep the friction at 0.7, and bring the thrust force below 150 N.",
+        hint: "Give the tool more rake, and watch $F_t$.",
+        done: ({ rake, friction }) =>
+          Math.abs(friction - 0.7) < 1e-6 &&
+          forces(rake, friction).thrust < 150,
+      },
+      {
+        ask: "Now let the thrust force vanish, so that it is less than 15 N in either direction. What do you notice about the two angles?",
+        hint: "$F_t = R\\sin(\\beta - \\alpha)$. It is zero when the rake is equal to the friction angle.",
+        done: ({ rake, friction }) =>
+          Math.abs(forces(rake, friction).thrust) < 15,
+      },
+      {
+        ask: "Brass slides easily, so set the friction to 0.3 or less. Find a rake at which the tool is pulled into the work with more than 50 N.",
+        hint: "Take a rake that is much larger than the friction angle. This is why tools for brass get almost no rake.",
+        done: ({ rake, friction }) =>
+          friction < 0.31 && forces(rake, friction).thrust < -50,
+      },
+    ],
+    show: ({ rake, friction }) => {
+      const { beta, shear, cut, thrust } = forces(rake, friction);
+      const [x, y] = [470, 120];
+      const lean = Math.tan((rake * Math.PI) / 180);
+      const root = x - 50 / Math.tan((shear * Math.PI) / 180);
+      const end = [x - cut * 0.2, y + thrust * 0.2];
+      const pulled = thrust < -15;
+      const none = Math.abs(thrust) < 15;
+      return {
+        label: `A tool with a rake of ${rake} degrees. The cutting force is ${Math.round(cut)} newtons and the thrust force ${Math.round(thrust)} newtons.`,
+        draw: [
+          path(
+            `M30 ${y - 50}H${round(root)}M${x} ${y}H660M${round(root)} ${y - 50}L${round(root + (y - 45) * lean)} -5M${x} ${y}L${round(root)} ${y - 50}`,
+            { tone: "soft" },
+          ),
+          path(`M660 -5H${round(x + (y + 5) * lean)}L${x} ${y}L660 ${y - 30}`),
+          text(600, 50, "tool"),
+          arrow(x, y, end[0], y),
+          Math.abs(thrust) > 80 ? arrow(end[0], y, end[0], end[1]) : [],
+          arrow(x, y, end[0], end[1], { tone: "action" }),
+          text(end[0] - 28, y, "F_c"),
+          thrust > 300 ? text(end[0] - 28, (y + end[1]) / 2 + 6, "F_t") : [],
+          text(
+            560,
+            320,
+            none ? "no thrust" : pulled ? "pulled in" : "pushed away",
+            { tone: "action" },
+          ),
+        ],
+        read: [
+          ["Cutting force", `${Math.round(cut)} N`],
+          ["Thrust force", `${Math.round(thrust)} N`.replace("-", "−")],
+          [
+            "Rake and friction angle",
+            `${rake}° and ${Math.round(beta)}°`.replace("-", "−"),
+          ],
         ],
       };
     },
@@ -937,6 +1131,98 @@ export const plays: Record<string, Play> = {
         read: [
           ["Needs", `${need.toFixed(need < 10 ? 1 : 0)} s`],
           ["Now", soft ? "too early" : "open it"],
+        ],
+      };
+    },
+  },
+  "machine-tool-drives": {
+    knobs: [
+      {
+        id: "step",
+        name: "Step of the belt",
+        from: 1,
+        to: 4,
+        step: 1,
+        start: 1,
+      },
+      {
+        id: "geared",
+        name: "Back gear: 0 is out, 1 is in",
+        from: 0,
+        to: 1,
+        step: 1,
+        start: 0,
+      },
+      {
+        id: "bar",
+        name: "Diameter of the bar",
+        unit: "mm",
+        from: 20,
+        to: 200,
+        step: 10,
+        start: 100,
+      },
+    ],
+    goals: [
+      {
+        ask: "A steel bar of 40 mm wants a cutting speed of 28 to 36 m/min. Set the belt.",
+        hint: "$V = \\pi DN/1000$. For 32 m/min and 40 mm you need about 250 rpm.",
+        done: ({ step, geared, bar }) =>
+          bar === 40 &&
+          rim(step, geared, bar) >= 28 &&
+          rim(step, geared, bar) <= 36,
+      },
+      {
+        ask: "Now a heavy bar of 150 mm, with the same cutting speed.",
+        hint: "A thick bar has to turn slowly. Put the back gear in.",
+        done: ({ step, geared, bar }) =>
+          bar === 150 &&
+          rim(step, geared, bar) >= 28 &&
+          rim(step, geared, bar) <= 36,
+      },
+      {
+        ask: "A bar of 80 mm wants 32 m/min, and never more than 36. No step fits. Take the best one.",
+        hint: "Too fast ruins the tool, so take the next lower speed. It loses about a fifth.",
+        done: ({ step, geared, bar }) =>
+          bar === 80 && spindle(step, geared) === 100,
+      },
+    ],
+    show: ({ step, geared, bar }) => {
+      const rpm = spindle(step, geared);
+      const speed = rim(step, geared, bar);
+      const x = 40 + (step - 1) * 48;
+      const [above, below] = [
+        [66, 55, 44, 33],
+        [33, 44, 55, 66],
+      ];
+      const r = bar * 0.4;
+      return {
+        label: `The belt lies on step ${step}, and the back gear is ${geared ? "in" : "out"}. A bar of ${bar} mm turns with ${rpm} rpm.`,
+        draw: [
+          above.map((h, i) => box(40 + i * 48, 85 - h, 48, 2 * h)),
+          below.map((h, i) => box(40 + i * 48, 285 - h, 48, 2 * h)),
+          path("M10 85H40M232 85H262M10 285H40"),
+          path(
+            `M${x + 6} ${85 - above[step - 1]}H${x + 42}V${285 + below[step - 1]}H${x + 6}z`,
+            { tone: "action" },
+          ),
+          path(`M${x + 24} ${95 - above[step - 1]}V${275 + below[step - 1]}`, {
+            moves: true,
+          }),
+          text(352, 85, "motor side"),
+          path("M232 285H330M330 225H362V345H330z"),
+          path(`M362 ${round(285 - r)}H600V${round(285 + r)}H362`),
+          path(`M480 ${round(285 + r)}l-9 24h18z`, {
+            tone: "action",
+            fill: true,
+          }),
+          text(480, 172, geared ? "back gear in" : "back gear out", {
+            tone: "action",
+          }),
+        ],
+        read: [
+          ["Spindle", `${rpm} rpm`],
+          ["Cutting speed", `${speed.toFixed(1)} m/min`],
         ],
       };
     },

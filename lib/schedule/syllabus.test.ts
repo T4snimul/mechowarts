@@ -1,5 +1,6 @@
-import { it, expect } from "vitest";
-import { splitSyllabus } from "./syllabus";
+import { describe, expect, it } from "vitest";
+import { rewordedTopics } from "./rewording";
+import { splitSyllabus, unwrapLines } from "./syllabus";
 import { mergeClassProgress, visibleLevel } from "./topics";
 import catalog from "@/data/curriculum.json";
 it("keeps decimals and grouped examples together and identifies repeated topics", () => {
@@ -39,6 +40,72 @@ it("preserves syllabus prose and the original keys for highlights", () => {
       chapter.topics.map((topic) => topic.key),
     ),
   );
+});
+
+describe("unwrapLines", () => {
+  const names = (syllabus: string) =>
+    splitSyllabus(syllabus).flatMap(({ title, topics }) =>
+      topics.map(({ text }) => title + "/" + text.replace(/\.$/, "")),
+    );
+  const pasted =
+    "Transformer: Single and three phase transformer,\nshort circuit tests.\n" +
+    "Induction Motor: Theory of operation, slip,\ntorque-speed characteristics.\r\n" +
+    "Synchronous Machines: Operation of Alternator. Synchronous\n" +
+    "Motor: Types, equivalent\ncircuit, V-curves.\n" +
+    "Servo Drives: Homing, axis\nof motion, actuators\n" +
+    "Special Machines: Stepper motor, and universal motor.";
+
+  it("joins sentences that a PDF broke into lines", () => {
+    expect(names(unwrapLines(pasted))).toEqual([
+      "Transformer/Single and three phase transformer",
+      "Transformer/Short circuit tests",
+      "Induction Motor/Theory of operation",
+      "Induction Motor/Slip",
+      "Induction Motor/Torque-speed characteristics",
+      "Synchronous Machines/Operation of Alternator",
+      "Synchronous Motor/Types",
+      "Synchronous Motor/Equivalent circuit",
+      "Synchronous Motor/V-curves",
+      "Servo Drives/Homing",
+      "Servo Drives/Axis of motion",
+      "Servo Drives/Actuators",
+      "Special Machines/Stepper motor",
+      "Special Machines/Universal motor",
+    ]);
+    expect(unwrapLines(unwrapLines(pasted))).toBe(unwrapLines(pasted));
+  });
+
+  it("lets marks follow the topics that it puts together", () => {
+    const key = (syllabus: string, name: string) =>
+      splitSyllabus(syllabus)
+        .flatMap(({ topics }) => topics)
+        .find(({ text }) => text === name)?.key;
+    const moved = rewordedTopics(pasted, unwrapLines(pasted));
+    for (const [before, after] of [
+      ["Slip,", "Slip"],
+      ["Types", "Types"],
+      ["V-curves.", "V-curves."],
+      ["Equivalent", "Equivalent circuit"],
+      ["Axis", "Axis of motion"],
+    ])
+      expect(moved.get(key(pasted, before)!), before).toBe(
+        key(unwrapLines(pasted), after),
+      );
+  });
+
+  it.each([
+    ["one topic in each line", "Sensors\nmotors\nGears"],
+    ["a chapter in each line", "Sensors: LVDT, RTD\nMotors: DC, AC"],
+    ["an empty line", "Sensors: LVDT,\n\nmotors"],
+    ["a chapter after a comma", "Sensors: LVDT,\nMotors: DC motors"],
+  ])("keeps the lines of %s", (_, syllabus) => {
+    expect(unwrapLines(syllabus)).toBe(syllabus);
+  });
+
+  it("changes nothing in the syllabuses that ship with the app", () => {
+    for (const { syllabus } of catalog)
+      expect(unwrapLines(syllabus)).toBe(syllabus);
+  });
 });
 
 it("counts overlapping slide coverage once without changing assignments or another course", () => {

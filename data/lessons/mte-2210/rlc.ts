@@ -21,7 +21,11 @@ const lesson: Lesson = {
   id: "lab-rlc",
   course: "MTE 2210",
   title: "RLC circuit: three voltages from one loop",
-  topics: ["Simulation of a series RLC circuit"],
+  topics: [
+    "Simulation of a series RLC circuit",
+    "Electrical",
+    "Modeling of dynamic systems",
+  ],
   asked:
     "You find the voltage of the resistor, the coil and the capacitor in MATLAB and in Simulink, and compare the curves for some values of R.",
   recap: "board",

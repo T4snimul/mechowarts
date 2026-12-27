@@ -15,7 +15,7 @@ const lesson: Lesson = {
   id: "electromagnetic-principle",
   course: "EEE 2287",
   title: "Induction and how a transformer works",
-  topics: ["Electro-magnetic principle and Transformers"],
+  topics: ["Electro-magnetic principle"],
   asked:
     "Every final in the bank asks about transformers. The laws of induction and the working principle come for 3 or 4 marks, in a class test for up to 10.",
   recap: "write",

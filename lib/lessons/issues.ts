@@ -2,6 +2,7 @@ import curriculum from "@/data/curriculum.json";
 import { formulaIssue } from "@/lib/questions/formulas";
 import { splitSyllabus } from "@/lib/schedule/syllabus";
 import { shapesOf, type Draw } from "./draw";
+import { meanings, topicsIn } from "./names";
 import { plays } from "./plays";
 import { isRight, randomFrom } from "./tasks";
 import type { Lesson, Play, Stage, Values } from "./types";
@@ -109,14 +110,14 @@ export function issuesOf(lesson: Lesson): string[] {
   const course = curriculum.find(({ code }) => code === lesson.course);
   if (!course) found.push(`no course ${lesson.course}`);
   else if (course.type === "theory") {
-    const topics = splitSyllabus(course.syllabus).flatMap(({ topics }) =>
-      topics.map(({ text }) => text),
-    );
-    for (const topic of lesson.topics)
-      if (
-        !topics.some((one) => one.toLowerCase().includes(topic.toLowerCase()))
-      )
-        found.push(`the syllabus has no topic ${topic}`);
+    const chapters = splitSyllabus(course.syllabus);
+    if (lesson.chapter && !chapters.some((c) => c.title === lesson.chapter))
+      found.push(`the syllabus has no chapter ${lesson.chapter}`);
+    for (const { name, topics } of meanings(lesson, topicsIn(chapters)))
+      if (!topics.length) found.push(`the syllabus has no topic ${name}`);
+      // "Equivalent circuit" is a topic of two machines, for example.
+      else if (topics.filter(({ words }) => words === name).length > 1)
+        found.push(`more than one chapter has ${name}`);
   }
   if (!lesson.topics.length) found.push("no topics");
   // Going over it again plays from there to the end of the file.

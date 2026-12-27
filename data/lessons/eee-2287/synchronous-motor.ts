@@ -35,7 +35,14 @@ const lesson: Lesson = {
   id: "synchronous-motor",
   course: "EEE 2287",
   title: "Synchronous motor: operation and starting",
-  topics: ["Synchronous motor types and operation"],
+  topics: [
+    "Types",
+    "Construction",
+    "Operation",
+    "Starting and method of synchronization",
+  ],
+  chapter: "Synchronous Motor",
+  before: { topics: ["Synchronous motor types and operation"] },
   asked:
     "In seven of the eight finals, for 2 to 4 marks a part: why it does not start by itself, the damper winding, the types, and the difference from an induction motor. It was in two class tests too.",
   recap: "write",

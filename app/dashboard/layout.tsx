@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import DashboardShell from "@/components/dashboard/dashboard-shell";
 import { SIDEBAR_COOKIE } from "@/components/dashboard/sidebar-cookie";
 import FocusClock from "@/components/focus/focus-clock";
+import FocusWindow from "@/components/focus/focus-window";
 import PendingApproval from "@/components/dashboard/pending-approval";
 import { Toaster } from "@/components/ui/sonner";
 import Presence from "@/components/dashboard/presence";
@@ -53,7 +54,12 @@ export default async function DashboardLayout({
       {access && <SendWaiting roll={access.studentId.slice(8)} />}
       <Toaster />
       {children}
-      {timer && <FocusClock initial={timer} />}
+      {timer && profile && (
+        <>
+          <FocusClock initial={timer} />
+          <FocusWindow roll={studentRoll(profile)} initial={timer} />
+        </>
+      )}
     </DashboardShell>
   );
 }

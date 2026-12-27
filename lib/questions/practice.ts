@@ -28,6 +28,7 @@ import {
 import { heldQuestions } from "@/lib/championship/held";
 import { clock } from "@/lib/clock";
 import type { ScheduleAccess } from "@/lib/schedule/access";
+import { splitSyllabus } from "@/lib/schedule/syllabus";
 import { studentDirectory } from "@/lib/student-directory";
 import { rollOf } from "./change";
 import { hasWords, questionCourses, topicsOf, wordsIn } from "./data";
@@ -47,13 +48,19 @@ export async function practiceCourses(access: ScheduleAccess) {
     .select({
       code: curriculum.code,
       title: curriculum.title,
+      type: curriculum.type,
       level: curriculum.level,
       count: count(),
     })
     .from(questions)
     .innerJoin(curriculum, eq(curriculum.code, questions.courseCode))
     .where(and(inUse, eq(curriculum.level, level)))
-    .groupBy(curriculum.code, curriculum.title, curriculum.level)
+    .groupBy(
+      curriculum.code,
+      curriculum.title,
+      curriculum.type,
+      curriculum.level,
+    )
     .orderBy(asc(curriculum.level), asc(curriculum.code));
 }
 export type PracticeCourse = Awaited<
@@ -78,6 +85,7 @@ export async function courseQuestions(access: ScheduleAccess, code: string) {
     db
       .select({
         title: curriculum.title,
+        type: curriculum.type,
         syllabus: curriculum.syllabus,
         level: curriculum.level,
       })
@@ -118,6 +126,9 @@ export async function courseQuestions(access: ScheduleAccess, code: string) {
   const where = (key: string | null) => place.get(key ?? "") ?? topics.length;
   return {
     title: course?.title ?? code,
+    /** For the address of its page. */
+    course: course && { code, type: course.type, level: course.level },
+    chapters: splitSyllabus(course?.syllabus ?? null),
     topics,
     // What was asked most often comes first in its topic.
     rows: rows.toSorted(
@@ -178,17 +189,13 @@ export function pickRows(
   }: { topic?: string; paper?: string; view?: string; since?: number },
 ) {
   if (paper) return inPaper(rows, paper);
-  if (topic === "other") {
-    const known = new Set(topics.map(({ key }) => key));
-    return rows.filter((row) => !row.topicKey || !known.has(row.topicKey));
-  }
   if (topic) {
-    // The championship page asks for several at once.
+    // Several at once, from the topic picker or the championship page.
     const ids = topic.split(",");
-    const chosen = new Set<string | null>(
-      topics.map(({ key }) => key).filter((key) => ids.includes(topicId(key))),
+    const known = new Map(topics.map(({ key }) => [key, topicId(key)]));
+    return rows.filter((row) =>
+      ids.includes(known.get(row.topicKey ?? "") ?? "other"),
     );
-    return rows.filter((row) => chosen.has(row.topicKey));
   }
   const after = (at: Date | null) => !!at && at.getTime() > since;
   if (view === "wrong")

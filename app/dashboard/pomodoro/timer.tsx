@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Coffee, Pause, Play, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Choice from "@/components/shared/choice";
-import { changeTimer } from "@/lib/focus/actions";
+import { changeFocus } from "@/lib/focus/change";
 import { prepareChime } from "@/lib/focus/chime";
 import { countdown, duration } from "@/lib/focus/format";
 import {
@@ -15,7 +15,6 @@ import {
   useFocus,
   useFocusSession,
   type FocusChoice,
-  type FocusSession,
 } from "@/lib/focus/store";
 import type { activeTimer, focusToday, tags } from "@/lib/focus/data";
 import { FOCUS_XP_LIMIT } from "@/lib/xp/levels";
@@ -92,12 +91,17 @@ export default function FocusTimer({
   serverNow: number;
 }) {
   const router = useRouter();
-  const current = useFocusSession({ session: initial, now: serverNow });
-  const { breakEndsAt, finished, endedId, choice, setBreak, choose, sync } =
-    useFocus();
-  // Buttons respond at once. The server's answer replaces this guess.
-  const [guess, setGuess] = useState<{ session: FocusSession | null }>();
-  const session = guess ? guess.session : current;
+  const session = useFocusSession({ session: initial, now: serverNow });
+  const {
+    guess,
+    breakEndsAt,
+    finished,
+    endedId,
+    choice,
+    setBreak,
+    choose,
+    sync,
+  } = useFocus();
   const rest = session ? null : breakEndsAt;
   // The course in the address comes first, until another one is chosen.
   const [linked, setLinked] = useState(selected);
@@ -148,43 +152,13 @@ export default function FocusTimer({
     tick();
     return () => clearInterval(timer);
   }, [end]);
-  async function run(action: Parameters<typeof changeTimer>[1]) {
+  async function run(action: Parameters<typeof changeFocus>[1]) {
     if (pending) return;
-    if (action.type !== "cancel") prepareChime();
     setError("");
-    const time = Date.now();
-    setNow(time);
-    let next: FocusSession | null = null;
-    if (action.type === "start")
-      next = {
-        id: "",
-        courseId: action.courseId,
-        minutes: action.minutes,
-        endsAt: new Date(time + action.minutes * 60000),
-        pausedMs: null,
-      };
-    else if (session && action.type === "pause")
-      next = {
-        ...session,
-        endsAt: null,
-        pausedMs: Math.max(0, (session.endsAt?.getTime() ?? 0) - time),
-      };
-    else if (session && action.type === "resume")
-      next = {
-        ...session,
-        endsAt: new Date(time + (session.pausedMs ?? 0)),
-        pausedMs: null,
-      };
-    setGuess({ session: next });
-    try {
-      const result = await changeTimer(roll, action);
-      sync(result);
-      if (!result.session) router.refresh();
-    } catch {
-      setError("Couldn’t update the timer. Refresh and try again.");
-    } finally {
-      setGuess(undefined);
-    }
+    setNow(Date.now());
+    const result = await changeFocus(roll, action);
+    if (!result) setError("Couldn’t update the timer. Refresh and try again.");
+    else if (!result.session) router.refresh();
   }
   const active = !!session || !!rest;
   function startFocus() {

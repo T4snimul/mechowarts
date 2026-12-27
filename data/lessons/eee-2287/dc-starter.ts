@@ -88,7 +88,8 @@ const lesson: Lesson = {
   id: "dc-starter",
   course: "EEE 2287",
   title: "Starting a DC motor: the starter and its steps",
-  topics: ["Drives for DC brushed motors"],
+  topics: ["Starting and speed control of DC motors"],
+  before: { topics: ["Drives for DC brushed motors"] },
   asked:
     "The finals of five years asked why a starter is needed, how the four point starter works, or how big its steps are, for 3 or 4 marks. One class test gave 10 marks for the three point starter.",
   recap: "write",

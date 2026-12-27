@@ -12,13 +12,16 @@ node scripts/lessons/check.mjs "EEE 2287" dc-motor --sheet=<a folder>
 A lesson teaches a **topic of the syllabus**. Past questions only say how deep to go, so that nobody learns too much or too little:
 
 - Teach what past questions of the topic ask again and again. Teach it fully, so that a student could answer them.
-- Give a topic that is asked rarely one or two lines, or a row in a table. Leave out what nobody asks, unless the rest makes no sense without it.
+- Give a part that is asked rarely one or two lines, or a row in a table. Leave out details that nobody asks, unless the rest makes no sense without them.
+- Every topic of the syllabus still needs a lesson. When no paper asked for it, keep the lesson short, as deep as 3 to 5 marks, and say so in `asked`.
 - Never aim at one test, one teacher or one year. Class tests and finals differ in shape, so their questions are kept apart in `past`, but the lesson is the same for both.
 
 | Part       | What it holds                                                                                                                                                                       |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `title`    | The topic in a few words, such as "DC motor: back EMF, current and power"                                                                                                           |
 | `topics`   | One to four topics in the words of the syllabus. A lab may use its own                                                                                                              |
+| `chapter`  | Only when two chapters of the syllabus have a topic of the same name, such as "Equivalent circuit": the chapter this lesson is about                                                |
+| `before`   | The same two in the older syllabus, when the syllabus of a course changed and others still use the old one                                                                          |
 | `asked`    | One honest sentence: how often exams ask it, for how many marks, and in which form                                                                                                  |
 | `scenes`   | Four to six. The first shows the idea in a picture. The last is "What to write"                                                                                                     |
 | `stages`   | What is on the screen, by name                                                                                                                                                      |
@@ -79,6 +82,6 @@ Where a slider teaches more than a sentence, add a play to `lib/lessons/plays/<c
 2. Run the check until it finds nothing.
 3. Look at the sheet, card by card. Does each picture fit its sentence? Does anything overlap, leave the sheet or look unlike the real thing?
 4. Read the words aloud in your head. Would a student who missed the class follow?
-5. Add it to `index.ts` of its course, in the order of the syllabus, and to `data/lessons/chapters.ts` when a chapter begins with it.
+5. Add it to `index.ts` of its course, in the order of the syllabus. Its `topics` decide which topics it ticks, and the first one decides the chapter it stands in on the page of the course.
 
 Then record it: `scripts/lessons/voice.py` (see [the spec](index.md)).

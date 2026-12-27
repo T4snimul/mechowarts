@@ -31,7 +31,10 @@ const lesson: Lesson = {
   id: "stepper-motor",
   course: "EEE 2287",
   title: "Stepper motor and its driver",
-  topics: ["Method of operation", "Driver circuits for stepper motors"],
+  topics: ["Stepper motor"],
+  before: {
+    topics: ["Method of operation", "Driver circuits for stepper motors"],
+  },
   asked:
     "In seven of the eight finals, for 3 to 5 marks a part: how it works, the step angle with a small problem, half and micro steps, and its limits.",
   recap: "write",

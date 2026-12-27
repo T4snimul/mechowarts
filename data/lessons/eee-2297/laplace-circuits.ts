@@ -18,6 +18,7 @@ const lesson: Lesson = {
   course: "EEE 2297",
   title: "Circuits with Laplace, and the way back to time",
   topics: ["Inverse transform", "Solution of system equations"],
+  chapter: "Laplace Transformation",
   asked:
     "In seven of the nine finals, for 3 or 4 marks a part, and in two class tests for 7 or 8. Find a current or voltage after switching, or go back from s to time.",
   recap: "write",

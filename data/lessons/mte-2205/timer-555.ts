@@ -208,6 +208,7 @@ const lesson: Lesson = {
   title: "The 555 timer",
   topics: [
     "Timers: Functional block diagram",
+    "Working",
     "design and applications of 555 timers",
   ],
   asked:

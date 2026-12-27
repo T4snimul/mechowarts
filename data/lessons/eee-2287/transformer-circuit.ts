@@ -82,7 +82,9 @@ const lesson: Lesson = {
   id: "transformer-circuit",
   course: "EEE 2287",
   title: "Transformer: equivalent circuit, tests and efficiency",
-  topics: ["Electro-magnetic principle and Transformers"],
+  topics: ["Equivalent circuit", "Short circuit & open circuit tests"],
+  chapter: "Transformer",
+  before: { topics: ["Transformers"] },
   asked:
     "The open and short circuit tests came in six of the eight finals in the bank and in two class tests, for 4 to 10 marks: how they are done, what they show, or with numbers.",
   recap: "write",

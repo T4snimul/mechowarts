@@ -65,7 +65,16 @@ const lesson: Lesson = {
   id: "induction-torque",
   course: "EEE 2287",
   title: "Induction motor: equivalent circuit and torque",
-  topics: ["Equivalent circuit", "Starting"],
+  topics: [
+    "Equivalent circuit",
+    "Torque-speed characteristics",
+    "Motor torque and developed rotor power",
+  ],
+  chapter: "Induction Motor",
+  before: {
+    topics: ["Equivalent circuit", "Starting"],
+    chapter: "Induction Motors",
+  },
   asked:
     "Finals ask for the torque equation, the highest torque or the torque curve for 4 or 5 marks, in four of eight years. Class tests gave 4 marks for the curve and 10 for a slip ring rotor in numbers.",
   recap: "write",

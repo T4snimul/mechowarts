@@ -60,6 +60,45 @@
   }
 }
 
+/* What a page leaves free at its end, so that nothing stays below the timer. */
+body {
+  --timer-room: 0px;
+}
+body:has(.focus-window) {
+  --timer-room: 7rem;
+}
+body:has(.focus-window[data-hidden]) {
+  --timer-room: 3.5rem;
+}
+
+/* The floating timer, over the tab bar of a phone. It moves up where a page has
+   buttons along its bottom, such as a lesson or a chat. */
+.focus-window {
+  --lift: 0px;
+  right: 1rem;
+  bottom: calc(1rem + var(--lift));
+}
+body:has([data-bottom-bar]) .focus-window {
+  --lift: 6rem;
+}
+/* Beside the drawing of a lesson, and above its words. */
+body:has([data-bottom-bar="lesson"]) .focus-window {
+  --lift: 11rem;
+}
+@media (width < 64rem) {
+  .focus-window {
+    right: 0.75rem;
+    bottom: calc(
+      4.75rem + max(0.25rem, env(safe-area-inset-bottom)) + var(--lift)
+    );
+  }
+  /* A lesson fills a phone, except for the end of its first line. */
+  body:has([data-bottom-bar="lesson"]) .focus-window {
+    top: 4.5rem;
+    bottom: auto;
+  }
+}
+
 /* A little smaller on a phone, so that nearly every formula of a lesson fits. */
 @media (width < 64rem) {
   .lesson .katex {

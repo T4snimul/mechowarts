@@ -17,7 +17,10 @@ const lesson: Lesson = {
   id: "lab-dc-motor-model",
   course: "MTE 2210",
   title: "DC motor model in Simulink",
-  topics: ["Modeling and simulation of an electromechanical system"],
+  topics: [
+    "Modeling and simulation of an electromechanical system",
+    "Electromechanical and hydraulic-mechanical systems",
+  ],
   asked:
     "The syllabus has electromechanical systems, and the DC motor is their standard example. The board asks for its two equations and for the loop with the back EMF.",
   recap: "board",

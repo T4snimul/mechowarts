@@ -65,7 +65,14 @@ const lesson: Lesson = {
   id: "dc-motor",
   course: "EEE 2287",
   title: "DC motor: back EMF, current and power",
-  topics: ["Equivalent circuit", "Speed-torque characteristics"],
+  topics: [
+    "EMF and Torque equations",
+    "Characteristics of DC generators and motors",
+  ],
+  before: {
+    topics: ["Equivalent circuit", "Speed-torque characteristics"],
+    chapter: "Brushed DC motor",
+  },
   asked:
     "In almost every paper. Finals ask for 3 or 4 marks, class tests for 3 to 8, and most of it is one small circuit.",
   recap: "write",

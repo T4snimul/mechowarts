@@ -7,6 +7,7 @@ import {
   useState,
   type ComponentType,
   type KeyboardEvent,
+  type PointerEvent,
 } from "react";
 import { Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
 import QuestionText from "@/components/questions/question-text";
@@ -40,6 +41,7 @@ export default function Player({
   from = 0,
   finished: over,
   open = false,
+  onStart,
   onFinish,
 }: {
   lesson: Pick<ReadyLesson, "title" | "scenes" | "stages" | "track">;
@@ -51,9 +53,12 @@ export default function Player({
   finished: boolean;
   /** Hearing it is still to do, so say so when most of it was skipped. */
   open?: boolean;
+  /** It plays for the first time. */
+  onStart?: () => void;
   onFinish: () => void;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const { scenes, track } = lesson;
   const times: Time[] = track.lines;
@@ -79,6 +84,7 @@ export default function Player({
   const answered = useRef(new Set<number>());
   const heard = useRef(new Set<number>());
   const finished = useRef(false);
+  const played = useRef(false);
 
   const line = lines[at];
   const scene = scenes[line.scene];
@@ -127,11 +133,13 @@ export default function Player({
     setFailed(false);
     setSkipped(false);
     const now = started ? player.currentTime : begin;
-    if (!started) {
+    if (!played.current) {
+      played.current = true;
       setStarted(true);
+      onStart?.();
       // The keys work from here, and the button that was pressed is gone.
       stage.current?.focus({ preventScroll: true });
-      bringIntoView(stage.current);
+      bringIntoView(frame.current);
     }
     player.currentTime = resumeAt(times, to ?? now);
     player.playbackRate = speed;
@@ -167,14 +175,40 @@ export default function Player({
     else void play(ended ? track.begin : undefined);
   };
   const length = track.seconds - begin;
+  /** Where each part begins, and how long it is. */
+  const spans = scenes.map((_, index) => {
+    const start = times[lines.findIndex((one) => one.scene === index)].start;
+    return { start, length: times[lastOf[index]].end - start };
+  });
   /** The browser rounds, so it may be a little before the beginning. */
   const passed = Math.max(0, seconds - track.begin);
   const ended = !playing && seconds >= track.seconds - 0.2;
 
+  /** Someone watches it. A question or its result is not below it yet. */
+  const busy = asking === undefined && !ended;
+
+  /** Goes to the sentence that is said at a place of the progress bar. */
+  const seek = ({ clientX, currentTarget }: PointerEvent<HTMLElement>) => {
+    const parts = [...currentTarget.children].map((part) =>
+      part.getBoundingClientRect(),
+    );
+    // Between two parts, it is the end of the first one.
+    const part = Math.max(
+      0,
+      parts.findLastIndex(({ left }) => left <= clientX),
+    );
+    const { left, width } = parts[part];
+    const share = Math.max(0, Math.min(1, (clientX - left) / (width || 1)));
+    const { start, length } = spans[part];
+    const to = Math.min(lineAt(times, start + share * length), lastOf[part]);
+    if (to !== at) goTo(to);
+  };
+
   const keys = (event: KeyboardEvent) => {
-    // Buttons and answers keep their own keys.
-    if (event.target !== event.currentTarget) return;
-    if (event.key === " " || event.key === "k") toggle();
+    // A button that was just pressed keeps the space bar for itself.
+    const button = event.target !== stage.current;
+    if (asking !== undefined) return;
+    if (event.key === "k" || (event.key === " " && !button)) toggle();
     else if (event.key === "ArrowLeft") goTo(at - 1);
     else if (event.key === "ArrowRight") goTo(at + 1);
     else return;
@@ -184,65 +218,208 @@ export default function Player({
   return (
     <section aria-label={lesson.title} className="grid gap-4">
       <div
-        ref={stage}
-        role="group"
-        aria-label="Lesson. Space plays and pauses, the arrow keys move by one sentence."
-        tabIndex={0}
+        ref={frame}
         onKeyDown={keys}
-        // Like any video. Without a mouse there are the keys and the button.
-        onClick={() => {
-          if (started && asking === undefined) toggle();
-        }}
-        data-guide="lesson-stage"
-        // Leaves room for the buttons below it.
-        className="border-line focus-visible:ring-ring/30 grid scroll-mt-4 scroll-mb-16 grid-cols-1 overflow-hidden rounded-xl border outline-none focus-visible:ring-2"
+        // `clip` and not `hidden`, or the controls could not stick to the page.
+        className="border-line scroll-my-3 overflow-clip rounded-xl border"
       >
-        <div className="flex items-baseline justify-between gap-4 px-4 pt-4 lg:px-6">
-          <p className="text-muted-foreground text-sm">
+        <div
+          ref={stage}
+          role="group"
+          aria-label="Lesson. Space plays and pauses, the arrow keys move by one sentence."
+          tabIndex={0}
+          // Like any video. Without a mouse there are the keys and the button.
+          onClick={() => {
+            if (started && asking === undefined) toggle();
+          }}
+          data-guide="lesson-stage"
+          className="focus-visible:ring-ring/30 grid grid-cols-1 rounded-t-xl outline-none focus-visible:ring-2 focus-visible:ring-inset"
+        >
+          <p className="text-muted-foreground px-4 pt-3 text-sm lg:px-6">
             {scene.title}
             <span className="sr-only">
               , part {line.scene + 1} of {scenes.length}
             </span>
           </p>
-          <p className="text-muted-foreground text-sm tabular-nums">
-            {clock(passed)} / {clock(track.seconds - track.begin)}
-          </p>
-        </div>
-        <div className="relative flex min-h-20 items-center justify-center-safe overflow-x-auto overflow-y-hidden px-4 text-lg lg:text-xl">
-          {formula && <QuestionText pieces={formula} />}
-        </div>
-        {/* Never so tall that Play falls off a small laptop screen. */}
-        <div className="relative mx-auto flex aspect-[340/217] w-full max-w-[min(42rem,75svh)] flex-col justify-center px-3 lg:px-6">
-          <div className={cn(!started && "opacity-20")}>
-            {Scene ? (
-              <Scene cue={line.cue} />
-            ) : (
-              <Stage stages={lesson.stages} cue={line.cue} />
+          <div className="relative flex min-h-16 items-center justify-center-safe overflow-x-auto overflow-y-hidden px-4 text-lg lg:text-xl">
+            {formula && <QuestionText pieces={formula} />}
+          </div>
+          {/* Only as large as the screen has room for, with the words and the
+              controls below it, so that nobody scrolls during a lesson. */}
+          <div className="relative mx-auto flex aspect-[340/217] w-full max-w-[min(42rem,max(16rem,calc((100svh-27rem)*1.567)))] flex-col justify-center px-3 lg:max-w-[min(42rem,max(16rem,calc((100svh-24rem)*1.567)))] lg:px-6">
+            <div className={cn(!started && "opacity-20")}>
+              {Scene ? (
+                <Scene cue={line.cue} />
+              ) : (
+                <Stage stages={lesson.stages} cue={line.cue} />
+              )}
+            </div>
+            {!started && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <Button size="lg" onClick={() => void play()}>
+                  <Play aria-hidden /> Play,{" "}
+                  {length < 90
+                    ? Math.round(length / 10) * 10 + " seconds"
+                    : Math.round(length / 60) + " minutes"}
+                </Button>
+              </div>
             )}
           </div>
-          {!started && (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <Button size="lg" onClick={() => void play()}>
-                <Play aria-hidden /> Play,{" "}
-                {length < 90
-                  ? Math.round(length / 10) * 10 + " seconds"
-                  : Math.round(length / 60) + " minutes"}
-              </Button>
-            </div>
-          )}
+          {/* What is said, for a quiet room and for a noisy one. */}
+          <p
+            data-guide="lesson-words"
+            className="border-line flex min-h-24 items-center justify-center border-t px-4 py-3 text-center text-base text-balance lg:min-h-20 lg:text-lg"
+          >
+            <span>
+              <QuestionText pieces={line.text} />
+            </span>
+          </p>
         </div>
-        {/* What is said, for a quiet room and for a noisy one. */}
-        <p
-          data-guide="lesson-words"
-          className="border-line flex min-h-24 items-center justify-center border-t px-4 py-3 text-center text-base text-balance lg:min-h-20 lg:text-lg"
+
+        {/* Stays at the bottom of the screen while the lesson is taller. */}
+        <div
+          // The timer keeps clear of it, until there is something below it.
+          data-bottom-bar={busy ? "lesson" : undefined}
+          data-guide="lesson-controls"
+          className={cn(
+            "bg-sheet border-line z-10 border-t px-3 pb-2 lg:px-4",
+            // Down to the edge, over the space at the end of a page. A question
+            // below the lesson needs the room.
+            busy && "sticky -bottom-[calc(1.5rem+var(--timer-room))]",
+          )}
         >
-          <span>
-            <QuestionText pieces={line.text} />
-          </span>
-        </p>
+          <nav aria-label="Parts of the lesson">
+            <ol
+              className="flex cursor-pointer touch-none gap-1 select-none"
+              onPointerDown={(event) => {
+                if (event.button) return;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                seek(event);
+              }}
+              onPointerMove={(event) => {
+                if (event.currentTarget.hasPointerCapture(event.pointerId))
+                  seek(event);
+              }}
+            >
+              {scenes.map((part, index) => {
+                const { start, length } = spans[index];
+                const done = Math.max(
+                  0,
+                  Math.min(1, (seconds - start) / length),
+                );
+                const here = index === line.scene;
+                return (
+                  <li
+                    key={part.id}
+                    style={{ flexGrow: length }}
+                    className="basis-0"
+                  >
+                    <button
+                      type="button"
+                      aria-label={part.title}
+                      aria-current={here ? "step" : undefined}
+                      title={part.title}
+                      // The pointer has already gone to its place in the part.
+                      onClick={({ detail }) => {
+                        if (!detail)
+                          goTo(lines.findIndex((one) => one.scene === index));
+                      }}
+                      className="group relative flex h-11 w-full items-center outline-none lg:h-9"
+                    >
+                      <span className="bg-steel group-hover:bg-dash group-focus-visible:ring-ring block h-2 w-full overflow-hidden rounded-xs group-focus-visible:ring-2">
+                        <span
+                          className="bg-action block h-full"
+                          style={{ width: done * 100 + "%" }}
+                        />
+                      </span>
+                      {here && (
+                        <span
+                          aria-hidden
+                          className="bg-action absolute size-4 -translate-x-1/2 rounded-full"
+                          style={{ left: done * 100 + "%" }}
+                        />
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+          {/* As high as its buttons before they are there. */}
+          <div className="flex min-h-11 flex-wrap items-center gap-x-1 sm:gap-x-2 lg:min-h-10">
+            {started && asking === undefined && (
+              <>
+                <Button
+                  variant={over ? "outline" : "default"}
+                  onClick={toggle}
+                  className="sm:min-w-28"
+                >
+                  {playing ? (
+                    <>
+                      <Pause aria-hidden />
+                      <span className="max-sm:sr-only">Pause</span>
+                    </>
+                  ) : skipped ? (
+                    <>
+                      <Play aria-hidden /> Play what you skipped
+                    </>
+                  ) : ended ? (
+                    <>
+                      <RotateCcw aria-hidden /> Watch again
+                    </>
+                  ) : (
+                    <>
+                      <Play aria-hidden />
+                      <span className="max-sm:sr-only">Play</span>
+                    </>
+                  )}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Hear the last sentence again"
+                  title="Hear the last sentence again"
+                  disabled={at === 0 && seconds < times[0].start}
+                  onClick={() =>
+                    goTo(seconds - times[at].start > 1.5 ? at : at - 1)
+                  }
+                >
+                  <SkipBack aria-hidden />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Next sentence"
+                  title="Next sentence"
+                  disabled={at === times.length - 1}
+                  onClick={() => goTo(at + 1)}
+                >
+                  <SkipForward aria-hidden />
+                </Button>
+                <Button
+                  variant="ghost"
+                  aria-label={`Speed ${speed} times`}
+                  title="Speed"
+                  className="px-3 tabular-nums"
+                  onClick={() => {
+                    const next =
+                      SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+                    setSpeed(next);
+                    if (audio.current) audio.current.playbackRate = next;
+                  }}
+                >
+                  {speed}×
+                </Button>
+              </>
+            )}
+            <p className="text-muted-foreground ml-auto text-sm tabular-nums">
+              {clock(passed)} / {clock(track.seconds - track.begin)}
+            </p>
+          </div>
+        </div>
       </div>
 
-      {asking !== undefined && scenes[asking].stop ? (
+      {asking !== undefined && scenes[asking].stop && (
         <QuickCheck
           key={asking}
           check={scenes[asking].stop}
@@ -251,63 +428,7 @@ export default function Player({
             void play();
           }}
         />
-      ) : started ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant={over ? "outline" : "default"}
-            onClick={toggle}
-            className="min-w-28"
-          >
-            {playing ? (
-              <>
-                <Pause aria-hidden /> Pause
-              </>
-            ) : skipped ? (
-              <>
-                <Play aria-hidden /> Play what you skipped
-              </>
-            ) : ended ? (
-              <>
-                <RotateCcw aria-hidden /> Watch again
-              </>
-            ) : (
-              <>
-                <Play aria-hidden /> Play
-              </>
-            )}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Hear the last sentence again"
-            disabled={at === 0 && seconds < times[0].start}
-            onClick={() => goTo(seconds - times[at].start > 1.5 ? at : at - 1)}
-          >
-            <SkipBack aria-hidden />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Next sentence"
-            disabled={at === times.length - 1}
-            onClick={() => goTo(at + 1)}
-          >
-            <SkipForward aria-hidden />
-          </Button>
-          <Button
-            variant="ghost"
-            aria-label={`Speed ${speed} times`}
-            className="tabular-nums"
-            onClick={() => {
-              const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
-              setSpeed(next);
-              if (audio.current) audio.current.playbackRate = next;
-            }}
-          >
-            {speed}×
-          </Button>
-        </div>
-      ) : null}
+      )}
       {skipped && (
         <p ref={skip} role="status" className={cn("text-base", ABOVE_TABS)}>
           This step is done once you have heard most of the lesson. You skipped
@@ -319,40 +440,6 @@ export default function Player({
           The voice could not start. Check your connection and press Play again.
         </p>
       )}
-
-      <nav aria-label="Parts of the lesson">
-        <ol className="flex gap-1">
-          {scenes.map((part, index) => {
-            const opens = lines.findIndex((one) => one.scene === index);
-            const start = times[opens].start;
-            const length = times[lastOf[index]].end - start;
-            const done = Math.max(0, Math.min(1, (seconds - start) / length));
-            return (
-              <li
-                key={part.id}
-                style={{ flexGrow: length }}
-                className="basis-0"
-              >
-                <button
-                  type="button"
-                  aria-label={part.title}
-                  aria-current={index === line.scene ? "step" : undefined}
-                  title={part.title}
-                  onClick={() => goTo(opens)}
-                  className="group flex h-11 w-full items-center outline-none"
-                >
-                  <span className="bg-steel group-hover:bg-dash group-focus-visible:ring-ring block h-2 w-full overflow-hidden rounded-xs group-focus-visible:ring-2">
-                    <span
-                      className="bg-action block h-full"
-                      style={{ width: done * 100 + "%" }}
-                    />
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
 
       <audio
         ref={audio}

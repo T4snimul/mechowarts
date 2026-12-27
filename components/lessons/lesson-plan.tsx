@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
@@ -8,6 +8,7 @@ import ActionError from "@/components/schedule/action-error";
 import { useScheduleAction } from "@/components/schedule/use-schedule-action";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { startWithLesson } from "@/lib/focus/change";
 import { finishStep } from "@/lib/lessons/actions";
 import type { Practised } from "@/lib/lessons/check";
 import type { ReadyLesson, Step } from "@/lib/lessons/lessons";
@@ -46,6 +47,7 @@ export default function LessonPlan({
   past,
   back,
   next: nextLesson,
+  timer,
 }: {
   lesson: ReadyLesson;
   done: Step[];
@@ -55,6 +57,8 @@ export default function LessonPlan({
   back: string;
   /** The next lesson of the course that is not finished. */
   next?: { href: string; title: string };
+  /** Whose focus timer starts with the lesson, and for which course. */
+  timer?: { roll: string; courseId: string | null };
 }) {
   // Saving a step loads the page again. The questions on it have to stay.
   const [lesson] = useState(fresh);
@@ -85,6 +89,18 @@ export default function LessonPlan({
   const problem = useInView(action.error);
   // Decided once, so that finishing the lesson does not swap it for its recap.
   const [remember] = useState(before.includes("watch"));
+
+  // Once for each visit, so that a student who stops the timer is left alone.
+  const begun = useRef(false);
+  const begin = () => {
+    if (begun.current || !timer) return;
+    begun.current = true;
+    startWithLesson(timer.roll, timer.courseId);
+  };
+  /** Working on a step begins the lesson too. Reading it does not. */
+  const work = ({ target }: SyntheticEvent) => {
+    if ((target as Element).closest("button, input, textarea")) begin();
+  };
 
   const finish = (step: Step, practised?: Practised) => {
     setUnsaved(() => () => finish(step, practised));
@@ -156,47 +172,54 @@ export default function LessonPlan({
           from={remember ? lesson.recap : 0}
           finished={finished}
           open={!done.includes("watch")}
+          onStart={begin}
           onFinish={() => finish("watch")}
         />
-      ) : at === "build" ? (
-        own ? (
-          <BuildCircuit
-            hints={lesson.goals.map(({ hint }) => hint)}
-            finished={finished}
-            onFinish={(circuits) =>
-              finish("build", {
-                seed: lesson.seed,
-                answers: [],
-                settings: [],
-                circuits,
-              })
-            }
-          />
-        ) : (
-          <Practise
-            lesson={lesson}
-            finished={finished}
-            onFinish={(practised) => finish("build", practised)}
-          />
-        )
-      ) : at === "write" ? (
-        lesson.viva.length ? (
-          <Viva questions={lesson.viva} onFinish={() => finish("write")} />
-        ) : own ? (
-          <WriteAnswer
-            seed={lesson.paper}
-            finished={finished}
-            onFinish={() => finish("write")}
-          />
-        ) : (
-          <Written
-            questions={lesson.written}
-            finished={finished}
-            onFinish={() => finish("write")}
-          />
-        )
-      ) : (
+      ) : at === "past" ? (
         past
+      ) : (
+        <div
+          className="grid grid-cols-1"
+          onClickCapture={work}
+          onInputCapture={work}
+        >
+          {at === "write" ? (
+            lesson.viva.length ? (
+              <Viva questions={lesson.viva} onFinish={() => finish("write")} />
+            ) : own ? (
+              <WriteAnswer
+                seed={lesson.paper}
+                finished={finished}
+                onFinish={() => finish("write")}
+              />
+            ) : (
+              <Written
+                questions={lesson.written}
+                finished={finished}
+                onFinish={() => finish("write")}
+              />
+            )
+          ) : own ? (
+            <BuildCircuit
+              hints={lesson.goals.map(({ hint }) => hint)}
+              finished={finished}
+              onFinish={(circuits) =>
+                finish("build", {
+                  seed: lesson.seed,
+                  answers: [],
+                  settings: [],
+                  circuits,
+                })
+              }
+            />
+          ) : (
+            <Practise
+              lesson={lesson}
+              finished={finished}
+              onFinish={(practised) => finish("build", practised)}
+            />
+          )}
+        </div>
       )}
 
       {action.error && (

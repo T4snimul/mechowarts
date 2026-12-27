@@ -12,12 +12,14 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { paperSeed, readyLesson } from "@/lib/lessons/data";
 import { lessons } from "@/lib/lessons/lessons";
 import { RESISTORS } from "@/lib/lessons/op-amp";
+import { startWithLesson } from "@/lib/focus/change";
 import LessonPlan from "./lesson-plan";
 
 const { finishStep } = vi.hoisted(() => ({ finishStep: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/db", () => ({ getScheduleDb: vi.fn() }));
 vi.mock("@/lib/lessons/actions", () => ({ finishStep }));
+vi.mock("@/lib/focus/change", () => ({ startWithLesson: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 const find = (name: string) => lessons.find(({ id }) => id === name)!;
@@ -83,6 +85,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   finishStep.mockReset();
+  vi.mocked(startWithLesson).mockReset();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -105,14 +108,84 @@ it("stops to ask at the end of a part, and goes on after the answer", async () =
   expect(question()).toBeNull();
   await hearUntil(lines[last].end + 0.4);
   expect(player().paused).toBe(true);
+  // The timer goes back to its corner while there is something below.
+  expect(document.querySelector("[data-bottom-bar]")).toBeNull();
   fireEvent.click(within(question()!).getAllByRole("button")[0]);
   expect(within(question()!).getByText("Not quite.")).toBeTruthy();
   press("Go on");
   await frame();
   expect(question()).toBeNull();
+  expect(document.querySelector("[data-bottom-bar]")).toBeTruthy();
   expect(player().paused).toBe(false);
   // All of the next line is still to come.
   expect(player().currentTime).toBeLessThan(lines[last + 1].start - 0.5);
+});
+
+it("starts the focus timer with the lesson, once", () => {
+  show({ timer: { roll: "2408001", courseId: "signals" } });
+  expect(startWithLesson).not.toHaveBeenCalled();
+  press("Play, 3 minutes");
+  expect(startWithLesson).toHaveBeenCalledWith("2408001", "signals");
+  // Whoever stops the timer is left alone.
+  press("Pause");
+  press("Play");
+  press(/Build/);
+  fireEvent.input(screen.getAllByRole("slider")[0], { target: { value: 1 } });
+  expect(startWithLesson).toHaveBeenCalledTimes(1);
+});
+
+it("starts it with an exercise too, and never without a timer", () => {
+  const motor = readyLesson(find("dc-motor"), 7);
+  const { unmount } = show({
+    lesson: motor,
+    done: ["watch"],
+    timer: { roll: "2408001", courseId: null },
+  });
+  // Only looking at the steps is not learning yet.
+  press(/Write/);
+  press(/Practise/);
+  expect(startWithLesson).not.toHaveBeenCalled();
+  fireEvent.input(screen.getByRole("textbox"), { target: { value: "1" } });
+  expect(startWithLesson).toHaveBeenCalledTimes(1);
+  unmount();
+  show();
+  press("Play, 3 minutes");
+  expect(startWithLesson).toHaveBeenCalledTimes(1);
+});
+
+it("seeks where the progress bar is pressed, and while it is dragged", async () => {
+  show();
+  press("Play, 3 minutes");
+  const bar = within(
+    screen.getByRole("navigation", { name: "Parts of the lesson" }),
+  ).getByRole("list");
+  // Every part is a hundred pixels wide here.
+  for (const [i, part] of [...bar.children].entries())
+    vi.spyOn(part, "getBoundingClientRect").mockReturnValue({
+      left: i * 100,
+      width: 100,
+    } as DOMRect);
+  let held = false;
+  bar.setPointerCapture = () => void (held = true);
+  bar.hasPointerCapture = () => held;
+  const before = lesson.scenes[0].lines.length + lesson.scenes[1].lines.length;
+  const third = lesson.scenes[2].lines.length;
+
+  fireEvent.pointerMove(bar, { clientX: 250 });
+  await frame();
+  expect(player().currentTime).toBeLessThan(lines[before].start - 1);
+  fireEvent.pointerDown(bar, { clientX: 201, button: 0 });
+  expect(player().currentTime).toBeCloseTo(lines[before].start - 0.5, 0);
+  // The end of a part is its last sentence, not the next part.
+  fireEvent.pointerMove(bar, { clientX: 299 });
+  expect(player().currentTime).toBeCloseTo(
+    lines[before + third - 1].start - 0.5,
+    0,
+  );
+  fireEvent.pointerMove(bar, { clientX: -50 });
+  expect(player().currentTime).toBeLessThan(lines[1].start);
+  // It goes on playing from there.
+  expect(player().paused).toBe(false);
 });
 
 it("starts a sentence again after a pause", async () => {

@@ -534,6 +534,7 @@ export default function Chat({
               open={open}
             />
             <form
+              data-bottom-bar
               className="flex flex-col gap-2 border-t p-3 md:p-4"
               onSubmit={(event) => {
                 event.preventDefault();

@@ -133,7 +133,7 @@ it("announces a class test the day before, then asks for the marks", () => {
   expect(soon).toMatchObject({
     title: "EEE 2297 class test is tomorrow",
     body: "It starts at 9:40 AM in Room 301.",
-    href: "/dashboard/theories?course=EEE%202297",
+    href: "/dashboard/theories?course=EEE%202297&tab=syllabus",
     action: { type: "open", label: "See topics" },
   });
   const [today] = feed(data, at("2026-12-28", "09:50"));

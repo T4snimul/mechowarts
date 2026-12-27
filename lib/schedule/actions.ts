@@ -8,7 +8,7 @@ import {
   testDate,
   TESTS_PER_TEACHER,
 } from "./class-tests";
-import { splitSyllabus } from "./syllabus";
+import { splitSyllabus, unwrapLines } from "./syllabus";
 import { statuses, type TopicStudyStatus, type TopicStatus } from "./topics";
 import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 
@@ -988,7 +988,7 @@ function courseDetails(input: Details) {
       ? requireText(input.contact, "Contact time", 80)
       : null,
     syllabus: input.syllabus.trim()
-      ? requireText(input.syllabus, "Syllabus", 30000)
+      ? unwrapLines(requireText(input.syllabus, "Syllabus", 30000))
       : null,
   };
 }

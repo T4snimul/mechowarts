@@ -157,6 +157,13 @@ export function rewordedTopics(before: string | null, after: string | null) {
       const same = b.topics.find((t) => came(t) && bare(t) === bare(topic));
       if (same) move(topic, same);
     }
+    // A line break had cut it in two. What was marked on its first part counts.
+    a.topics.slice(1).forEach((second, i) => {
+      const first = a.topics[i];
+      const joined = bare(first) + " " + bare(second);
+      const whole = b.topics.find((t) => came(t) && bare(t) === joined);
+      if (whole && went(second)) move(first, whole);
+    });
   }
 
   const lost = old.flatMap(({ topics }) => topics.filter(went));

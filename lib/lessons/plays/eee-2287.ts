@@ -64,6 +64,10 @@ const acrossLamps = (volts: number, degrees: number) => {
   return Math.hypot(400 - volts * Math.cos(phi), volts * Math.sin(phi)) / 1000;
 };
 
+/** The steady power that heats a motor as much as this load with its rest. */
+const steadyPower = (load: number, on: number, rest: number) =>
+  load * Math.sqrt(on / (on + rest));
+
 /** By the id of the lesson. */
 export const plays: Record<string, Play> = {
   "electromagnetic-principle": {
@@ -126,6 +130,98 @@ export const plays: Record<string, Play> = {
         read: [
           ["Second coil", `${second(n1, n2).toFixed(1)} V`],
           ["Flux density", `${b.toFixed(2)} T`],
+        ],
+      };
+    },
+  },
+  "power-rating": {
+    knobs: [
+      {
+        id: "load",
+        name: "Load",
+        unit: "kW",
+        from: 10,
+        to: 40,
+        step: 1,
+        start: 28,
+      },
+      {
+        id: "on",
+        name: "Work",
+        unit: "min",
+        from: 1,
+        to: 10,
+        step: 0.5,
+        start: 5,
+      },
+      {
+        id: "rest",
+        name: "Rest",
+        unit: "min",
+        from: 0,
+        to: 15,
+        step: 0.5,
+        start: 1,
+      },
+    ],
+    goals: [
+      {
+        ask: "This motor is rated for 15 kW, and a load of 28 kW makes it too hot. Keep the load, and save the motor with the times.",
+        hint: "Only the share of work counts. $28^2$ times this share must not be more than $15^2$.",
+        done: ({ load, on, rest }) =>
+          load === 28 && steadyPower(load, on, rest) <= 15,
+      },
+      {
+        ask: "Now a cycle has 10 minutes, with at least 4 minutes of work. Use the motor well: 14.5 to 15 kW.",
+        hint: "With 4 minutes of work the share is 0.4, so the load can be $15/\\sqrt{0.4}$ kW.",
+        done: ({ load, on, rest }) =>
+          on >= 4 &&
+          on + rest === 10 &&
+          steadyPower(load, on, rest) >= 14.5 &&
+          steadyPower(load, on, rest) <= 15,
+      },
+      {
+        ask: "For a moment the motor can give twice its rating. Run it with the highest load that it can carry, and don't let it get too hot.",
+        hint: "Twice 15 kW is the most. At that load it may work for a quarter of the time.",
+        done: ({ load, on, rest }) =>
+          load === 30 && steadyPower(load, on, rest) <= 15,
+      },
+    ],
+    show: ({ load, on, rest }) => {
+      const equal = steadyPower(load, on, rest);
+      const plot = {
+        at: [80, 50, 500, 300] as [number, number, number, number],
+        x: [0, 40] as [number, number],
+        y: [0, 42] as [number, number],
+        yName: "power (kW)",
+        xMarks: [10, 20, 30, [40, "40 min"]] as (number | [number, string])[],
+        yMarks: [15, 30] as number[],
+        curves: [
+          { f: () => 15, dashed: true },
+          { f: () => 30, dashed: true },
+        ],
+      };
+      const at = placeIn(plot);
+      const [, top] = at(0, load);
+      const starts = Array.from({ length: 40 }, (_, i) => i * (on + rest));
+      const [right, height] = at(40, equal);
+      return {
+        label: `A load of ${load} kilowatts for ${on} minutes, then ${rest} minutes of rest. The motor gets as warm as with ${equal.toFixed(1)} kilowatts all the time.`,
+        draw: [
+          graph(plot),
+          starts
+            .filter((start) => start < 40)
+            .map((start) => {
+              const [x1] = at(start, 0);
+              const [x2] = at(Math.min(40, start + on), 0);
+              return path(`M${x1} 350V${top}H${x2}V350`);
+            }),
+          line(80, height, right, height, { tone: "action" }),
+          text(right + 14, height, "P_{eq}", { tone: "action", at: "start" }),
+        ],
+        read: [
+          ["Equivalent power", `${equal.toFixed(1)} kW`],
+          ["Work", `${((100 * on) / (on + rest)).toFixed(0)}% of the time`],
         ],
       };
     },

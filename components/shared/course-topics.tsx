@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { CourseOption } from "@/lib/schedule/curriculum";
 import { levels } from "@/lib/schedule/topics";
+import { cn } from "@/lib/utils";
 
 // About what fits in the list without scrolling.
 const FEW = 6;
@@ -16,6 +17,7 @@ export function TickList({
   search: hint,
   options,
   chosen,
+  tall,
   onChange,
 }: {
   legend: string;
@@ -24,6 +26,8 @@ export function TickList({
   /** Nothing while they are on their way. */
   options: { value: string; label: string }[] | null;
   chosen: string[];
+  /** It has a panel nearly to itself. */
+  tall?: boolean;
   onChange: (chosen: string[]) => void;
 }) {
   const [search, setSearch] = useState("");
@@ -58,7 +62,12 @@ export function TickList({
         />
       )}
       {matches ? (
-        <div className="border-line divide-line max-h-60 divide-y overflow-y-auto overscroll-contain border-y">
+        <div
+          className={cn(
+            "border-line divide-line divide-y overflow-y-auto overscroll-contain border-y",
+            tall ? "max-h-[50svh]" : "max-h-60",
+          )}
+        >
           {!matches.length && (
             <p role="status" className="text-muted-foreground py-3 text-sm">
               Nothing matches “{search.trim()}”.

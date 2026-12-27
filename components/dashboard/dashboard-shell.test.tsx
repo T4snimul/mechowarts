@@ -278,7 +278,9 @@ it("fills the screen on the calendar and pads ordinary pages", () => {
   cleanup();
   route.path = "/dashboard/theories";
   render(shell());
-  expect(screen.getByRole("main").className).toContain("px-4.5 py-6 lg:px-7.5");
+  expect(screen.getByRole("main").className).toContain(
+    "px-4.5 pt-6 pb-[calc(1.5rem+var(--timer-room))] lg:px-7.5",
+  );
 });
 
 it("remembers a collapsed sidebar for the next visit", async () => {

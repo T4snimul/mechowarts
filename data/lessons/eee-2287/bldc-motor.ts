@@ -51,12 +51,15 @@ const lesson: Lesson = {
   id: "bldc-motor",
   course: "EEE 2287",
   title: "Brushless DC motor and its controller",
-  topics: [
-    "Uni-and bi-directional Brushless DC motors",
-    "Torque-speed characteristics",
-    "BLDC motor controller",
-    "Coreless Motor",
-  ],
+  topics: ["Uni- and bi-directional Brushless DC motors"],
+  before: {
+    topics: [
+      "Uni-and bi-directional Brushless DC motors",
+      "Torque-speed characteristics",
+      "BLDC motor controller",
+      "Coreless Motor",
+    ],
+  },
   asked:
     "Class tests in 2022 and 2025 gave it 20 marks each: how it works, how it is switched, and a comparison. Finals ask one part of 3 or 4 marks in most years.",
   recap: "write",

@@ -17,7 +17,12 @@ const lesson: Lesson = {
   id: "lab-system-models",
   course: "MTE 2210",
   title: "Model a system: from real parts to one equation",
-  topics: ["Modeling of mechanical, electrical, fluid and thermal systems"],
+  topics: [
+    "Mathematical Models",
+    "Mechanical",
+    "Electrical",
+    "Fluid and Thermal system building blocks",
+  ],
   asked:
     "The theory part of nearly every report, and the first questions of the board: what a model is, what a simulation is, and which program you take.",
   recap: "board",

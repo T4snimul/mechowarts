@@ -113,7 +113,7 @@ export default function DashboardShell({
               "relative min-h-0 min-w-0 flex-1 outline-none",
               fullScreen
                 ? "overflow-hidden"
-                : "overflow-x-clip overflow-y-auto px-4.5 py-6 lg:px-7.5",
+                : "overflow-x-clip overflow-y-auto px-4.5 pt-6 pb-[calc(1.5rem+var(--timer-room))] lg:px-7.5",
             )}
           >
             {fullScreen && (

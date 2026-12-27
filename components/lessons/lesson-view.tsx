@@ -25,6 +25,8 @@ type Props = {
   lesson: RecordedLesson;
   back: string;
   backTo: string;
+  /** The course its time counts for, while the semester runs. */
+  timed: string | null;
 };
 
 /** One lesson of a course, or a minute of it when it came back. */
@@ -72,7 +74,7 @@ function Top({ lesson, back, backTo, detail }: Props & { detail: string }) {
 }
 
 async function WholeLesson(props: Props) {
-  const { access, lesson, back } = props;
+  const { access, lesson, back, timed } = props;
   const { test = [], final = [] } = lesson.past ?? {};
   const [steps, questions] = await Promise.all([
     loadSteps(access),
@@ -96,6 +98,7 @@ async function WholeLesson(props: Props) {
         done={steps.get(lesson.id) ?? []}
         back={back}
         next={next && { href: back + "&lesson=" + next.id, title: next.title }}
+        timer={{ roll: rollOf(access), courseId: timed }}
         past={
           questions.length ? (
             <PastQuestions test={those(test)} final={those(final)} />

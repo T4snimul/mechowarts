@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, desc, eq, inArray, ne } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
 import { lessonSteps, questions, questionTries } from "@/db/schema";
 import { drawFormulas } from "@/lib/questions/formulas";
@@ -25,12 +25,13 @@ import type { Stage } from "./types";
 export const rollOf = (access: ScheduleAccess) =>
   access.studentId.replace("student:", "");
 
-/** What a student has finished, by lesson. */
+/** What a student has finished, by lesson. The one they were in last comes first. */
 export async function loadSteps(access: ScheduleAccess) {
   const rows = await getScheduleDb()
     .select({ lesson: lessonSteps.lesson, step: lessonSteps.step })
     .from(lessonSteps)
-    .where(eq(lessonSteps.roll, rollOf(access)));
+    .where(eq(lessonSteps.roll, rollOf(access)))
+    .orderBy(desc(lessonSteps.earnedOn));
   const steps = new Map<string, Step[]>();
   for (const { lesson, step } of rows)
     steps.set(lesson, [...(steps.get(lesson) ?? []), step]);

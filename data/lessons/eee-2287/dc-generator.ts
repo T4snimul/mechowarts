@@ -70,7 +70,9 @@ const lesson: Lesson = {
   id: "dc-generator",
   course: "EEE 2287",
   title: "DC generator: the loop, its EMF and armature reaction",
-  topics: ["Equivalent circuit"],
+  topics: ["Construction", "EMF and Torque equations"],
+  chapter: "DC Machines",
+  before: { topics: ["Equivalent circuit"], chapter: "Brushed DC motor" },
   asked:
     "Class tests ask the loop, the commutator, the EMF and armature reaction again and again, for 2 to 8 marks. Finals ask one or two of them in most years, for 2 to 5 marks.",
   recap: "write",

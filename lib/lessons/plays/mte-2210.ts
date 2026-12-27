@@ -53,6 +53,12 @@ const slice = ({ from, to, step }: Values) =>
 const takes = (values: Values, wish: string) =>
   slice(values).join(" ") === wish;
 
+/**
+ * How quickly a motor with 1 N m and 0.002 kg m² speeds up a load behind a gear
+ * pair, in rad/s². `n` is N2 over N1.
+ */
+const pickUp = (n: number, load: number) => n / (0.002 * n * n + load);
+
 /** By the id of the lesson. */
 export const plays: Record<string, Play> = {
   "lab-mass-spring-damper": {
@@ -597,6 +603,78 @@ export const plays: Record<string, Play> = {
         read: [
           ["R²", r2.toFixed(2)],
           ["RMSE", rmse.toFixed(2)],
+        ],
+      };
+    },
+  },
+  "lab-rotational": {
+    knobs: [
+      {
+        id: "n",
+        name: "Gear ratio N2/N1",
+        from: 1,
+        to: 25,
+        step: 0.5,
+        start: 1,
+      },
+      {
+        id: "load",
+        name: "Inertia of the load",
+        unit: "kg m²",
+        from: 0.05,
+        to: 0.45,
+        step: 0.05,
+        start: 0.2,
+      },
+    ],
+    goals: [
+      {
+        ask: "The load has 0.2 kg m². Which gear ratio speeds it up the most?",
+        hint: "A small ratio gives little torque. With a large one, the motor has to speed up itself. Look for the top of the curve.",
+        done: ({ n, load }) =>
+          Math.abs(load - 0.2) < 0.01 && Math.abs(n - 10) <= 1,
+      },
+      {
+        ask: "Now a light load of 0.05 kg m². Find its best ratio.",
+        hint: "At the best ratio, the motor feels the load exactly as big as itself: $J_2/n^2 = 0.002$.",
+        done: ({ n, load }) =>
+          Math.abs(load - 0.05) < 0.01 && Math.abs(n - 5) <= 0.5,
+      },
+      {
+        ask: "The motor can run at 150 rad/s. The load of 0.2 kg m² has to reach 25 rad/s, and speed up as fast as it can.",
+        hint: "The load only gets 150 over the ratio. So how large may the ratio be?",
+        done: ({ n, load }) =>
+          Math.abs(load - 0.2) < 0.01 && n >= 5.5 && n <= 6,
+      },
+    ],
+    show: ({ n, load }) => {
+      const sheet = {
+        at: [80, 50, 540, 310] as [number, number, number, number],
+        x: [0, 26] as [number, number],
+        y: [0, 55] as [number, number],
+      };
+      const [x, y] = placeIn(sheet)(n, pickUp(n, load));
+      const [, zero] = placeIn(sheet)(n, 0);
+      return {
+        label: `How quickly the load speeds up, against the gear ratio. At a ratio of ${n} it is ${pickUp(n, load).toFixed(1)} radians per second squared.`,
+        draw: [
+          graph({
+            ...sheet,
+            xName: "N_2/N_1",
+            yName: "rad/s^2",
+            xMarks: [5, 10, 15, 20],
+            yMarks: [20, 40],
+            curves: [
+              { f: (at) => pickUp(at, load), from: 0.5, tone: "action" },
+            ],
+          }),
+          line(x, y, x, zero, { dashed: true, tone: "soft" }),
+          dot(x, y, { tone: "action" }),
+        ],
+        read: [
+          ["Load speeds up", `${pickUp(n, load).toFixed(1)} rad/s²`],
+          ["Motor feels", `${(0.002 + load / (n * n)).toFixed(4)} kg m²`],
+          ["Top speed of the load", `${Math.round(150 / n)} rad/s`],
         ],
       };
     },

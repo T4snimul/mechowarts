@@ -68,7 +68,8 @@ const lesson: Lesson = {
   id: "dc-speed-braking",
   course: "EEE 2287",
   title: "DC motor: speed control and braking",
-  topics: ["Drives for DC brushed motors"],
+  topics: ["Starting and speed control of DC motors"],
+  before: { topics: ["Drives for DC brushed motors"] },
   asked:
     "The finals of six years asked speed control, the Ward Leonard system or the three brakes, mostly for 4 marks and always in words.",
   recap: "write",

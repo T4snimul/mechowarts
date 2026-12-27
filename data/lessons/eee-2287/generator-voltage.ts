@@ -96,7 +96,8 @@ const lesson: Lesson = {
   id: "generator-voltage",
   course: "EEE 2287",
   title: "DC generator: voltage build up and regulation",
-  topics: ["Equivalent circuit"],
+  topics: ["Characteristics of DC generators and motors"],
+  before: { topics: ["Equivalent circuit"], chapter: "Brushed DC motor" },
   asked:
     "Asked in the finals of five years and in the class tests of two. The build up of voltage is the favourite, for 4 marks. Regulation comes with numbers, for 3 to 6.",
   recap: "write",

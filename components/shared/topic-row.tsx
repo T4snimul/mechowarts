@@ -3,18 +3,19 @@ import { Check } from "lucide-react";
 export type TopicState = "done" | "next" | "todo";
 
 /** Brass with a tick when it is done, a dashed square while it is to do. */
-export function TopicMark({ done }: { done: boolean }) {
+export function TopicMark({ done, small }: { done: boolean; small?: boolean }) {
   return (
     <span
       aria-hidden
       className={
-        "grid size-6 shrink-0 place-items-center rounded-sm border-[1.5px] transition-colors duration-300 " +
+        (small ? "size-4 rounded-xs" : "size-6 rounded-sm") +
+        " grid shrink-0 place-items-center border-[1.5px] transition-colors duration-300 " +
         (done
           ? "border-earned bg-earned text-sheet"
           : "border-dash border-dashed")
       }
     >
-      {done && <Check className="size-4" />}
+      {done && <Check className={small ? "size-3" : "size-4"} />}
     </span>
   );
 }

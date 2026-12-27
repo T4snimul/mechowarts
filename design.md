@@ -77,9 +77,9 @@ Five places, with the same names everywhere. A sidebar on desktop and a bar at t
 
 | Place    | What it holds                                                                                     |
 | -------- | ------------------------------------------------------------------------------------------------- |
-| Today    | The next thing to do, classes today, the machine, focus days                                      |
+| Today    | The next thing to do, what to learn next, classes today, the machine, focus days                  |
 | Courses  | Theories, Sessionals, Notes, Report cover and All semesters, with a page for each course and note |
-| Practice | The focus timer, the question bank, the weekly championship, leagues and stats                    |
+| Practice | The focus timer, the question bank with its lessons, the weekly championship, leagues and stats   |
 | Calendar | The class routine and all exams                                                                   |
 | People   | Students, teachers and staff                                                                      |
 
@@ -113,6 +113,13 @@ Profile is not in the list, because your own picture opens it. It holds your det
 - **Person card:** `PersonCard`, with the picture, name and one short line. Nothing else goes on the card. Tapping it opens a side panel with `PersonDetails` and the buttons.
 - **Filters:** `FilterPills` for a few groups that each show a count.
 - **Focus timer:** one dial with sixty marks that go out as time passes, the time in large figures, and one round button. Everything else on the page stays quiet.
+- **Floating timer:** while a session or a break runs, `FocusWindow` shows its time on top of every page but the timer's own, with pause and stop. It can be moved, or hidden until only its time is left, and stays like that on the device. On a phone it starts as only its time. It never covers something to press: pages leave room for it at their end, and `data-bottom-bar` marks buttons along the bottom that it has to keep clear of.
+- **Play icon:** marks every lesson, in a list, on a card, in a link and on a button that starts one. Use `LessonRow` for a lesson in a list.
+- **Learn next:** at most three lessons on Today. The one that was begun last comes first, then the next one of each course. One line says why, such as "Class tomorrow".
+- **Course page:** a short header, then three tabs that stay on top: Lessons, Materials and Syllabus. They change at once, each has its own address, and each remembers its place.
+  - **Lessons** has the way to the next lesson on top, then a grid of cards by chapter. A card is the main drawing of the lesson, its title, its length or how far it is, and its topics. A topic opens its place in the syllabus.
+  - **Materials** has the slides by teacher and chapter, then the books. Chapters start closed only when there are many slides.
+  - **Syllabus** is one list by chapter. Topics stand on the left with their mark, and the lessons and slides to learn them from on the right. Phones put them below, stepped in. Only the chapter with the next lesson is open.
 - **Machine sheet:** the drawing on top and a numbered parts list below. Each row has the part, course, bar and count, and opens the course. A part is a dashed outline until its first topic or lab is done, then fills with brass from the bottom up. Theories are parts of the machine and fill with topics learned. Sessionals are what stands around it and fill with labs attended. Pointing at a part in the list or the drawing fades the others. The drawing stays in view while the list scrolls. If a semester has no drawing, show only the parts list.
 - **Focus days:** seven squares for the last seven days. There is no penalty or warning for a missed day. On wide screens they sit beside the plan at the top of Today.
 - **League table:** place, picture, name with one short line, and this week's XP. The student's own row has the `selected` background. A small heading marks who is moving up, staying or moving down. List only students who earned XP this week, so nobody is shown with a zero.
@@ -120,7 +127,7 @@ Profile is not in the list, because your own picture opens it. It holds your det
 - **Question list:** one row for each question, with its formulas drawn, its topic and the years it was asked. Answers are never in the list. A row opens a side panel, where seeing the answer is its own step.
 - **Question to practise:** where it was asked in one quiet line, the question at reading size, then one button. The solution opens below it, never beside it. Drawings sit on white in both themes, and open on their own to zoom in.
 - **Questions to read:** the whole paper or topic under each other, numbered, with one button that stays on top to open or close every solution. Each question keeps its own small buttons below it: solution, save, report.
-- **Lesson:** a flat stage with a thin line around it: the formula on top, one drawing, and the words that are said below it. Point at a part by fading the others. Only what moves in the drawing is teal, such as a current. One step of the lesson is open at a time. Course pages list lessons by chapter, and only the chapter with the next lesson is open.
+- **Lesson:** a flat stage with a thin line around it: the formula on top, one drawing, and the words that are said below it. Point at a part by fading the others. Only what moves in the drawing is teal, such as a current. One step of the lesson is open at a time. The progress bar and the buttons belong to the frame, and the drawing is only as large as the screen has room for, so nobody scrolls to pause or to seek.
 - **Running test:** the name, the time left and Finish stay on top while the questions scroll. No guide opens over it.
 - **Running championship:** the same as a running test. A lost connection is one quiet line under the time, and the answers are sent again by themselves, also from any other page. Until 10 PM it never says how it went.
 - **Dialog and side panel:** one shared height limit, 88% of the screen, with the actions always visible. Full screen on phones.

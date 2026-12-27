@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { existsSync, statSync } from "node:fs";
 import { expect, it, vi } from "vitest";
 import { written } from "@/data/lessons";
-import { chapters } from "@/data/lessons/chapters";
 import { line, shapesOf, text } from "./draw";
 import { issuesOf } from "./issues";
 import { lessons } from "./lessons";
@@ -46,17 +45,6 @@ it("has a voice for every lesson, and one name for each", () => {
   const names = written.map(({ id }) => id);
   expect(new Set(names).size).toBe(names.length);
   expect(lessons.map(({ id }) => id)).toEqual(names);
-});
-
-it("begins every chapter with a lesson that exists", () => {
-  const names = written.map(({ id }) => id);
-  expect(Object.keys(chapters).filter((id) => !names.includes(id))).toEqual([]);
-  // A course has chapters from its first lesson on, or none at all.
-  for (const course of new Set(written.map((lesson) => lesson.course))) {
-    const ids = written.filter((one) => one.course === course);
-    if (ids.some(({ id }) => chapters[id]))
-      expect(chapters[ids[0].id], course).toBeTruthy();
-  }
 });
 
 it("draws the same on the server and in the browser", () => {

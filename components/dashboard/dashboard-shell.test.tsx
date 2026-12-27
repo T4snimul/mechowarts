@@ -102,16 +102,18 @@ it("offers the same five places on large and small screens", () => {
   }
 });
 
-it("opens your profile from the sidebar's foot and the phone's top bar", () => {
+it("opens your profile from the sidebar's foot and the phone's top bar", async () => {
   route.path = "/dashboard/profile";
   render(shell({ profile: rollStudent }));
   const own = within(menus()[0]).getByRole("link", { name: /^Profile/ });
   expect(own.textContent).toContain("Md. Arif Hasan2408001");
   expect(own.getAttribute("aria-current")).toBe("page");
   const bar = within(screen.getByRole("banner"));
-  expect(bar.getByRole("link", { name: "Profile" }).className).toContain(
-    "lg:hidden",
-  );
+  const you = bar.getByRole("button", { name: "Your profile and stats" });
+  expect(you.className).toContain("lg:hidden");
+  await userEvent.setup().click(you);
+  const link = within(screen.getByRole("dialog")).getByRole("link");
+  expect(link.getAttribute("href")).toBe("/dashboard/profile");
   expect(
     within(menus()[1]).queryByRole("link", { name: /Profile/ }),
   ).toBeNull();
@@ -120,6 +122,66 @@ it("opens your profile from the sidebar's foot and the phone's top bar", () => {
   const email = "2408001@student.ruet.ac.bd";
   render(shell({ profile: { ...rollStudent, roll: undefined, email } }));
   expect(within(menus()[0]).getByText(email)).toBeTruthy();
+});
+
+it("keeps your numbers in the sidebar, and behind your picture on phones", async () => {
+  const user = userEvent.setup();
+  const stats = {
+    level: 7,
+    xp: 2360,
+    done: 260,
+    size: 700,
+    tier: 2,
+    place: 3,
+    cgpa: 362,
+    focusMinutes: 200,
+  };
+  const draw = (props: Props) =>
+    act(async () => {
+      render(shell({ profile: rollStudent, ...props }));
+    });
+  const rows = (list: HTMLElement) =>
+    within(list)
+      .getAllByRole("link")
+      .map((link) => [link.textContent, link.getAttribute("href")]);
+  const side = () =>
+    within(menus()[0]).getByRole("list", { name: "Your stats" });
+
+  await draw({ stats: Promise.resolve(stats) });
+  const all = [
+    ["Level 72,360 XP", "/dashboard/profile"],
+    ["League3rd in Steel", "/dashboard/leagues"],
+    ["CGPA3.62", "/dashboard/semesters"],
+    ["Focus this week3 h 20 min", "/dashboard/pomodoro/stats"],
+  ];
+  expect(rows(side())).toEqual(all);
+  const you = screen.getByRole("button", { name: "Your profile and stats" });
+  expect(you.textContent).toContain("Level 7");
+  await user.click(you);
+  const panel = within(screen.getByRole("dialog"));
+  expect(rows(panel.getByRole("list", { name: "Your stats" }))).toEqual(all);
+  await user.keyboard("{Escape}");
+  // A narrow sidebar keeps the values.
+  await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+  expect(rows(side()).map(([text]) => text)).toEqual([
+    "Level7",
+    "League3rd",
+    "CGPA3.62",
+    "Focus3 h 20 min",
+  ]);
+  cleanup();
+
+  const fresh = { ...stats, tier: 1, place: undefined, cgpa: undefined };
+  await draw({ stats: Promise.resolve(fresh) });
+  expect(rows(side()).map(([text]) => text)).toEqual(
+    expect.arrayContaining(["LeagueAluminium", "CGPANo results yet"]),
+  );
+  cleanup();
+
+  // The menu is there without them.
+  await draw({ stats: Promise.resolve(null) });
+  expect(screen.queryByRole("list", { name: "Your stats" })).toBeNull();
+  expect(within(menus()[0]).getByRole("link", { name: "People" })).toBeTruthy();
 });
 
 it("puts chat and notifications in the bar of every page", () => {

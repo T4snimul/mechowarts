@@ -20,7 +20,7 @@ It must feel grown up and be quick to use. When the idea and clarity disagree, c
 4. **Colour has a job.** Teal means tap here. Brass means earned. Red means a problem. Nothing else uses them.
 5. **Progress never gets in the way.** It cannot block, delay or hide a class time, a mark or a file.
 
-Do not add mascots, coins, confetti or "boss" wording. XP, levels, leagues and badges live in Practice and Profile, never on Today or a course page. XP may also show where it is earned: inside an open lesson, and while a student adds semester results. The course pages themselves stay free of it. Show one of them at a time, as a plain sentence and at most one bar.
+Do not add mascots, coins, confetti or "boss" wording. A student's own level, XP, league, CGPA and focus time stay in view in the menu of every page. Apart from that, XP, levels, leagues and badges live in Practice and Profile, never on Today or a course page. XP may also show where it is earned: inside an open lesson, and while a student adds semester results. The course pages themselves stay free of it. In a page, show one of them at a time, as a plain sentence and at most one bar.
 
 ## Colour
 
@@ -83,7 +83,7 @@ Five places, with the same names everywhere. A sidebar on desktop and a bar at t
 | Calendar | The class routine and all exams                                                                   |
 | People   | Students, teachers and staff                                                                      |
 
-Profile is not in the list, because your own picture opens it. It holds your details and settings, and the admin pages for people who run a series. Content managers get only Questions there. On desktop your picture, name and email or roll number are at the foot of the sidebar. On phones your picture is at the right end of the top bar.
+Profile is not in the list, because your own picture opens it. It holds your details and settings, and the admin pages for people who run a series. Content managers get only Questions there. On desktop your picture, name and email or roll number are at the foot of the sidebar, below your level, league, CGPA and focus time. On phones your picture is at the right end of the top bar with your level on it, and a tap shows the rest and the way to Profile.
 
 - The top bar is the same on every page: the pages of the open place on the left, then Chat and notifications. On the People pages, the search and filters are there too, and phones fold them into one search button. Other tools never go in it.
 - When the sidebar is collapsed, the logo opens it again.

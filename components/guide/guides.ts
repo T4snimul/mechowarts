@@ -33,9 +33,10 @@ export const guides: Record<string, GuideStep[]> = {
       text: "Each course is a part. It fills as you learn topics and attend labs.",
     },
     {
-      target: 'a[href="/dashboard/profile"]',
+      // The first is the sidebar, the second a phone.
+      target: '[data-guide="own-stats"], [data-guide="you"]',
       title: "This is you",
-      text: "Your profile, dark mode and signing out are behind your picture.",
+      text: "Your level, league, CGPA and focus time stay with your picture. Your profile is there too.",
     },
   ],
   Theories: [

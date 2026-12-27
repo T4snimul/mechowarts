@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import DashboardHeader from "./dashboard-header";
 import DashboardSidebar, { TabBar } from "./dashboard-sidebar";
 import GuestBar from "./guest-bar";
+import type { StatsPromise } from "./own-stats";
 import { locate, type Tab } from "./places";
 import { SIDEBAR_COOKIE } from "./sidebar-cookie";
 
@@ -35,6 +36,7 @@ export default function DashboardShell({
   children,
   profile,
   can,
+  stats,
   guest = false,
   defaultCollapsed = false,
 }: Readonly<{
@@ -42,6 +44,8 @@ export default function DashboardShell({
   profile: StudentProfile | null;
   /** Which pages this student may open besides the usual ones. */
   can: Record<NonNullable<Tab["only"]>, boolean>;
+  /** Their own numbers, which stay in view on every page. */
+  stats?: StatsPromise;
   /** The guest copy: made-up people, and only some of the pages. */
   guest?: boolean;
   defaultCollapsed?: boolean;
@@ -81,6 +85,7 @@ export default function DashboardShell({
         current={place?.label}
         onNavigate={onNavigate}
         profile={profile}
+        stats={stats}
         guest={guest}
         collapsed={collapsed}
         onToggleCollapse={toggleCollapse}
@@ -95,6 +100,7 @@ export default function DashboardShell({
             can={can}
             guest={guest}
             profile={profile}
+            stats={stats}
             navigating={navigating}
             onNavigate={onNavigate}
           />

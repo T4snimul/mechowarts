@@ -12,6 +12,7 @@ import { studentRoll } from "@/lib/student-directory";
 import { activeTimer } from "@/lib/focus/data";
 import { getScheduleAccess } from "@/lib/schedule/access";
 import { guestMode } from "@/lib/guest-rules";
+import { loadStats } from "@/lib/stats";
 import SendWaiting from "./questions/send-waiting";
 
 export const metadata = {
@@ -47,6 +48,18 @@ export default async function DashboardLayout({
         managers: !!access?.isAdmin || !!access?.editableSeries.length,
         content: !!access?.isAdmin || !!access?.contentSeries.length,
       }}
+      // The page does not wait for them, and is fine without them.
+      stats={
+        access
+          ? loadStats(access).catch((error) => {
+              console.error(
+                "Loading stats failed:",
+                error instanceof Error ? error.message : "unknown error",
+              );
+              return null;
+            })
+          : undefined
+      }
       guest={guestMode()}
       defaultCollapsed={jar.get(SIDEBAR_COOKIE)?.value === "1"}
     >

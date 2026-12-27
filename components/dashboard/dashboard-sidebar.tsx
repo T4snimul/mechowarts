@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import type { StudentProfile } from "@/lib/student-session";
 import { cn } from "@/lib/utils";
 import { openToGuests } from "@/lib/guest-rules";
+import OwnStats, { type StatsPromise } from "./own-stats";
 import { places, profilePlace } from "./places";
 
 type MenuProps = {
@@ -23,16 +24,21 @@ const shown = (guest?: boolean) =>
 
 const chosen = "bg-selected text-action font-semibold";
 
-/** The places down the side of large screens, with your profile at the foot. */
+/**
+ * The places down the side of large screens, with your numbers and your profile
+ * at the foot.
+ */
 export default function DashboardSidebar({
   current,
   onNavigate,
   guest,
   profile,
+  stats,
   collapsed,
   onToggleCollapse,
 }: MenuProps & {
   profile: StudentProfile | null;
+  stats?: StatsPromise;
   collapsed: boolean;
   onToggleCollapse: () => void;
 }) {
@@ -109,6 +115,19 @@ export default function DashboardSidebar({
             );
           })}
         </div>
+        {stats && (
+          <div
+            data-guide="own-stats"
+            className={cn("border-line border-t", collapsed ? "p-1" : "p-3")}
+          >
+            <OwnStats
+              stats={stats}
+              onNavigate={onNavigate}
+              guest={guest}
+              narrow={collapsed}
+            />
+          </div>
+        )}
         <div className={cn("border-line border-t p-3", guest && "hidden")}>
           <Link
             href={profilePlace.href}

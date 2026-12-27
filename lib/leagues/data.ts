@@ -151,15 +151,25 @@ async function withPeople<T extends Ranked>(rows: T[]) {
 }
 
 /**
- * The league this student is in, as it stands now. Always their own series.
- * Run `settleDue` first.
+ * The league this student is in, as it stands now. Always the series of their
+ * roll, also after a re-add. Run `settleDue` first.
  */
-export async function loadLeague(roll: string, now = clock()) {
+export async function loadStanding(roll: string, now = clock()) {
   const series = roll.slice(0, 2);
-  const week = weekStartFor(todayInDhaka(now));
-  const [scores, tiers, before] = await Promise.all([
-    thisWeeksXp(week, SERIES_SOURCES, series),
+  const [scores, tiers] = await Promise.all([
+    thisWeeksXp(weekStartFor(todayInDhaka(now)), SERIES_SOURCES, series),
     currentTiers(getScheduleDb(), series),
+  ]);
+  const tier = tiers.get(roll) ?? 1;
+  const same = scores.filter((score) => (tiers.get(score.roll) ?? 1) === tier);
+  return { tier, ...standings(same, tier) };
+}
+
+/** The same with names and pictures, and how their last week ended. */
+export async function loadLeague(roll: string, now = clock()) {
+  const week = weekStartFor(todayInDhaka(now));
+  const [{ rows, ...standing }, before] = await Promise.all([
+    loadStanding(roll, now),
     getScheduleDb()
       .select({
         place: leagueWeeks.place,
@@ -174,16 +184,9 @@ export async function loadLeague(roll: string, now = clock()) {
         ),
       ),
   ]);
-  const tier = tiers.get(roll) ?? 1;
-  const { rows, upFrom, safeFrom } = standings(
-    scores.filter((score) => (tiers.get(score.roll) ?? 1) === tier),
-    tier,
-  );
   return {
     week,
-    tier,
-    upFrom,
-    safeFrom,
+    ...standing,
     rows: await withPeople(rows),
     /** How this student's last week ended. Nothing without XP in it. */
     last: before.at(0),

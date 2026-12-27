@@ -15,12 +15,14 @@ import {
 import type { StudentProfile } from "@/lib/student-session";
 import { cn } from "@/lib/utils";
 import { openToGuests } from "@/lib/guest-rules";
+import OwnStats, { LevelBadge, type StatsPromise } from "./own-stats";
 import { profilePlace, tabHref, type Place, type Tab } from "./places";
 
 /**
  * The same bar on every page: the pages of this place on the left, then chat
  * and notifications. Phones keep the pages in a menu under the page's name, and
- * open Profile from the student's picture. The sidebar holds it on desktop.
+ * open Profile and the student's numbers from their picture. The sidebar holds
+ * both on desktop.
  * Only the search and filters of the People pages join them. Other tools
  * belong in their page.
  */
@@ -31,6 +33,7 @@ export default function DashboardHeader({
   can,
   guest = false,
   profile,
+  stats,
   navigating,
   onNavigate,
 }: {
@@ -40,11 +43,13 @@ export default function DashboardHeader({
   can: Record<NonNullable<Tab["only"]>, boolean>;
   guest?: boolean;
   profile: StudentProfile | null;
+  stats?: StatsPromise;
   /** Another page is loading, so this page's tools no longer apply. */
   navigating: boolean;
   onNavigate: (href: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [yours, setYours] = useState(false);
   const chat = place?.href === "/dashboard/chat";
   const own = place === profilePlace;
   const tabs =
@@ -57,6 +62,10 @@ export default function DashboardHeader({
     if (tab?.board) document.title = tab.label + " | Mechowarts";
   }, [tab]);
   const many = tabs.length > 1;
+  const leave = (href: string) => {
+    setYours(false);
+    onNavigate(href);
+  };
   const name = place?.label ?? "Mechowarts";
 
   const links = (row: string, chosen: string, rest: string) =>
@@ -156,22 +165,46 @@ export default function DashboardHeader({
           </Link>
         </Button>
         {!guest && <NotificationMenu onNavigate={onNavigate} />}
-        <Link
-          href={profilePlace.href}
-          onNavigate={() => onNavigate(profilePlace.href)}
-          aria-label="Profile"
-          aria-current={own ? "page" : undefined}
-          title="Profile"
-          className={cn(
-            "grid size-11 place-items-center rounded-lg lg:hidden",
-            own && "bg-selected",
-          )}
-        >
-          <PersonAvatar
-            name={profile?.fullName ?? "Student"}
-            photo={profile?.imageUrl ?? undefined}
-          />
-        </Link>
+        <Popover open={yours} onOpenChange={setYours}>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              data-guide="you"
+              aria-label="Your profile and stats"
+              className={cn(
+                "relative grid size-11 place-items-center rounded-lg lg:hidden",
+                own && "bg-selected",
+              )}
+            >
+              <PersonAvatar
+                name={profile?.fullName ?? "Student"}
+                photo={profile?.imageUrl ?? undefined}
+              />
+              {stats && <LevelBadge stats={stats} />}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-64 gap-2 p-2 lg:hidden">
+            <Link
+              href={profilePlace.href}
+              onNavigate={() => leave(profilePlace.href)}
+              aria-current={own ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 text-base font-semibold",
+                own ? "bg-selected text-action" : "hover:bg-muted",
+              )}
+            >
+              <span className="min-w-0 truncate">
+                {profile?.fullName ?? "Your profile"}
+              </span>
+              <span className="text-action shrink-0 text-sm">Profile</span>
+            </Link>
+            {stats && (
+              <div className="border-line border-t pt-2">
+                <OwnStats stats={stats} onNavigate={leave} guest={guest} />
+              </div>
+            )}
+          </PopoverContent>
+        </Popover>
       </div>
     </header>
   );

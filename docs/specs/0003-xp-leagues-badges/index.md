@@ -6,7 +6,7 @@
 
 ## Summary
 
-Students earn XP (points that never reset) for a higher CGPA, focused study, learned topics and a weekly online championship made from previous years' questions. XP raises a level that gets harder each time. Weekly leagues inside each series, plus one for the whole department, compare this week's effort. Badges mark a few real milestones. All of it lives in Practice and Profile, so Today and the course pages stay calm.
+Students earn XP (points that never reset) for a higher CGPA, focused study, learned topics and a weekly online championship made from previous years' questions. XP raises a level that gets harder each time. Weekly leagues inside each series, plus one for the whole department, compare this week's effort. Badges mark a few real milestones. All of it lives in Practice and Profile, so Today and the course pages stay calm. Only a student's own level, XP, league, CGPA and focus time are in the menu of every page (`lib/stats.ts`).
 
 ## Structure
 
@@ -130,7 +130,7 @@ The list on Stats called "Series this week" moves to Leagues, so there is one ra
 
 **Change to `design.md`**: replace the line that begins "Do not add mascots, coins, points" with:
 
-> Do not add mascots, coins, confetti or "boss" wording. XP, levels, leagues and badges live in Practice and Profile, never on Today or a course page. XP may also show where it is earned: inside an open lesson, and while a student adds semester results. The course pages themselves stay free of it. Show one of them at a time, as a plain sentence and at most one bar.
+> Do not add mascots, coins, confetti or "boss" wording. A student's own level, XP, league, CGPA and focus time stay in view in the menu of every page. Apart from that, XP, levels, leagues and badges live in Practice and Profile, never on Today or a course page. XP may also show where it is earned: inside an open lesson, and while a student adds semester results. The course pages themselves stay free of it. Show one of them at a time, as a plain sentence and at most one bar.
 
 **Key invariants**:
 

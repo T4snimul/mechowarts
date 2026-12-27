@@ -105,3 +105,9 @@ body:has([data-bottom-bar="lesson"]) .focus-window {
     font-size: 1.1em;
   }
 }
+
+/* A photo grows out of its place in the album of Memories, and back into it. */
+::view-transition-group(memory) {
+  animation-duration: 0.38s;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}

@@ -8,6 +8,8 @@ import {
   utcMilliseconds,
 } from "./dates";
 import { courseHref, courseTopics, type LearnedTopics } from "./machines";
+import { ALUMNI } from "@/lib/alumni/words";
+import { MEMORIES } from "@/lib/memories/words";
 import { questionsHref } from "@/lib/questions/marking";
 import { visibleTests, type AgendaItem } from "./overview";
 import type { SemesterData } from "./types";
@@ -42,6 +44,7 @@ export function planToday({
   asked,
   lesson,
   over,
+  graduated,
   now,
 }: {
   data: SemesterData | null;
@@ -58,6 +61,8 @@ export function planToday({
   lesson?: Action;
   /** The semester that ended, when the next one has not started. */
   over?: string;
+  /** Their series has finished the last semester. */
+  graduated?: boolean;
   now: number;
 }): TodayPlan {
   const today = todayInDhaka(new Date(now));
@@ -68,6 +73,15 @@ export function planToday({
     link: null,
     until: midnight,
   };
+  if (!data && graduated)
+    return {
+      ...plan,
+      title: "You have graduated",
+      detail:
+        "Show the students after you where you work now. Your lessons and question bank stay open.",
+      button: { label: "Open the Alumni map", href: ALUMNI },
+      link: { label: "Look at your memories", href: MEMORIES },
+    };
   if (!data && over)
     return {
       ...plan,

@@ -24,6 +24,8 @@ it("opens only the listed pages", () => {
     "/dashboard/chat",
     "/dashboard/profile",
     "/dashboard/family/students",
+    "/dashboard/family/alumni",
+    "/dashboard/family/memories",
     "/dashboard/notes",
     "/dashboard/questions",
     "/dashboard/admin/roll-access",

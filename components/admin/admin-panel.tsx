@@ -8,13 +8,14 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 
-import { UserPlus, Plus, X } from "lucide-react";
+import { GraduationCap, UserPlus, Plus, X } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ROLE_LABELS } from "@/constants";
+import { setGraduated } from "@/lib/alumni/actions";
 import {
   createSeriesAction,
   deleteSeriesAction,
@@ -31,12 +32,15 @@ import AssignRole from "./assign-role";
 export default function AdminPanel({
   series,
   empty = [],
+  graduated = [],
   roles,
   users,
 }: {
   series: string[];
   /** Series with nothing in them, which can be deleted. */
   empty?: string[];
+  /** Series whose students are on the Alumni page. */
+  graduated?: string[];
   roles: RoleAssignment[];
   users: RegisteredUser[];
 }) {
@@ -50,7 +54,7 @@ export default function AdminPanel({
     members: roles.filter((role) => role.seriesCode === code),
   }));
   return (
-    <section data-guide="roles" className="flex flex-col gap-4">
+    <section id="series" data-guide="roles" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-section">Who runs each series</h2>
         <div className="flex flex-wrap gap-2">
@@ -99,29 +103,37 @@ export default function AdminPanel({
                   Nobody has a role yet.
                 </p>
               )}
-              {empty.includes(code) && (
-                <ConfirmAction
-                  title={`Delete ${code} Series?`}
-                  description="It has no semester, account or role. You can add it again."
-                  confirm="Delete"
-                  onConfirm={() => {
-                    setNotice("");
-                    void action.run(
-                      () => deleteSeriesAction({ code }),
-                      () => setNotice(`${code} Series is deleted.`),
-                    );
-                  }}
-                >
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="text-destructive -ml-3"
-                    disabled={action.pending}
+              <div className="flex flex-wrap items-center gap-x-3">
+                <Graduated
+                  code={code}
+                  graduated={graduated.includes(code)}
+                  action={action}
+                  onDone={setNotice}
+                />
+                {empty.includes(code) && (
+                  <ConfirmAction
+                    title={`Delete ${code} Series?`}
+                    description="It has no semester, account or role. You can add it again."
+                    confirm="Delete"
+                    onConfirm={() => {
+                      setNotice("");
+                      void action.run(
+                        () => deleteSeriesAction({ code }),
+                        () => setNotice(`${code} Series is deleted.`),
+                      );
+                    }}
                   >
-                    Delete series
-                  </Button>
-                </ConfirmAction>
-              )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-destructive -ml-3"
+                      disabled={action.pending}
+                    >
+                      Delete series
+                    </Button>
+                  </ConfirmAction>
+                )}
+              </div>
               <ul className="grid gap-1 empty:hidden">
                 {members.map(({ roll, role }) => {
                   const label = ROLE_LABELS[role];
@@ -245,5 +257,67 @@ export default function AdminPanel({
         </DialogContent>
       </Dialog>
     </section>
+  );
+}
+
+/** Moves a series to the Alumni page when it finishes, and back again. */
+function Graduated({
+  code,
+  graduated,
+  action,
+  onDone,
+}: {
+  code: string;
+  graduated: boolean;
+  action: ReturnType<typeof useScheduleAction>;
+  onDone: (notice: string) => void;
+}) {
+  const change = () => {
+    onDone("");
+    void action.run(
+      () => setGraduated({ code, graduated: !graduated }),
+      () =>
+        onDone(
+          graduated
+            ? `${code} Series is back among the students.`
+            : `${code} Series is on the Alumni page now. Its students can add where they work.`,
+        ),
+    );
+  };
+  if (graduated)
+    return (
+      <p className="flex flex-wrap items-center gap-x-2 text-base">
+        <GraduationCap aria-hidden className="text-muted-foreground size-5" />
+        Graduated
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={action.pending}
+          aria-label={`${code} Series has not graduated`}
+          onClick={change}
+        >
+          Undo
+        </Button>
+      </p>
+    );
+  return (
+    <ConfirmAction
+      title={`Has ${code} Series graduated?`}
+      description="Its students move from Students to Alumni, and can put where they work on the map. Nothing is deleted, and you can undo it here."
+      confirm="Mark as graduated"
+      tone="default"
+      onConfirm={change}
+    >
+      <Button
+        size="sm"
+        variant="ghost"
+        className="text-action -ml-3"
+        disabled={action.pending}
+        aria-label={`Mark ${code} Series as graduated`}
+      >
+        <GraduationCap aria-hidden />
+        Mark as graduated
+      </Button>
+    </ConfirmAction>
   );
 }

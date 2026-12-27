@@ -5,6 +5,7 @@ import { and, asc, eq, inArray, notExists } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
 import {
   championships,
+  memories,
   rollAccounts,
   semesters,
   series,
@@ -46,6 +47,14 @@ export async function getPlacements(): Promise<Placement[]> {
   return rows.map((row) => ({ ...row, labGroup: row.labGroup as Half }));
 }
 
+/** Finds the series somebody studies with, or graduated with. */
+export async function seriesOfStudents() {
+  const placed = new Map(
+    (await getPlacements()).map((row) => [row.roll, row.seriesCode]),
+  );
+  return (roll: string) => placed.get(roll) ?? roll.slice(0, 2);
+}
+
 /** The semester that each series is in now, such as "2-2". */
 export async function getCurrentLevels() {
   const rows = await getScheduleDb()
@@ -70,6 +79,7 @@ export async function getEmptySeries() {
           studentPlacements,
           seriesRepresentatives,
           championships,
+          memories,
         ].map((table) =>
           notExists(
             db

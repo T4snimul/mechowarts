@@ -14,37 +14,41 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-export type DirectoryGroup = {
+type Member = {
+  id: string;
+  name: string;
+  /** Everything a search can find this person by. */
+  keywords: (string | null | undefined)[];
+  card: ReactNode;
+};
+export type DirectoryGroup<M extends Member = Member> = {
   title: string;
-  members: {
-    id: string;
-    name: string;
-    /** Everything a search can find this person by. */
-    keywords: (string | null | undefined)[];
-    card: ReactNode;
-  }[];
+  members: M[];
 };
 
 /**
  * A grid of people, grouped, that filters while you type. The search and
- * filters sit in the top bar. Phones fold them into one button there.
+ * filters sit in the top bar. Phones fold them into one button there. Give it
+ * `children` to show the people it finds in another way than a grid.
  */
-export default function Directory({
+export default function Directory<M extends Member>({
   label,
   placeholder,
   orders = ["Default order", "Name, A to Z"],
   orderBy = "name",
   groups,
   missing = "Try a shorter search.",
+  children,
 }: {
   label: string;
   placeholder: string;
   /** The order the members come in, and the one to offer beside it. */
   orders?: [string, string];
   orderBy?: "name" | "id";
-  groups: DirectoryGroup[];
+  groups: DirectoryGroup<M>[];
   /** What to say after a search that finds nobody. */
   missing?: string;
+  children?: (found: M[]) => ReactNode;
 }) {
   const params = useSearchParams();
   const [query, setQuery] = useState(params?.get("q") ?? "");
@@ -58,7 +62,9 @@ export default function Directory({
   // Keeps the address shareable without asking the server again.
   useEffect(() => {
     const timer = setTimeout(() => {
-      const next = new URLSearchParams();
+      const next = new URLSearchParams(window.location.search);
+      next.delete("q");
+      next.delete("sort");
       if (query.trim()) next.set("q", query.trim());
       if (sorted) next.set("sort", orderBy);
       const search = next.size ? "?" + next : "";
@@ -249,7 +255,8 @@ export default function Directory({
           </Button>
         )}
       </div>
-      {visible.map(({ title, members }) =>
+      {children?.(visible.flatMap(({ members }) => members))}
+      {(children ? [] : visible).map(({ title, members }) =>
         members.length ? (
           <section key={title} aria-label={title}>
             {grouped && <h2 className="text-section mb-3">{title}</h2>}

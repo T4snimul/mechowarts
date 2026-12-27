@@ -10,12 +10,16 @@ import {
   placeStudentAction,
   removeRoleAction,
 } from "@/lib/schedule/actions";
+import { setGraduated } from "@/lib/alumni/actions";
 import { reviewRoll } from "@/lib/roll-actions";
 import type { Placement, RoleAssignment } from "@/lib/schedule/types";
 import type { RegisteredUser } from "@/lib/student-directory";
 import Users from "./users";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/lib/alumni/actions", () => ({
+  setGraduated: vi.fn().mockResolvedValue({ ok: true }),
+}));
 vi.mock("@/lib/roll-actions", () => ({
   resetRollPassword: vi.fn(),
   reviewRoll: vi.fn(),
@@ -282,6 +286,36 @@ it("forgets what was wrong with a series once the number is corrected", async ()
   expect(await screen.findByRole("alert")).toBeTruthy();
   await user.clear(code);
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("moves a series to the alumni after asking, and back at once", async () => {
+  const user = userEvent.setup();
+  const panel = (graduated: string[]) => (
+    <AdminPanel
+      series={["21", "24"]}
+      graduated={graduated}
+      roles={[]}
+      users={[]}
+    />
+  );
+  const { rerender } = render(panel([]));
+  await user.click(
+    screen.getByRole("button", { name: "Mark 21 Series as graduated" }),
+  );
+  expect(setGraduated).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Mark as graduated" }));
+  expect(setGraduated).toHaveBeenCalledWith({ code: "21", graduated: true });
+  expect(
+    await screen.findByText(/21 Series is on the Alumni page now/),
+  ).toBeTruthy();
+  rerender(panel(["21"]));
+  await user.click(
+    screen.getByRole("button", { name: "21 Series has not graduated" }),
+  );
+  expect(setGraduated).toHaveBeenLastCalledWith({
+    code: "21",
+    graduated: false,
+  });
 });
 
 it("warns when a new request would get the role of an old account", () => {

@@ -84,6 +84,8 @@ export const series = pgTable(
   "series",
   {
     code: varchar("code", { length: 2 }).primaryKey(),
+    /** Its students are on the Alumni page, not among the students. */
+    graduated: boolean("graduated").default(false).notNull(),
     ...timestamps,
   },
   (table) => [
@@ -1383,4 +1385,60 @@ export const notePurchases = pgTable(
       sql`${t.state} in ('waiting','paid','refused') and (${t.state} = 'waiting') = (${t.decidedAt} is null)`,
     ),
   ],
+);
+
+/**
+ * Where a graduate works, on the map of the Alumni page. They add it
+ * themselves, or the administrator does, also for somebody without an account.
+ */
+export const workplaces = pgTable(
+  "workplaces",
+  {
+    roll: varchar("roll", { length: 7 }).primaryKey(),
+    /** Their account's own name comes first, when they have one. */
+    name: varchar("name", { length: 100 }).notNull(),
+    company: varchar("company", { length: 100 }).notNull(),
+    job: varchar("job", { length: 100 }).default("").notNull(),
+    city: varchar("city", { length: 100 }).notNull(),
+    country: varchar("country", { length: 60 }).notNull(),
+    lat: doublePrecision("lat").notNull(),
+    lng: doublePrecision("lng").notNull(),
+    savedBy: varchar("saved_by", { length: 7 }).notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    check("workplace_roll_format", sql`${t.roll} ~ '^[0-9]{2}08[0-9]{3}$'`),
+    check(
+      "workplace_on_earth",
+      sql`${t.lat} between -90 and 90 and ${t.lng} between -180 and 180`,
+    ),
+  ],
+);
+
+/**
+ * A picture in the album of a series. Name the columns you need when reading
+ * it: the two pictures are too big to load by accident.
+ */
+export const memories = pgTable(
+  "memories",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    seriesCode: varchar("series_code", { length: 2 })
+      .notNull()
+      .references(() => series.code),
+    /** Who added it. */
+    roll: varchar("roll", { length: 7 }).notNull(),
+    caption: varchar("caption", { length: 140 }).default("").notNull(),
+    takenOn: date("taken_on").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    /** A tiny copy as a data address, to show until the picture is there. */
+    blur: text("blur").notNull(),
+    /** Both pictures together. */
+    bytes: integer("bytes").notNull(),
+    small: bytes("small").notNull(),
+    large: bytes("large").notNull(),
+    ...timestamps,
+  },
+  (t) => [index("memories_series_idx").on(t.seriesCode, t.takenOn)],
 );

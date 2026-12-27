@@ -74,6 +74,7 @@ export default async function RollAccessPage() {
           <AdminPanel
             series={access.configuredSeriesCodes}
             empty={empty}
+            graduated={access.graduatedSeries}
             roles={roles}
             users={users}
           />

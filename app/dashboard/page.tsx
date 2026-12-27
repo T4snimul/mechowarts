@@ -34,6 +34,7 @@ export default async function DashboardPage() {
   const access = await getScheduleAccess();
   if (!access) return null;
   const roll = access.studentId.slice(8);
+  const graduated = access.graduatedSeries.includes(access.ownSeries);
   const now = clock();
   const today = todayInDhaka(now);
   const [semester, days, bank, steps] = await Promise.all([
@@ -78,6 +79,7 @@ export default async function DashboardPage() {
       href: first.href,
     },
     over: semester?.over,
+    graduated,
     now: now.getTime(),
   });
 
@@ -92,11 +94,13 @@ export default async function DashboardPage() {
       serverNow={now.getTime()}
       calendar={"/dashboard/schedule/class-routine?group=" + group + "&week="}
       empty={
-        !data
-          ? `Your classes will appear when your ${semester?.over ? "next " : ""}semester starts.`
-          : !data.semester.routinePublishedAt
-            ? "Your timetable has not been published yet."
-            : "No classes or exams today."
+        !data && graduated
+          ? "Your series has finished its last semester."
+          : !data
+            ? `Your classes will appear when your ${semester?.over ? "next " : ""}semester starts.`
+            : !data.semester.routinePublishedAt
+              ? "Your timetable has not been published yet."
+              : "No classes or exams today."
       }
       days={days}
       machine={data && buildMachine(data, learned, classes, now)}

@@ -20,6 +20,7 @@ import {
   courses,
   curriculum,
   championships,
+  memories,
   teachers,
   finalExams,
   privateResults,
@@ -557,6 +558,7 @@ export async function deleteSeriesAction(input: {
         ["a student of another series", studentPlacements],
         ["a role", seriesRepresentatives],
         ["a championship", championships],
+        ["a picture in Memories", memories],
       ] as const;
       for (const [what, table] of holds) {
         const [row] = await tx

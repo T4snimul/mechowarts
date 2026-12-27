@@ -316,6 +316,24 @@ describe("Today without a test to prepare for", () => {
       button: { href: "/dashboard/semesters" },
     });
   });
+
+  it("sends a graduate to the map, also after the last semester", () => {
+    expect(
+      planToday({
+        data: null,
+        learned: new Map(),
+        agenda: [],
+        next: null,
+        over: "4-2",
+        graduated: true,
+        now: at(saturday, "12:00"),
+      }),
+    ).toMatchObject({
+      title: "You have graduated",
+      button: { href: "/dashboard/family/alumni" },
+      link: { href: "/dashboard/family/memories" },
+    });
+  });
 });
 
 describe("machine", () => {

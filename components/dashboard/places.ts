@@ -74,6 +74,8 @@ export const places: Place[] = [
       { label: "Students", href: "/dashboard/family/students" },
       { label: "Teachers", href: "/dashboard/family/teachers" },
       { label: "Staff", href: "/dashboard/family/staff" },
+      { label: "Alumni", href: "/dashboard/family/alumni" },
+      { label: "Memories", href: "/dashboard/family/memories" },
     ],
   },
 ];

@@ -357,6 +357,45 @@ export const guides: Record<string, GuideStep[]> = {
       text: "How to reach them is inside.",
     },
   ],
+  Alumni: [
+    {
+      target: '[data-guide="map"]',
+      title: "Where graduates work",
+      text: "Press a pin to see who is there. On a phone, use two fingers to move and zoom. On a computer, hold Ctrl and scroll.",
+    },
+    {
+      target: '[data-guide="my-work"]',
+      title: "Put yourself on it",
+      text: "Your company, your job and your city. You can take them away at any time.",
+    },
+    {
+      target: search,
+      title: "Looking for a company?",
+      text: "Search its name, a job or a city. Only those pins stay.",
+    },
+    {
+      target: '[data-guide="alumni-view"]',
+      title: "Or see them by series",
+      text: "People also has graduates who share their profile, but not where they work.",
+    },
+  ],
+  Memories: [
+    {
+      target: '[data-guide="watch"]',
+      title: "Sit back and watch",
+      text: "The photos play one after another, from the first day to the last.",
+    },
+    {
+      target: '[data-guide="add-photos"]',
+      title: "Add yours",
+      text: "Choose many at once. The day of each photo fills in by itself.",
+    },
+    {
+      target: '[data-guide="albums"]',
+      title: "Every series has an album",
+      text: "Look at the others too. Only students of a series add to its own.",
+    },
+  ],
   "My profile": [
     {
       target: '[data-guide="audience"]',
@@ -447,6 +486,8 @@ const hints: Record<string, string[]> = {
   People: [
     "Search a blood group to find students who share it.",
     "Tap a person to see how to reach them.",
+    "Search a company on the Alumni map to find a graduate who works there.",
+    "Every series has an album in Memories. You can add photos to yours.",
   ],
   Chat: ["Make a group for your lab team or project."],
   Profile: [

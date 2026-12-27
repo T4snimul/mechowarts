@@ -16,6 +16,7 @@ _These are recommendations to keep your build orderly. You can skip anything tha
 | 3   | Tutoring between students                       | Slice 3 | dropped     |
 | 4   | Notes                                           | Slice 3 | done        |
 | 5   | Lessons                                         | Slice 4 | in-progress |
+| 6   | Alumni and Memories                             | Slice 5 | in-progress |
 
 ## Slice 1: Schedule
 
@@ -98,6 +99,23 @@ Short narrated lessons on the course pages, one for each topic of the syllabus, 
 - [x] Test it: `/test Lessons`
       Spec [0006](../specs/0006-lessons/index.md)
       Code [lib/lessons](../../lib/lessons)
+
+## Slice 5: Stay in touch
+
+### 6. Alumni and Memories · in-progress
+
+Graduates on a map of where they work, and an album of photos for each series, both in People.
+**Done when:** The administrator can mark a series as graduated, its graduates can put their workplace on the map, and every series can fill an album that is a pleasure to watch.
+
+- [x] Design it (spec): Alumni and Memories
+- [x] Build it: `/develop Alumni and Memories`
+  - [x] Graduated series, workplaces and the map (AC-1 to AC-7)
+  - [x] Albums, adding photos and the slide show (AC-8 to AC-13)
+  - [x] Guides, hints and tests (AC-14)
+- [ ] Verify it: `/check verify Alumni and Memories`
+- [x] Test it: `/test Alumni and Memories`
+      Spec [0007](../specs/0007-alumni-memories/index.md)
+      Code [lib/alumni](../../lib/alumni), [lib/memories](../../lib/memories)
 
 ## Legend
 

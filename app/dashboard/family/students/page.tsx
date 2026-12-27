@@ -3,8 +3,10 @@ import Link from "next/link";
 import { ChevronsUp, MessageSquare, UserRoundPen } from "lucide-react";
 import EmptyNote from "@/components/shared/empty-note";
 import { Button } from "@/components/ui/button";
-import { getStudentSession, requireStudent } from "@/lib/student-session";
-import { studentDirectory, studentRoll } from "@/lib/student-directory";
+import { requireStudent } from "@/lib/student-session";
+import { getScheduleAccess } from "@/lib/schedule/access";
+import { seriesOfStudents } from "@/lib/schedule/admin-data";
+import { studentDirectory } from "@/lib/student-directory";
 import {
   directoryRows,
   type ProfileFieldRow,
@@ -19,14 +21,19 @@ import { profileIcons } from "@/components/shared/profile-icons";
 export const metadata = { title: "Students" };
 export default async function FamilyStudentsPage() {
   await requireStudent();
-  const session = await getStudentSession();
-  if (!session?.allowed || session.pendingApproval || !session.profile)
-    return null;
-  const viewer = studentRoll(session.profile);
-  const [{ people, incomplete }, rows] = await Promise.all([
+  const access = await getScheduleAccess();
+  if (!access) return null;
+  const viewer = access.studentId.slice(8);
+  const [{ people: everyone, incomplete }, rows, seriesOf] = await Promise.all([
     studentDirectory(),
     directoryRows(),
+    seriesOfStudents(),
   ]);
+  // Graduates have a page of their own.
+  const people = everyone.filter(
+    ({ roll }) => !access.graduatedSeries.includes(seriesOf(roll)),
+  );
+  const graduate = access.graduatedSeries.includes(access.ownSeries);
   const byRoll = new Map<string, ProfileFieldRow[]>();
   for (const row of rows) {
     const fields = byRoll.get(row.roll) ?? [];
@@ -68,7 +75,7 @@ export default async function FamilyStudentsPage() {
         <>
           <p className="text-muted-foreground max-w-prose text-base">
             Only students who share their profile are here.
-            {!shared.some(({ roll }) => roll === viewer) && (
+            {!graduate && !shared.some(({ roll }) => roll === viewer) && (
               <>
                 {" "}
                 <Link

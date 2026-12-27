@@ -101,12 +101,14 @@ it("folds the search into one button and clears it when closed", () => {
 it("opens a shared search and keeps the address up to date", () => {
   vi.useFakeTimers();
   params.value = "q=rafid";
+  // The other view of the Alumni page has its own word in the address.
+  window.history.replaceState(null, "", "?view=people&q=rafid");
   render(directory);
   expect(names()).toEqual(["Rafid"]);
   search("anika");
   act(() => void vi.advanceTimersByTime(400));
-  expect(window.location.search).toBe("?q=anika");
+  expect(window.location.search).toBe("?view=people&q=anika");
   search("");
   act(() => void vi.advanceTimersByTime(400));
-  expect(window.location.search).toBe("");
+  expect(window.location.search).toBe("?view=people");
 });

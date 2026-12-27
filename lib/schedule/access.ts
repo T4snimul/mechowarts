@@ -31,6 +31,8 @@ export interface ScheduleAccess {
   /** Series whose slides, books and topic progress this student can manage. */
   contentSeries: string[];
   configuredSeriesCodes: string[];
+  /** Series whose students are on the Alumni page now. */
+  graduatedSeries: string[];
 }
 
 export const getScheduleAccess = cache(
@@ -95,6 +97,9 @@ export const getScheduleAccess = cache(
       editableSeries,
       contentSeries,
       configuredSeriesCodes,
+      graduatedSeries: allSeries
+        .filter((row) => row.graduated)
+        .map((row) => row.code),
     };
   },
 );

@@ -89,7 +89,7 @@ const steps = {
   password: { title: "Welcome back", note: "Enter your password to sign in." },
   google: {
     title: "Welcome back",
-    note: "You use Google to sign in here.",
+    note: "You use Google to sign in here. You can add a password in the settings of your profile.",
   },
   register: {
     title: "Create your account",
@@ -382,7 +382,7 @@ function Credentials({
       <p className="text-muted-foreground text-sm">
         {register
           ? "Marks belong to your roll number. A Google sign in with the same roll shows them too."
-          : "Forgot it? Ask an administrator for a new one."}
+          : "Forgot it? Sign in with Google and choose a new one in your profile, or ask an administrator."}
       </p>
     </form>
   );

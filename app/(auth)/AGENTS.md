@@ -45,6 +45,7 @@ _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a 
 - `reviewRoll()` marks an answer as `stale` when somebody else has decided meanwhile. The buttons then make way for "Load the latest".
 - Losing a role is told in the bell like getting one (`lib/notifications/role-news.ts`), and the menu loads the tabs again.
 - On the page, revoking is called "Take away approval". Use "approval" for all of it, never "login" or "revoke".
+- A student who came with Google sets or changes the password of their roll in the settings of their profile (`setOwnPassword()`). Google has checked the roll, so the account is approved at once, also when somebody else had asked for it or its approval was taken away. Every device that used the old password is signed out. The roll login never opens the Admin pages, not even for the administrator.
 - `endedRollSession()` tells the sign-in page why a login ended: signed out by a password reset or revoke, or the account is gone.
 - Names, photos and the Google check are limited per network. Past the limit the lookup still answers from our own database, so a busy campus network never locks anyone out. A Google student then sees the new account form, which keeps the Google button.
 - `components/story/` draws the sign-in illustration from the landing page's characters.

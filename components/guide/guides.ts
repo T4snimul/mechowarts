@@ -371,7 +371,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: '[data-guide="settings"]',
       title: "Settings live here",
-      text: "Dark mode, these guides and signing out.",
+      text: "Dark mode, these guides, your password and signing out.",
     },
   ],
   Questions: [

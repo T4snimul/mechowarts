@@ -28,7 +28,8 @@ import {
 import { guestMode, NOT_FOR_GUESTS } from "./guest-rules";
 import { decisionIssue, type RollDecision } from "./roll-rules";
 import { rollCookie } from "./roll-session";
-import { verifiedClerkStudent } from "./student-directory";
+import { studentRoll, verifiedClerkStudent } from "./student-directory";
+import { getStudentSession } from "./student-session";
 import { wayBack } from "./way-back";
 
 async function allowAttempt(roll: string, limit = 8) {
@@ -48,6 +49,28 @@ async function allowAttempt(roll: string, limit = 8) {
   return row.attempts <= limit;
 }
 
+const PASSWORD_RULE = "Use a password between 4 and 128 characters.";
+const NO_SERIES = "Your series has not been set up yet.";
+const badLength = ({ length }: string) => length < 4 || length > 128;
+
+/** The new password of a form, or why it can't be used. */
+function newPassword(form: FormData) {
+  const password = form.get("password");
+  if (typeof password !== "string" || badLength(password))
+    return { issue: PASSWORD_RULE };
+  return password === form.get("confirm")
+    ? { password }
+    : { issue: "The passwords do not match." };
+}
+
+async function hasSeries(code: string) {
+  const [configured] = await getScheduleDb()
+    .select({ code: series.code })
+    .from(series)
+    .where(eq(series.code, code));
+  return !!configured;
+}
+
 export async function rollLogin(
   _previous: string,
   form: FormData,
@@ -59,18 +82,13 @@ export async function rollLogin(
   const register = form.get("mode") === "register";
   if (!rollPattern.test(roll))
     return "Enter a seven-digit Mechatronics roll number.";
-  if (password.length < 4 || password.length > 128)
-    return "Use a password between 4 and 128 characters.";
+  if (badLength(password)) return PASSWORD_RULE;
   if (register && (fullName.length < 2 || fullName.length > 100))
     return "Enter your full name.";
   try {
     const db = getScheduleDb();
     const seriesCode = roll.slice(0, 2);
-    const [configured] = await db
-      .select({ code: series.code })
-      .from(series)
-      .where(eq(series.code, seriesCode));
-    if (!configured) return "Your series has not been set up yet.";
+    if (!(await hasSeries(seriesCode))) return NO_SERIES;
     if (!(await allowAttempt(roll)))
       return "Too many attempts. Try again in 15 minutes.";
     let account: { id: string; passwordHash?: string };
@@ -174,7 +192,7 @@ export async function lookupRoll(roll: string): Promise<RollLookup | null> {
   if (guestMode()) return null;
   if (typeof roll !== "string" || !rollPattern.test(roll)) return null;
   const db = getScheduleDb();
-  const [[account], [configured]] = await Promise.all([
+  const [[account], configured] = await Promise.all([
     db
       .select({
         id: rollAccounts.id,
@@ -183,10 +201,7 @@ export async function lookupRoll(roll: string): Promise<RollLookup | null> {
       })
       .from(rollAccounts)
       .where(eq(rollAccounts.roll, roll)),
-    db
-      .select({ code: series.code })
-      .from(series)
-      .where(eq(series.code, roll.slice(0, 2))),
+    hasSeries(roll.slice(0, 2)),
   ]);
   const remembered =
     !!account &&
@@ -315,14 +330,8 @@ export async function resetRollPassword(form: FormData) {
     return "Only administrators can reset passwords.";
   const id = z.string().uuid().safeParse(form.get("id"));
   if (!id.success) return "Invalid account.";
-  const password = form.get("password");
-  if (
-    typeof password !== "string" ||
-    password.length < 4 ||
-    password.length > 128
-  )
-    return "Use a password between 4 and 128 characters.";
-  if (password !== form.get("confirm")) return "The passwords do not match.";
+  const { password, issue } = newPassword(form);
+  if (!password) return issue!;
   try {
     const passwordHash = await hashPassword(password);
     return await getScheduleDb().transaction(async (tx) => {
@@ -345,4 +354,59 @@ export async function resetRollPassword(form: FormData) {
   } catch {
     return "Unable to reset the password. Please try again.";
   }
+}
+
+/**
+ * A student who is signed in with Google chooses a password for their roll.
+ * Google has checked whose roll it is, so nobody has to approve it. An account
+ * that somebody else asked for with this roll becomes theirs, and whoever was
+ * signed in to it is signed out.
+ */
+export async function setOwnPassword(form: FormData): Promise<string> {
+  if (guestMode()) return NOT_FOR_GUESTS;
+  const session = await getStudentSession();
+  if (!session?.allowed || !session.profile) return noAccessReason();
+  const { profile } = session;
+  if (profile.roll) return "Sign in with Google to choose a new password.";
+  const { password, issue } = newPassword(form);
+  if (!password) return issue!;
+  const roll = studentRoll(profile);
+  const seriesCode = roll.slice(0, 2);
+  // The email stands in for the name of somebody who has none at Google.
+  const fullName =
+    profile.fullName === profile.email ? roll : profile.fullName.slice(0, 100);
+  try {
+    if (!(await hasSeries(seriesCode))) return NO_SERIES;
+    const passwordHash = await hashPassword(password);
+    await getScheduleDb().transaction(async (tx) => {
+      const [account] = await tx
+        .insert(rollAccounts)
+        .values({
+          roll,
+          seriesCode,
+          fullName,
+          passwordHash,
+          approvedBy: profile.id,
+        })
+        .onConflictDoUpdate({
+          target: rollAccounts.roll,
+          set: {
+            passwordHash,
+            // The name in a request that nobody approved can be anybody's.
+            fullName: sql`case when ${rollAccounts.approvedBy} is null then excluded.full_name else ${rollAccounts.fullName} end`,
+            approvedBy: sql`coalesce(${rollAccounts.approvedBy}, excluded.approved_by)`,
+          },
+        })
+        .returning({ id: rollAccounts.id });
+      await tx
+        .delete(rollSessions)
+        .where(eq(rollSessions.accountId, account.id));
+      // Wrong guesses at the old password do not lock them out of the new one.
+      await tx.delete(rollAttempts).where(eq(rollAttempts.roll, roll));
+    });
+  } catch {
+    return "Unable to save the password. Please try again.";
+  }
+  revalidatePath("/dashboard/profile");
+  return "";
 }

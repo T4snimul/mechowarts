@@ -2,10 +2,13 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { rollLogout } from "@/lib/roll-actions";
+import { rollLogout, setOwnPassword } from "@/lib/roll-actions";
 import ProfileSettings from "./profile-settings";
 
-vi.mock("@/lib/roll-actions", () => ({ rollLogout: vi.fn() }));
+vi.mock("@/lib/roll-actions", () => ({
+  rollLogout: vi.fn(),
+  setOwnPassword: vi.fn(),
+}));
 const clerk = vi.hoisted(() => ({
   signOut: vi.fn(),
   openUserProfile: vi.fn(),
@@ -18,9 +21,11 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+const google = { roll: "2408001", password: false };
+
 it("signs a Google student out through Clerk", async () => {
   const user = userEvent.setup();
-  render(<ProfileSettings google toggleEditing={vi.fn()} />);
+  render(<ProfileSettings google={google} toggleEditing={vi.fn()} />);
   await user.click(screen.getByRole("button", { name: "Google account" }));
   expect(clerk.openUserProfile).toHaveBeenCalled();
   await user.click(screen.getByRole("button", { name: "Sign out" }));
@@ -30,9 +35,10 @@ it("signs a Google student out through Clerk", async () => {
 
 it("keeps admin editing and the Google account from everyone else", async () => {
   const user = userEvent.setup();
-  render(<ProfileSettings google={false} toggleEditing={vi.fn()} />);
+  render(<ProfileSettings toggleEditing={vi.fn()} />);
   expect(screen.queryByRole("switch", { name: /Admin editing/ })).toBeNull();
   expect(screen.queryByRole("button", { name: "Google account" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /password/ })).toBeNull();
   await user.click(screen.getByRole("switch", { name: "Dark mode" }));
   expect(theme.setTheme).toHaveBeenCalledWith("dark");
   await user.click(screen.getByRole("button", { name: "Sign out" }));
@@ -41,9 +47,35 @@ it("keeps admin editing and the Google account from everyone else", async () => 
 
 it("turns admin editing on and off", async () => {
   const toggle = vi.fn(async () => {});
-  render(<ProfileSettings google={false} editing toggleEditing={toggle} />);
+  render(<ProfileSettings editing toggleEditing={toggle} />);
   const control = screen.getByRole("switch", { name: /Admin editing/ });
   expect(control.getAttribute("aria-checked")).toBe("true");
   await userEvent.setup().click(control);
   expect(toggle).toHaveBeenCalledTimes(1);
+});
+
+it("lets a Google student set a password, and change it later", async () => {
+  const save = vi.mocked(setOwnPassword);
+  save.mockResolvedValueOnce("The passwords do not match.");
+  save.mockResolvedValueOnce("");
+  const user = userEvent.setup();
+  render(<ProfileSettings google={google} toggleEditing={vi.fn()} />);
+  await user.click(screen.getByRole("button", { name: /^Set a password/ }));
+  expect(screen.getByText(/enter 2408001 and this password/)).toBeTruthy();
+  expect(screen.queryByText(/Admin pages/)).toBeNull();
+  await user.type(screen.getByLabelText("New password"), "gears and springs");
+  await user.type(screen.getByLabelText("Confirm new password"), "gears");
+  await user.click(screen.getByRole("button", { name: "Save password" }));
+  // It stays open, with what was typed.
+  expect(screen.getByRole("alert").textContent).toContain("do not match");
+  await user.type(
+    screen.getByLabelText("Confirm new password"),
+    " and springs",
+  );
+  await user.click(screen.getByRole("button", { name: "Save password" }));
+  expect(save.mock.calls[1][0].get("confirm")).toBe("gears and springs");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(
+    screen.getByRole("button", { name: /^Change your password/ }).textContent,
+  ).toContain("Saved. You can sign in with it now.");
 });

@@ -15,6 +15,7 @@ import { setGuides, useGuides } from "@/components/guide/store";
 import { Switch } from "@/components/ui/switch";
 import { rollLogout } from "@/lib/roll-actions";
 import { useHydrated } from "@/lib/use-hydrated";
+import OwnPassword from "./own-password";
 
 const row =
   "flex min-h-13 w-full items-center gap-3 text-left text-base [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted-foreground";
@@ -25,8 +26,11 @@ export default function ProfileSettings({
   editing,
   toggleEditing,
 }: {
-  /** Signed in with Google rather than a roll number and password. */
-  google: boolean;
+  /**
+   * Their roll, and whether it has a password, when they signed in with Google
+   * rather than with that password.
+   */
+  google?: { roll: string; password: boolean };
   /** Whether an administrator is editing. Undefined for everyone else. */
   editing?: boolean;
   toggleEditing: () => Promise<void>;
@@ -99,6 +103,16 @@ export default function ProfileSettings({
               </span>
               <ChevronRight aria-hidden />
             </button>
+          </li>
+        )}
+        {google && (
+          <li>
+            <OwnPassword
+              roll={google.roll}
+              chosen={google.password}
+              admin={editing !== undefined}
+              className={row + " group"}
+            />
           </li>
         )}
         <li>

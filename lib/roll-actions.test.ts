@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import {
   rollAccounts,
+  rollAttempts,
   rollSessions,
   series,
   studentDataLinks,
@@ -15,6 +16,7 @@ import {
   rollLogin,
   reviewRoll,
   rollLogout,
+  setOwnPassword,
 } from "./roll-actions";
 import type { RollDecision } from "./roll-rules";
 import { endedRollSession, getRollSession } from "./roll-session";
@@ -26,8 +28,15 @@ const state = vi.hoisted(() => ({
   scope: ["23"],
   jar: new Map<string, string>(),
   clerk: vi.fn(),
+  session: null as unknown,
 }));
-vi.mock("./student-directory", () => ({ verifiedClerkStudent: state.clerk }));
+vi.mock("./student-directory", () => ({
+  verifiedClerkStudent: state.clerk,
+  studentRoll: (profile: { email: string }) => profile.email.slice(0, 7),
+}));
+vi.mock("./student-session", () => ({
+  getStudentSession: async () => state.session,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/db", () => ({ getScheduleDb: () => state.db }));
 const buyers = vi.hoisted(() => ({
@@ -42,6 +51,7 @@ vi.mock("@/lib/schedule/access", () => ({
     editableSeries: state.scope,
     userId: "test-reviewer",
   }),
+  noAccessReason: async () => "Your sign in has ended.",
 }));
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-forwarded-for": "203.0.113.5" }),
@@ -334,6 +344,64 @@ it("requires an admin and a matching confirmation for resets", async () => {
   state.jar.clear();
   state.db = null;
 });
+
+it("lets only a student who came with Google choose a password", async () => {
+  const profile = {
+    id: "user_1",
+    email: "2408001@student.ruet.ac.bd",
+    fullName: "Arif Hasan",
+  };
+  const form = new FormData();
+  form.set("password", "abcd");
+  // Nothing below may reach the database before it is allowed.
+  state.db = null;
+  state.session = null;
+  expect(await setOwnPassword(form)).toContain("sign in has ended");
+  state.session = { allowed: false, profile };
+  expect(await setOwnPassword(form)).toContain("sign in has ended");
+  state.session = { allowed: true, profile: { ...profile, roll: "2408001" } };
+  expect(await setOwnPassword(form)).toContain("Sign in with Google");
+  state.session = { allowed: true, profile };
+  expect(await setOwnPassword(form)).toContain("do not match");
+  form.set("confirm", "abcd");
+
+  let configured = false;
+  const deleted: unknown[] = [];
+  const update = vi.fn(() => ({ returning: async () => [{ id }] }));
+  const values = vi.fn((row: { passwordHash: string }) => ({
+    onConflictDoUpdate: update,
+    row,
+  }));
+  const db = {
+    select: () => ({
+      from: () => ({ where: async () => (configured ? [{ code: "24" }] : []) }),
+    }),
+    insert: () => ({ values }),
+    delete: (table: unknown) => ({
+      where: async () => void deleted.push(table),
+    }),
+    transaction: (fn: (tx: unknown) => unknown) => fn(db),
+  };
+  state.db = db;
+  expect(await setOwnPassword(form)).toContain("not been set up");
+  expect(values).not.toHaveBeenCalled();
+  configured = true;
+  expect(await setOwnPassword(form)).toBe("");
+  // Google knows whose roll it is, so it counts as approved at once.
+  expect(values).toHaveBeenCalledWith({
+    roll: "2408001",
+    seriesCode: "24",
+    fullName: "Arif Hasan",
+    passwordHash: expect.any(String),
+    approvedBy: "user_1",
+  });
+  const saved = values.mock.calls[0][0].passwordHash;
+  expect(await matchesPassword("abcd", saved)).toBe(true);
+  // Whoever used the old password has to sign in again.
+  expect(deleted).toEqual([rollSessions, rollAttempts]);
+  state.session = null;
+  state.db = null;
+}, 15000);
 
 function greetingDb(account?: object, attempts = 1, configured = true) {
   const values = vi.fn(() => ({

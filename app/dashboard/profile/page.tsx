@@ -1,5 +1,5 @@
 import { requireStudent, getStudentSession } from "@/lib/student-session";
-import { studentRoll } from "@/lib/student-directory";
+import { approvedRoll, studentRoll } from "@/lib/student-directory";
 import { getProfileFieldRows } from "@/lib/student-profile-data";
 import {
   PROFILE_FIELD_KEYS,
@@ -35,12 +35,14 @@ export default async function ProfilePage() {
   const now = clock();
   // Marks the championship first, because it brings XP and badges.
   await settleDue(roll.slice(0, 2), now);
-  const [rows, access, dashboard, xp, badges] = await Promise.all([
+  const { fullName, imageUrl, email, roll: rollAccount } = session.profile;
+  const [rows, access, dashboard, xp, badges, password] = await Promise.all([
     getProfileFieldRows(roll),
     getScheduleAccess(),
     getDashboardAccess(),
     loadXp(roll, now),
     awardBadges(roll, now).then(() => loadBadges(roll)),
+    !rollAccount && approvedRoll(roll),
   ]);
   const audience = rows.find((r) => r.fieldKey === "profile")?.visibility;
   const initial = {} as Record<
@@ -61,7 +63,6 @@ export default async function ProfilePage() {
     };
   }
   const roles = access ? roleLines(access) : [];
-  const { fullName, imageUrl, email, roll: rollAccount } = session.profile;
   return (
     // On phones the settings come last, so the details are reached first.
     <div className="mx-auto grid max-w-[70rem] gap-x-16 gap-y-8 lg:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
@@ -101,7 +102,7 @@ export default async function ProfilePage() {
         />
       </div>
       <ProfileSettings
-        google={!rollAccount}
+        google={rollAccount ? undefined : { roll, password: !!password }}
         editing={access?.isAdmin ? !!dashboard?.isAdmin : undefined}
         toggleEditing={toggleDashboardEdit}
       />

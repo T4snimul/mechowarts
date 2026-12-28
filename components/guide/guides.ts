@@ -145,6 +145,11 @@ export const guides: Record<string, GuideStep[]> = {
       text: "Your time is added to it.",
     },
     {
+      target: 'button[aria-label="Who can join"]',
+      title: "Study with your series",
+      text: "Let them see your timer and join it. You can join theirs too, and you both finish at the same time.",
+    },
+    {
       target: '[aria-label="Session length"]',
       title: "Choose how long",
       text: "Even the shortest session earns today’s focus day.",
@@ -472,6 +477,7 @@ const hints: Record<string, string[]> = {
   ],
   Practice: [
     "One finished session is enough for a focus day.",
+    "Join a classmate on the focus timer and you both finish at the same time.",
     "The timer keeps going while you use other pages.",
     "A quiet week never moves you down a league.",
     "The championship is on Friday, from 8 PM to 10 PM. It takes 25 minutes.",

@@ -8,6 +8,7 @@ const session = {
   minutes: 25,
   endsAt: new Date("2026-12-24T10:25:00Z"),
   pausedMs: null,
+  open: false,
 };
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date("2026-12-24T10:00:00Z") });

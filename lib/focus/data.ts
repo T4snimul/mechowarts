@@ -9,15 +9,22 @@ import {
   inArray,
   isNull,
   lte,
+  ne,
   or,
   sql,
 } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { cache } from "react";
 import { getScheduleDb } from "@/db";
-import { courses, semesters, focusSessions as sessions } from "@/db/schema";
+import {
+  courses,
+  semesters,
+  focusSessions as sessions,
+  studentPlacements,
+} from "@/db/schema";
 import { addDays, weekStartFor, todayInDhaka } from "@/lib/schedule/dates";
 import type { CourseIds } from "@/lib/schedule/queries";
+import { studentDirectory } from "@/lib/student-directory";
 import { focusXp } from "@/lib/xp/levels";
 
 export function tags(series: string) {
@@ -48,6 +55,57 @@ export const activeTimer = cache(
     return { session: row ?? null, now: now.getTime() };
   },
 );
+/** Timers that run now and are open to everyone who studies with a series. */
+const openTo = (series: string, now: Date) =>
+  and(
+    eq(sessions.open, true),
+    gt(sessions.endsAt, now),
+    // After a re-add it is not the series of their roll. The tables are named
+    // by hand, because Drizzle drops them from a column, and both have a roll.
+    sql`coalesce((select place.series_code from ${studentPlacements} place where place.roll = ${sessions}.roll), left(${sessions}.roll, 2)) = ${series}`,
+  );
+/** Who else of the series is focusing now, the one who ends first on top. */
+export async function focusingNow(
+  { series, roll }: { series: string; roll: string },
+  now = new Date(),
+) {
+  const rows = await getScheduleDb()
+    .select({
+      id: sessions.id,
+      roll: sessions.roll,
+      course: courses.code,
+      endsAt: sessions.endsAt,
+    })
+    .from(sessions)
+    .leftJoin(courses, eq(courses.id, sessions.courseId))
+    .where(and(openTo(series, now), ne(sessions.roll, roll)))
+    .orderBy(asc(sessions.endsAt), asc(sessions.roll))
+    .limit(100);
+  if (!rows.length) return [];
+  const { people } = await studentDirectory();
+  const known = new Map(people.map((person) => [person.roll, person]));
+  return rows.map(({ endsAt, ...row }) => ({
+    ...row,
+    name: known.get(row.roll)?.name ?? row.roll,
+    image: known.get(row.roll)?.image ?? null,
+    endsAt: endsAt!.getTime(),
+  }));
+}
+export type FocusPerson = Awaited<ReturnType<typeof focusingNow>>[number];
+/** When a timer that can be joined ends. Nothing when it can't be any more. */
+export async function endToJoin(
+  id: string,
+  { series, roll }: { series: string; roll: string },
+  now: Date,
+) {
+  const [row] = await getScheduleDb()
+    .select({ endsAt: sessions.endsAt })
+    .from(sessions)
+    .where(
+      and(eq(sessions.id, id), openTo(series, now), ne(sessions.roll, roll)),
+    );
+  return row?.endsAt ?? null;
+}
 const total = sql<number>`sum(${sessions.minutes})`.mapWith(Number);
 export async function courseMinutes(roll: string, courseIds: CourseIds) {
   const [row] = await getScheduleDb()

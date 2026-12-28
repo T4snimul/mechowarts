@@ -5,6 +5,11 @@ export function duration(minutes: number) {
     .filter(Boolean)
     .join(" ");
 }
+/** The shortest session, in minutes. With less left, nobody can join one. */
+export const SHORTEST = 5;
+/** Begun minutes count, so somebody who joins sees the whole time that is left. */
+export const minutesLeft = (end: number, now: number) =>
+  Math.ceil(Math.max(0, end - now) / 60_000);
 export function countdown(ms: number) {
   const seconds = Math.ceil(Math.max(ms, 0) / 1000);
   return [Math.floor(seconds / 60), seconds % 60]

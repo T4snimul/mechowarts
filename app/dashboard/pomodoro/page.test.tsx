@@ -14,6 +14,9 @@ vi.mock("@/lib/schedule/access", () => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/focus/actions", () => ({ changeTimer: vi.fn() }));
 vi.mock("@/lib/focus/data", () => ({
+  focusingNow: async () => {
+    throw new Error("The list is only an extra.");
+  },
   activeTimer: async () => ({ session: null, now: 0 }),
   tags: async () => [{ id: "one", code: "MTE 3101", title: "Control Systems" }],
   focusToday: async () => ({
@@ -37,9 +40,9 @@ afterEach(() => {
 });
 it("shows the course code and leaves the leaderboard to the stats page", async () => {
   render(await Pomodoro({ searchParams: Promise.resolve({ course: "one" }) }));
-  expect(screen.getByRole("combobox").textContent).toBe(
-    "MTE 3101 · Control Systems",
-  );
+  expect(
+    screen.getByRole("combobox", { name: "Studying for" }).textContent,
+  ).toBe("MTE 3101 · Control Systems");
   expect(focusStats).not.toHaveBeenCalled();
 });
 it("shows only personal totals on the stats route", async () => {

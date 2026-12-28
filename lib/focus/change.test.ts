@@ -14,6 +14,7 @@ const running = {
   minutes: 25,
   endsAt: new Date(Date.now() + 60_000),
   pausedMs: null,
+  open: false,
 };
 const paused = { ...running, endsAt: null, pausedMs: 60_000 };
 beforeEach(() => {
@@ -37,17 +38,42 @@ it("shows the new time at once, then what the server says", async () => {
     type: "start",
     minutes: 15,
     courseId: "signals",
+    open: true,
   });
   expect(useFocus.getState().guess?.session).toMatchObject({
     minutes: 15,
     courseId: "signals",
     pausedMs: null,
+    open: true,
   });
   // A second press waits for the first one.
   expect(await changeFocus("1", { type: "pause", id: "one" })).toBeUndefined();
   expect(await done).toEqual({ session: running, now: 2 });
   expect(changeTimer).toHaveBeenCalledTimes(1);
   expect(useFocus.getState()).toMatchObject({ guess: null, session: running });
+});
+
+it("shows the time that is left of the one it joins", async () => {
+  const end = Date.now() + 17.4 * 60_000;
+  const action = { type: "join", id: "two", courseId: null } as const;
+  const done = changeFocus("1", action, end);
+  expect(useFocus.getState().guess?.session).toMatchObject({
+    minutes: 18,
+    endsAt: new Date(end),
+    open: true,
+  });
+  await done;
+  expect(changeTimer).toHaveBeenLastCalledWith("1", action);
+});
+
+it("opens a running timer to others without touching its time", async () => {
+  useFocus.setState({ session: running });
+  const done = changeFocus("1", { type: "share", id: "one", open: true });
+  expect(useFocus.getState().guess?.session).toEqual({
+    ...running,
+    open: true,
+  });
+  await done;
 });
 
 it("goes back to the last time it knew when the server is away", async () => {
@@ -65,19 +91,22 @@ it("starts with a lesson, as long as the last session was", async () => {
     type: "start",
     minutes: 25,
     courseId: "signals",
+    open: false,
   });
   await settled();
 
   useFocus.setState({
     session: null,
     breakEndsAt: Date.now() + 60_000,
-    choice: { minutes: 50, courseId: "signals" },
+    choice: { minutes: 50, courseId: "signals", open: true },
   });
   startWithLesson("1", "drives");
   expect(changeTimer).toHaveBeenLastCalledWith("1", {
     type: "start",
     minutes: 50,
     courseId: "drives",
+    // Others can join a lesson too, once they chose that.
+    open: true,
   });
   expect(useFocus.getState().breakEndsAt).toBeNull();
   await settled();

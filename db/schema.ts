@@ -703,13 +703,15 @@ export const focusSessions = pgTable(
     minutes: integer("minutes").notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }),
     pausedMs: integer("paused_ms"),
+    /** Their series sees it while it runs, and can join it. */
+    open: boolean("open").default(false).notNull(),
   },
   (t) => [
     index("focus_student").on(t.roll, t.endsAt),
     index("focus_end").on(t.endsAt),
     check(
       "focus_duration",
-      sql`${t.minutes} in (15,25,50) and ((${t.endsAt} is null) <> (${t.pausedMs} is null))`,
+      sql`${t.minutes} between 5 and 50 and ((${t.endsAt} is null) <> (${t.pausedMs} is null))`,
     ),
   ],
 );

@@ -1,16 +1,20 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import FocusTimer from "./timer";
 import { changeTimer } from "@/lib/focus/actions";
+import type { FocusPerson } from "@/lib/focus/data";
 import { useFocus } from "@/lib/focus/store";
+import { choose } from "@/test/choose";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/focus/actions", () => ({ changeTimer: vi.fn() }));
 vi.mock("@/lib/focus/chime", () => ({ prepareChime: vi.fn() }));
 beforeEach(() => {
   localStorage.clear();
+  vi.mocked(changeTimer).mockReset();
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
   useFocus.setState({
     asOf: 0,
     session: null,
@@ -19,15 +23,20 @@ beforeEach(() => {
     choice: null,
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
-const timer = (minutes = 50) => (
+const timer = (minutes = 50, people: FocusPerson[] = [], serverNow = 1) => (
   <FocusTimer
     roll="2408020"
     courses={[]}
     initial={null}
     today={{ count: 2, minutes, lastId: "last", lastXp: 25 }}
-    serverNow={1}
+    series="24"
+    people={people}
+    serverNow={serverNow}
   />
 );
 const button = (name: string) =>
@@ -53,6 +62,7 @@ it("starts at once and is usable as soon as the server answers", async () => {
         minutes: 25,
         endsAt: new Date(now + 25 * 60_000),
         pausedMs: null,
+        open: false,
       },
     }),
   );
@@ -108,6 +118,8 @@ it("keeps the course and length of the last session", async () => {
       initial={null}
       selected={selected}
       today={{ count: 0, minutes: 0, lastId: null, lastXp: 0 } as never}
+      series="24"
+      people={[]}
       serverNow={1}
     />
   );
@@ -119,6 +131,7 @@ it("keeps the course and length of the last session", async () => {
     type: "start",
     minutes: 50,
     courseId: "two",
+    open: false,
   });
 
   // A reload, without the course in the address.
@@ -126,11 +139,131 @@ it("keeps the course and length of the last session", async () => {
   useFocus.setState({ choice: null });
   const { unmount } = render(page());
   expect(button("50 min")?.getAttribute("aria-pressed")).toBe("true");
-  expect(screen.getByRole("combobox").textContent).toContain("MTE two");
+  expect(
+    screen.getByRole("combobox", { name: "Studying for" }).textContent,
+  ).toContain("MTE two");
 
   // The course is not there in a new semester.
   unmount();
   courses.pop();
   render(page());
-  expect(screen.getByRole("combobox").textContent).toContain("General study");
+  expect(
+    screen.getByRole("combobox", { name: "Studying for" }).textContent,
+  ).toContain("General study");
+});
+
+const MINUTE = 60_000;
+const person = (name: string, left: number, now: number): FocusPerson => ({
+  id: name,
+  roll: "2408" + name.length,
+  name,
+  image: null,
+  course: "EEE 2287",
+  endsAt: now + left * MINUTE,
+});
+/** The list beside the dial. Phones open the same one from the faces. */
+const beside = () =>
+  within(screen.getByRole("complementary", { name: "Study together" }));
+
+it("joins somebody, and says who is there", async () => {
+  const user = userEvent.setup();
+  const now = Date.now();
+  const rafi = person("Rafi", 17.5, now);
+  render(
+    timer(0, [person("Mim", 3, now), rafi, person("Zarin", 40, now)], now),
+  );
+  expect(beside().getByText("EEE 2287 · 18 min left")).toBeTruthy();
+  // With three minutes left there is nothing to join.
+  expect(button("Join Mim")).toBeNull();
+  expect(beside().getByText("Nearly done")).toBeTruthy();
+
+  vi.mocked(changeTimer).mockResolvedValue({
+    now: now + 1,
+    session: {
+      id: "mine",
+      roll: "2408020",
+      courseId: null,
+      minutes: 18,
+      endsAt: new Date(rafi.endsAt),
+      pausedMs: null,
+      open: true,
+    },
+  });
+  await user.click(button("Join Rafi")!);
+  expect(changeTimer).toHaveBeenCalledExactlyOnceWith("2408020", {
+    type: "join",
+    id: "Rafi",
+    courseId: null,
+  });
+  expect(screen.getByRole("status").textContent).toBe("With Rafi.");
+  expect(beside().getByText("With you")).toBeTruthy();
+  expect(beside().getByText("Also focusing")).toBeTruthy();
+  // One timer at a time.
+  expect(screen.queryByRole("button", { name: /^Join/ })).toBeNull();
+  // The next one is open too, but a reload brings back their own choice.
+  expect(useFocus.getState().choice?.open).toBe(true);
+  expect(localStorage.getItem("mechowarts:focus-choice")).toBeNull();
+});
+
+it("says when the session to join is already over", async () => {
+  const user = userEvent.setup();
+  const now = Date.now();
+  vi.mocked(changeTimer).mockResolvedValue({ now: now + 1, session: null });
+  render(timer(0, [person("Rafi", 10, now)], now));
+  await user.click(button("Join Rafi")!);
+  expect(screen.getByRole("status").textContent).toContain(
+    "That session is over.",
+  );
+  expect(fetch).toHaveBeenCalledWith("/api/focus");
+});
+
+it("is only open to others once the student chose that", async () => {
+  const user = userEvent.setup();
+  vi.mocked(changeTimer).mockResolvedValue({ now: 2, session: null });
+  render(timer());
+  expect(beside().getByText(/Only you can see your timer/)).toBeTruthy();
+  await choose(
+    screen.getByRole("combobox", { name: "Who can join" }),
+    "24 Series",
+  );
+  expect(changeTimer).not.toHaveBeenCalled();
+  expect(beside().getByText(/24 Series sees your name/)).toBeTruthy();
+  // Phones have no list beside the dial, so the dial leads to it.
+  await user.click(button("Invite others")!);
+  expect(
+    within(screen.getByRole("dialog")).getByText(/24 Series sees your name/),
+  ).toBeTruthy();
+  await user.keyboard("{Escape}");
+  await user.click(button("Start focus")!);
+  expect(changeTimer).toHaveBeenLastCalledWith(
+    "2408020",
+    expect.objectContaining({ type: "start", open: true }),
+  );
+});
+
+it("opens or closes a timer that runs already", async () => {
+  const now = Date.now();
+  const session = {
+    id: "mine",
+    courseId: null,
+    minutes: 25,
+    endsAt: new Date(now + 20 * MINUTE),
+    pausedMs: null,
+    open: true,
+  };
+  useFocus.setState({ asOf: now, session });
+  vi.mocked(changeTimer).mockResolvedValue({
+    now: now + 1,
+    session: { ...session, roll: "2408020", open: false },
+  });
+  render(timer(0, [], now));
+  await choose(
+    screen.getByRole("combobox", { name: "Who can join" }),
+    "Just me",
+  );
+  expect(changeTimer).toHaveBeenLastCalledWith("2408020", {
+    type: "share",
+    id: "mine",
+    open: false,
+  });
 });

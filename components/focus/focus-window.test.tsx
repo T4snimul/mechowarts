@@ -24,6 +24,7 @@ const session = (): FocusSession & { roll: string } => ({
   minutes: 25,
   endsAt: new Date(Date.now() + 20 * 60_000),
   pausedMs: null,
+  open: false,
 });
 const paused = { ...session(), endsAt: null, pausedMs: 65_000 };
 beforeEach(() => {

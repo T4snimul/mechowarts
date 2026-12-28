@@ -20,6 +20,7 @@ const session = {
   minutes: 15,
   endsAt: new Date(start + 15 * 60_000),
   pausedMs: null,
+  open: false,
 };
 beforeEach(() => {
   vi.useFakeTimers({ now: start });

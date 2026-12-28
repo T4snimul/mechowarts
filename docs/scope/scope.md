@@ -17,6 +17,7 @@ _These are recommendations to keep your build orderly. You can skip anything tha
 | 4   | Notes                                           | Slice 3 | done        |
 | 5   | Lessons                                         | Slice 4 | in-progress |
 | 6   | Alumni and Memories                             | Slice 5 | in-progress |
+| 7   | Focus together                                  | Slice 6 | in-progress |
 
 ## Slice 1: Schedule
 
@@ -116,6 +117,22 @@ Graduates on a map of where they work, and an album of photos for each series, b
 - [x] Test it: `/test Alumni and Memories`
       Spec [0007](../specs/0007-alumni-memories/index.md)
       Code [lib/alumni](../../lib/alumni), [lib/memories](../../lib/memories)
+
+## Slice 6: Focus without waiting
+
+### 7. Focus together · in-progress
+
+Students of a series see who is focusing, join them and finish at the same time, in an app that answers at once.
+**Done when:** Two students can focus together from their own phones, nobody is seen who did not choose it, and no press waits on a far away database.
+
+- [x] Design it (spec): Focus together
+- [x] Build it: `/develop Focus together`
+  - [x] App and database in one region, warm links, nothing in the way of a press (AC-10 to AC-13)
+  - [x] See, join and invite classmates (AC-1 to AC-9)
+- [ ] Verify it: `/check verify Focus together`
+- [x] Test it: `/test Focus together`
+      Spec [0008](../specs/0008-focus-together/index.md)
+      Code [lib/focus](../../lib/focus)
 
 ## Legend
 

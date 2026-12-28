@@ -7,6 +7,8 @@ export type FocusSession = {
   minutes: number;
   endsAt: Date | null;
   pausedMs: number | null;
+  /** The series of the student sees it, and can join it. */
+  open: boolean;
 };
 
 /** What the server said about the timer, and when it said it. */
@@ -20,10 +22,11 @@ const WINDOW_KEY = "mechowarts:focus-window";
 const PHONE = 640;
 
 export const LENGTHS = [15, 25, 50] as const;
-/** What the student studied last, and for how long. */
+/** What the student studied last, for how long, and whether others can join. */
 export type FocusChoice = {
   minutes: (typeof LENGTHS)[number];
   courseId: string | null;
+  open: boolean;
 };
 
 /** The floating timer. Without a place it is where the page puts it. */
@@ -139,6 +142,7 @@ export function restoreChoice() {
         choice: {
           minutes: saved.minutes,
           courseId: typeof saved.courseId === "string" ? saved.courseId : null,
+          open: saved.open === true,
         },
       });
   } catch {}

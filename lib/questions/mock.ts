@@ -1,5 +1,5 @@
 "use server";
-import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getScheduleDb } from "@/db";
 import {
@@ -8,18 +8,24 @@ import {
   questionTries,
   type MockItem,
 } from "@/db/schema";
-import { heldQuestions } from "@/lib/championship/held";
+import { settleAfter } from "@/lib/challenges/settle";
 import { clock } from "@/lib/clock";
 import { ActionError, runAction } from "@/lib/schedule/run-action";
 import { rollOf, type Tx } from "./change";
-import { examName, isRight } from "./marking";
-import { courseQuestions, inPaper, paperId, papersOf } from "./practice";
+import { examName, GRACE, quickMinutes, shuffle } from "./marking";
+import {
+  courseQuestions,
+  inPaper,
+  isQuick,
+  onTopics,
+  paperId,
+  papersOf,
+} from "./practice";
+import { closeTest, oneTestAtATime } from "./tests";
 
 /** Minutes for each mark, as in a semester final: 180 for 72. */
 const A_MARK = 2.5;
 const USUAL_MARKS = 4;
-/** An answer already on its way when the time runs out still counts. */
-const GRACE = 5000;
 
 const start = z.discriminatedUnion("kind", [
   z.object({
@@ -32,22 +38,14 @@ const start = z.discriminatedUnion("kind", [
 ]);
 export type MockChoice = z.input<typeof start>;
 
-const shuffle = <T>(all: T[]) =>
-  all
-    .map((value) => ({ value, order: Math.random() }))
-    .sort((a, b) => a.order - b.order)
-    .map(({ value }) => value);
-
 export async function startMock(input: MockChoice) {
   return runAction(async (access) => {
     const read = start.safeParse(input);
     if (!read.success) throw new ActionError("Choose what to be tested on.");
     const choice = read.data;
     const roll = rollOf(access);
-    const { title, topics, rows } = await courseQuestions(
-      access,
-      choice.course,
-    );
+    const all = await courseQuestions(access, choice.course);
+    const { title, rows } = all;
     let chosen: string[];
     let name: string;
     if (choice.kind === "paper") {
@@ -57,14 +55,8 @@ export async function startMock(input: MockChoice) {
       chosen = inPaper(rows, choice.paper).map((row) => row.id);
     } else {
       const quick = choice.kind === "quick";
-      const keys = topics
-        .filter((topic) => choice.topics.includes(topic.text))
-        .map((topic) => topic.key);
-      const pool = rows.filter(
-        (row) =>
-          quick === (row.kind !== "written") &&
-          (!choice.topics.length ||
-            (row.topicKey !== null && keys.includes(row.topicKey))),
+      const pool = onTopics(all, choice.topics).filter(
+        (row) => isQuick(row) === quick,
       );
       if (!pool.length)
         throw new ActionError(
@@ -80,23 +72,7 @@ export async function startMock(input: MockChoice) {
       name = quick ? "Quick test" : "Written test";
     }
     const id = await getScheduleDb().transaction(async (tx) => {
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(hashtext(${"mock:" + roll}))`,
-      );
-      const [running] = await tx
-        .select({ id: mockTests.id })
-        .from(mockTests)
-        .where(
-          and(
-            eq(mockTests.roll, roll),
-            isNull(mockTests.finishedAt),
-            gt(mockTests.endsAt, clock()),
-          ),
-        );
-      if (running)
-        throw new ActionError(
-          "You are already taking a test. Finish it first, under My tests.",
-        );
+      await oneTestAtATime(tx, roll);
       const found = await tx
         .select({
           id: questions.id,
@@ -114,7 +90,7 @@ export async function startMock(input: MockChoice) {
       const marks = items.reduce((sum, item) => sum + item.outOf, 0);
       const minutes =
         choice.kind === "quick"
-          ? Math.ceil(items.length * 1.5)
+          ? quickMinutes(items.length)
           : Math.min(180, Math.ceil(marks * A_MARK));
       const now = clock();
       const [mock] = await tx
@@ -197,57 +173,9 @@ export async function finishMock(id: string, rest: Given = []) {
     await getScheduleDb().transaction(async (tx) => {
       const mock = await holdMock(tx, roll, id);
       if (mock.finishedAt) return;
-      const answered = withAnswers(mock, rest);
-      const keys = await tx
-        .select({
-          id: questions.id,
-          kind: questions.kind,
-          answerIndex: questions.answerIndex,
-          answerValue: questions.answerValue,
-          tolerancePercent: questions.tolerancePercent,
-          unit: questions.unit,
-        })
-        .from(questions)
-        .where(
-          inArray(
-            questions.id,
-            answered.map((item) => item.id),
-          ),
-        );
-      const items = answered.map((item) => {
-        const key = keys.find((key) => key.id === item.id);
-        const right = key ? isRight(key, item.answer) : null;
-        return right === null ? item : { ...item, got: right ? item.outOf : 0 };
-      });
-      await tx
-        .update(mockTests)
-        .set({ items, finishedAt: clock() })
-        .where(eq(mockTests.id, id));
-      // Only what was answered counts as tried. A question of a championship
-      // that is open doesn't: "To try again" would say how it went.
-      const held = await heldQuestions(
-        items.map((item) => item.id),
-        tx,
-      );
-      const tried = items.filter(
-        (item) =>
-          item.got !== null && item.answer !== null && !held.has(item.id),
-      );
-      if (tried.length)
-        await tx
-          .insert(questionTries)
-          .values(
-            tried.map((item) => ({
-              roll,
-              questionId: item.id,
-              right: !!item.got,
-            })),
-          )
-          .onConflictDoUpdate({
-            target: [questionTries.roll, questionTries.questionId],
-            set: { right: sql`excluded.right`, triedAt: sql`now()` },
-          });
+      await closeTest(tx, mock, withAnswers(mock, rest));
     });
+    await settleAfter(id, roll);
     return undefined;
   });
 }

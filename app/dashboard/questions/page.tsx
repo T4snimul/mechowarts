@@ -37,11 +37,23 @@ import {
   topicId,
   type MockRow,
 } from "@/lib/questions/practice";
+import {
+  classmates,
+  listChallenges,
+  loadChallenge,
+} from "@/lib/challenges/data";
+import { challengeHref } from "@/lib/challenges/rules";
 import { loadSteps } from "@/lib/lessons/data";
 import { counted } from "@/lib/schedule/names";
 import { getScheduleAccess, type ScheduleAccess } from "@/lib/schedule/access";
 import { formatShortDate, todayInDhaka } from "@/lib/schedule/dates";
 import { requireStudent } from "@/lib/student-session";
+import Challenge, {
+  ChallengeList,
+  Invitations,
+  isTurn,
+  Players,
+} from "./challenge";
 import CoursePicker from "./course-picker";
 import Gist from "./gist";
 import { LearnFrom, lessonCounts, Lessons } from "./lessons";
@@ -50,6 +62,7 @@ import PickTopics from "./pick-topics";
 import QuestionCard, { RetiredQuestion } from "./question-card";
 import ReadList from "./read-list";
 import RunningTest from "./running-test";
+import SendChallenge from "./send-challenge";
 import StartTest from "./start-test";
 import TestPaper from "./test-paper";
 import TestResult from "./test-result";
@@ -71,6 +84,7 @@ type Params = {
   q?: string;
   question?: string;
   test?: string;
+  challenge?: string;
 };
 
 export default async function QuestionsPage({
@@ -90,6 +104,8 @@ export default async function QuestionsPage({
       {running && <RunningTest key={running.id} {...running} />}
       {params.test ? (
         <Test access={access} id={params.test} />
+      ) : params.challenge ? (
+        <OneChallenge access={access} id={params.challenge} />
       ) : params.question ? (
         <OneQuestion access={access} id={params.question} />
       ) : params.q?.trim() ? (
@@ -146,15 +162,58 @@ async function Test({ access, id }: { access: ScheduleAccess; id: string }) {
     test = await loadMock(access, id);
   }
   if (!test) return <Gone />;
-  return test.over ? (
+  if (!test.over) return <TestPaper key={id} test={test} />;
+  const challenge =
+    test.challenge && (await loadChallenge(access, test.challenge));
+  return (
     <>
-      <Back href={questionsHref({ course: test.courseCode, view: "tests" })}>
-        My tests
-      </Back>
-      <TestResult test={test} />
+      {challenge ? (
+        <Back href={challengeHref(challenge.id)}>The challenge</Back>
+      ) : (
+        <Back href={questionsHref({ course: test.courseCode, view: "tests" })}>
+          My tests
+        </Back>
+      )}
+      <TestResult test={test}>
+        {challenge && <Players view={challenge} />}
+      </TestResult>
     </>
-  ) : (
-    <TestPaper key={id} test={test} />
+  );
+}
+
+async function OneChallenge({
+  access,
+  id,
+}: {
+  access: ScheduleAccess;
+  id: string;
+}) {
+  const view = await loadChallenge(access, id);
+  if (!view)
+    return (
+      <EmptyNote
+        level="h1"
+        title="This challenge is not here"
+        action={
+          <Button asChild>
+            <Link href={questionsHref({ view: "challenges" })}>
+              See your challenges
+            </Link>
+          </Button>
+        }
+      >
+        It was called off, or it is between other students.
+      </EmptyNote>
+    );
+  return (
+    <>
+      <Back
+        href={questionsHref({ course: view.course.code, view: "challenges" })}
+      >
+        Challenges
+      </Back>
+      <Challenge view={view} now={openedNow()} />
+    </>
   );
 }
 
@@ -491,9 +550,10 @@ async function Bank({
   access: ScheduleAccess;
   params: Params;
 }) {
-  const [courses, reported] = await Promise.all([
+  const [courses, reported, challenges] = await Promise.all([
     practiceCourses(access),
     countMistakes(access),
+    listChallenges(access),
   ]);
   if (!courses.length)
     return (
@@ -521,14 +581,19 @@ async function Bank({
       </EmptyNote>
     );
   const { code } = course;
-  const view = ["lessons", "papers", "reported", "tests"].includes(
-    params.view ?? "",
-  )
+  const view = [
+    "lessons",
+    "papers",
+    "reported",
+    "tests",
+    "challenges",
+  ].includes(params.view ?? "")
     ? params.view
     : undefined;
-  const [{ topics, rows, chapters }, mistakes, tests, steps] =
+  const [{ topics, rows, chapters }, others, mistakes, tests, steps] =
     await Promise.all([
       courseQuestions(access, code),
+      classmates(access),
       view === "reported" ? loadMistakes(access) : null,
       view === "tests" ? listMocks(access) : null,
       view === "lessons" ? loadSteps(access) : null,
@@ -541,8 +606,18 @@ async function Bank({
   const since = openedNow();
   const parts = partsOf(topics, rows);
   const lessons = lessonCounts(code, chapters);
+  const turns = challenges.filter(isTurn).length;
+  /** The names of the topics that have some of these questions. */
+  const topicsWith = (some: typeof rows) => [
+    ...new Set(
+      topics
+        .filter(({ key }) => some.some((row) => row.topicKey === key))
+        .map(({ text }) => text),
+    ),
+  ];
   return (
     <>
+      {view !== "challenges" && <Invitations views={challenges} />}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <CoursePicker courses={courses} course={code} view={view} />
         <SearchBox course={code} />
@@ -561,21 +636,20 @@ async function Bank({
               course={code}
               quick={quick}
               written={rows.length - quick}
-              topics={[
-                ...new Set(
-                  topics
-                    .filter(({ key }) =>
-                      rows.some((row) => row.topicKey === key),
-                    )
-                    .map(({ text }) => text),
-                ),
-              ]}
+              topics={topicsWith(rows)}
               papers={papers
                 .filter((paper) => paper.exam === "final")
                 .map((paper) => ({
                   id: paperId(paper),
                   name: `${examName(paper.exam)} ${paper.year}`,
                 }))}
+            />
+            <SendChallenge
+              key={"challenge " + code}
+              course={code}
+              quick={quick}
+              topics={topicsWith(rows.filter(isQuick))}
+              classmates={others}
             />
             <PickTopics
               key={"topics " + code}
@@ -622,6 +696,11 @@ async function Bank({
               label: "My tests",
               href: { view: "tests" },
               open: view === "tests",
+            },
+            {
+              label: turns ? `Challenges ${turns}` : "Challenges",
+              href: { view: "challenges" },
+              open: view === "challenges",
             },
           ].map((link) => ({
             ...link,
@@ -705,6 +784,7 @@ async function Bank({
       {steps && <Lessons course={course} chapters={chapters} steps={steps} />}
       {mistakes && <MistakeList course={course} {...mistakes} />}
       {tests && <Tests rows={tests} />}
+      {view === "challenges" && <ChallengeList views={challenges} />}
     </>
   );
 }

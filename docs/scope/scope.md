@@ -18,6 +18,7 @@ _These are recommendations to keep your build orderly. You can skip anything tha
 | 5   | Lessons                                         | Slice 4 | in-progress |
 | 6   | Alumni and Memories                             | Slice 5 | in-progress |
 | 7   | Focus together                                  | Slice 6 | in-progress |
+| 8   | Challenges                                      | Slice 7 | in-progress |
 
 ## Slice 1: Schedule
 
@@ -133,6 +134,22 @@ Students of a series see who is focusing, join them and finish at the same time,
 - [x] Test it: `/test Focus together`
       Spec [0008](../specs/0008-focus-together/index.md)
       Code [lib/focus](../../lib/focus)
+
+## Slice 7: Against each other
+
+### 8. Challenges · in-progress
+
+Students send classmates the same questions from the question bank, each answers when it suits them, and then they see who knew most.
+**Done when:** Two students can challenge each other from their own phones, nobody sees marks before their own, and each hears once how it went.
+
+- [x] Design it (spec): Challenges
+- [x] Build it: `/develop Challenges`
+  - [x] Send, start, say not now and call off (AC-1 to AC-3, AC-5, AC-7, AC-10)
+  - [x] Marks, results, the bell and championship evenings (AC-4, AC-6, AC-8, AC-9, AC-11 to AC-13)
+- [ ] Verify it: `/check verify Challenges`
+- [x] Test it: `/test Challenges`
+      Spec [0009](../specs/0009-challenges/index.md)
+      Code [lib/challenges](../../lib/challenges)
 
 ## Legend
 

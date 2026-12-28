@@ -229,6 +229,7 @@ const test: Mock = {
   id: "t1",
   roll: "2408901",
   title: "Quick test",
+  challenge: null,
   courseCode: "EEE 2297",
   over: false,
   unmarked: false,
@@ -256,6 +257,18 @@ const test: Mock = {
     },
   ],
 };
+
+it("goes to the top when the marks take the place of the test", () => {
+  const { container, rerender } = render(
+    <main>
+      <TestPaper test={test} />
+    </main>,
+  );
+  const page = container.querySelector("main")!;
+  page.scrollTop = 900;
+  rerender(<main>You got 2 out of 3</main>);
+  expect(page.scrollTop).toBe(0);
+});
 
 it("saves each answer, and asks before finishing", async () => {
   const user = userEvent.setup();

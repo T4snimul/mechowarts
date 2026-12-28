@@ -17,6 +17,7 @@ import {
 import { z } from "zod";
 import { getScheduleDb } from "@/db";
 import {
+  challengePlayers,
   curriculum,
   mockTests,
   questionFixes,
@@ -140,6 +141,21 @@ export async function courseQuestions(access: ScheduleAccess, code: string) {
   };
 }
 type Row = Awaited<ReturnType<typeof courseQuestions>>["rows"][number];
+
+/** The questions on some topics, by their names. No topics means all of them. */
+export function onTopics(
+  {
+    topics,
+    rows,
+  }: Pick<Awaited<ReturnType<typeof courseQuestions>>, "topics" | "rows">,
+  chosen: string[],
+) {
+  if (!chosen.length) return rows;
+  const keys = topics
+    .filter(({ text }) => chosen.includes(text))
+    .map(({ key }) => key);
+  return rows.filter(({ topicKey }) => topicKey && keys.includes(topicKey));
+}
 
 export type Paper = { year: number; exam: "final" | "ct" };
 export const paperId = ({ year, exam }: Paper) => exam + year;
@@ -604,11 +620,13 @@ export async function runningMock(access: ScheduleAccess) {
  */
 export async function loadMock(access: ScheduleAccess, id: string) {
   if (!z.uuid().safeParse(id).success) return null;
-  const [mock] = await getScheduleDb()
-    .select()
+  const [row] = await getScheduleDb()
+    .select({ mock: mockTests, challenge: challengePlayers.challengeId })
     .from(mockTests)
+    .leftJoin(challengePlayers, eq(challengePlayers.testId, mockTests.id))
     .where(and(eq(mockTests.id, id), eq(mockTests.roll, rollOf(access))));
-  if (!mock) return null;
+  if (!row) return null;
+  const { mock, challenge } = row;
   const now = clock().getTime();
   const over = !!mock.finishedAt || mock.endsAt.getTime() <= now;
   const found = await questionViews(
@@ -619,6 +637,8 @@ export async function loadMock(access: ScheduleAccess, id: string) {
     id,
     roll: mock.roll,
     title: mock.title,
+    /** Classmates answer the same questions. */
+    challenge,
     courseCode: mock.courseCode,
     over,
     /** It ran out of time and still has to be marked. */

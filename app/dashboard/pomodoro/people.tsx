@@ -6,6 +6,7 @@ import PersonAvatar from "@/components/schedule/teacher-avatar";
 import { Button } from "@/components/ui/button";
 import type { FocusPerson } from "@/lib/focus/data";
 import { minutesLeft, SHORTEST } from "@/lib/focus/format";
+import { andOthers } from "@/lib/schedule/names";
 import { cn } from "@/lib/utils";
 
 /** The pictures of a few people, one over the other, and how many more. */
@@ -37,12 +38,8 @@ export function Faces({ people }: { people: FocusPerson[] }) {
   );
 }
 
-/** "Rafi Karim", "Rafi Karim and Oishi Roy", "Rafi Karim and 3 others". */
-export function namesOf(people: FocusPerson[]) {
-  const [first, second, ...more] = people.map(({ name }) => name);
-  if (!second) return first ?? "";
-  return first + " and " + (more.length ? more.length + 1 + " others" : second);
-}
+export const namesOf = (people: FocusPerson[]) =>
+  andOthers(people.map(({ name }) => name));
 
 function List({
   label,

@@ -63,6 +63,13 @@ export function similarTeachers<T extends Named>(teachers: T[], text: string) {
     .map(({ teacher }) => teacher);
 }
 
+/** "Rafi Karim", "Rafi Karim and Oishi Roy", "Rafi Karim and 3 others". */
+export function andOthers(names: string[]) {
+  const [first = "", second, ...more] = names;
+  if (!second) return first;
+  return first + " and " + (more.length ? more.length + 1 + " others" : second);
+}
+
 /** "a, b and c" */
 export const listed = (items: string[]) =>
   new Intl.ListFormat("en-GB").format(items);

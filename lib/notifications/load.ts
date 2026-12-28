@@ -26,6 +26,7 @@ import {
   studentRoles,
 } from "@/db/schema";
 import { awardBadges, badgeNews } from "@/lib/badges/data";
+import { settleChallenges } from "@/lib/challenges/settle";
 import { championshipNews } from "@/lib/championship/data";
 import { settleDue } from "@/lib/championship/settle";
 import { GROUP, threadFor } from "@/lib/chat/model";
@@ -110,6 +111,7 @@ async function loadNews(access: ScheduleAccess, roll: string): Promise<News> {
   // roll, so that one comes last.
   for (const series of new Set([access.ownSeries, roll.slice(0, 2)]))
     await settleDue(series);
+  await settleChallenges(roll);
   if ((awarded.get(roll) ?? 0) < Date.now() - BADGES_EVERY_MS) {
     awarded.set(roll, Date.now());
     await awardBadges(roll);

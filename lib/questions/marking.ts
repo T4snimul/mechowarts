@@ -7,6 +7,17 @@ export const FIX_XP = 30;
 /** How many of each still pay in one day. */
 export const PAID_A_DAY = 5;
 
+/** An answer already on its way when the time runs out still counts. */
+export const GRACE = 5000;
+/** How long a test of short questions takes: a minute and a half for each. */
+export const quickMinutes = (count: number) => Math.ceil(count * 1.5);
+
+export const shuffle = <T>(all: T[]) =>
+  all
+    .map((value) => ({ value, order: Math.random() }))
+    .sort((a, b) => a.order - b.order)
+    .map(({ value }) => value);
+
 /** How many questions one page has when reading them all. */
 export const MOST_READ = 20;
 

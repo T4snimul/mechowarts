@@ -5,6 +5,8 @@ import {
   useEffect,
   useEffectEvent,
   useId,
+  useLayoutEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -41,8 +43,17 @@ export function TestBar({
   urgent?: boolean;
   children: ReactNode;
 }) {
+  const bar = useRef<HTMLDivElement>(null);
+  // The marks take the place of the questions, and they stand at the top.
+  useLayoutEffect(() => {
+    const page = bar.current?.closest("main");
+    return () => void (page && (page.scrollTop = 0));
+  }, []);
   return (
-    <div className="bg-background border-line sticky -top-6 z-10 -mx-4.5 border-b px-4.5 py-3 lg:mx-0 lg:px-0">
+    <div
+      ref={bar}
+      className="bg-background border-line sticky -top-6 z-10 -mx-4.5 border-b px-4.5 py-3 lg:mx-0 lg:px-0"
+    >
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
           <h1 className="truncate text-base font-semibold">{title}</h1>

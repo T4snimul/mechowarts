@@ -205,6 +205,9 @@ describe("news that was written down", () => {
   });
 
   it("tells somebody that they lost a role, so that their tabs change", () => {
+    expect(told({ subject: "challenge:c", lastDay: null })).toMatchObject([
+      { kind: "progress", action: { label: "See challenge" } },
+    ]);
     expect(told({ subject: "role:cr:24", lastDay: null })).toMatchObject([
       { key: ROLE_NEWS + "n1", kind: "work", action: { label: "See profile" } },
     ]);

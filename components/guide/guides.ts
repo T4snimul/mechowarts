@@ -191,12 +191,19 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: '[data-guide="take-test"]',
       title: "Or test yourself",
-      text: "A quick test, a written one, or a whole past paper, against the clock.",
+      text: "A quick test, a written one, or a whole past paper, against the clock. Or challenge classmates to the same questions.",
     },
     {
       target: '[data-guide="question-views"]',
       title: "Help make it right",
       text: "Reported lists what students think is wrong. Fix one and you earn XP.",
+    },
+  ],
+  Challenge: [
+    {
+      target: '[data-guide="challenge-players"]',
+      title: "Marks stay closed at first",
+      text: "You see how the others did once you have answered yourself.",
     },
   ],
   "Reading questions": [
@@ -483,6 +490,7 @@ const hints: Record<string, string[]> = {
     "The championship is on Friday, from 8 PM to 10 PM. It takes 25 minutes.",
     "Found a wrong answer in the question bank? Report it and earn XP.",
     "A quick test has ten questions and takes fifteen minutes.",
+    "Challenge classmates in the question bank. You all get the same questions.",
     "Read a whole past paper on one page before you take it as a test.",
   ],
   Calendar: [
@@ -509,6 +517,8 @@ export function guideName(address: string) {
     return params.get("note") ? "Open notes" : "Notes";
   // Nothing should pop up over a test while its time runs.
   if (tab?.label === "Question bank" && params.get("test")) return "Test";
+  if (tab?.label === "Question bank" && params.get("challenge"))
+    return "Challenge";
   if (tab?.label === "Question bank" && params.get("read"))
     return "Reading questions";
   if (

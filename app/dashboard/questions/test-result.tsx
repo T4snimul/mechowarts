@@ -21,7 +21,14 @@ import { FixNotice, ReportAnswer, ReportMistake } from "./report";
 import SaveButton from "./save-button";
 
 /** A finished test: the marks, and the solution of every question. */
-export default function TestResult({ test }: { test: Mock }) {
+export default function TestResult({
+  test,
+  children,
+}: {
+  test: Mock;
+  /** What stands between the marks and the solutions. */
+  children?: ReactNode;
+}) {
   const { marks } = test;
   return (
     <>
@@ -43,6 +50,7 @@ export default function TestResult({ test }: { test: Mock }) {
         }
       />
       <LateAnswers id={`test ${test.id} ${test.roll}`} />
+      {children}
       <ol className="divide-line border-line grid grid-cols-1 divide-y border-y">
         {test.questions.map((question, i) => (
           <SolvedQuestion

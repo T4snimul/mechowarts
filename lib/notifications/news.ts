@@ -78,6 +78,7 @@ const toldLabels: Record<string, string> = {
   viva: "See lab finals",
   note: "See notes",
   role: "See profile",
+  challenge: "See challenge",
 };
 /** What is gone has no panel to open, only the board it was on. */
 const boardLabels: Record<string, string> = {
@@ -85,7 +86,11 @@ const boardLabels: Record<string, string> = {
   exam: "See exams",
 };
 /** What is not about the schedule. */
-const toldKinds: Record<string, Draft["kind"]> = { note: "note", role: "work" };
+const toldKinds: Record<string, Draft["kind"]> = {
+  note: "note",
+  role: "work",
+  challenge: "progress",
+};
 
 function toldNotes({ told = [] }: News, group: Half, now: number): Draft[] {
   const today = todayInDhaka(new Date(now));

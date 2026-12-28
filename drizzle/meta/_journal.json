@@ -281,6 +281,13 @@
       "when": 1798445498137,
       "tag": "0039_focus_together",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798452390993,
+      "tag": "0040_challenges",
+      "breakpoints": true
     }
   ]
 }

@@ -173,13 +173,16 @@ it("does not remember it from a mock test, which would tell how it went", async 
 it("sends no marks of a finished test before the championship is over", async () => {
   mocks.tables.mock_tests = [
     {
-      id,
-      roll: "2408905",
-      title: "Quick test",
-      courseCode: "Math 2227",
-      finishedAt: new Date(),
-      endsAt: new Date(),
-      items: [{ id, outOf: 1, answer: "1", got: 0 }],
+      challenge: null,
+      mock: {
+        id,
+        roll: "2408905",
+        title: "Quick test",
+        courseCode: "Math 2227",
+        finishedAt: new Date(),
+        endsAt: new Date(),
+        items: [{ id, outOf: 1, answer: "1", got: 0 }],
+      },
     },
   ];
   mocks.tables.questions = [

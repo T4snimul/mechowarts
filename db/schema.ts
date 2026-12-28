@@ -1081,6 +1081,50 @@ export const mockTests = pgTable(
   (t) => [index("mock_test_roll").on(t.roll, t.startedAt)],
 );
 /**
+ * Up to six students of a series answer the same questions, each when it suits
+ * them. What one of them answers is a mock test of their own.
+ */
+export const challenges = pgTable(
+  "challenges",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    /** Who sent it. They play too. */
+    roll: varchar("roll", { length: 7 }).notNull(),
+    courseCode: varchar("course_code", { length: 24 })
+      .notNull()
+      .references(() => curriculum.code),
+    /** What it was made from. No topics means the whole course. */
+    topics: jsonb("topics").$type<string[]>().notNull(),
+    questions: jsonb("questions").$type<string[]>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    /** Nobody starts after this. A test that runs then still gets its time. */
+    closesAt: timestamp("closes_at", { withTimezone: true }).notNull(),
+    /** When everyone was told how it went. */
+    settledAt: timestamp("settled_at", { withTimezone: true }),
+  },
+  (t) => [index("challenge_sender").on(t.roll, t.createdAt)],
+);
+export const challengePlayers = pgTable(
+  "challenge_players",
+  {
+    challengeId: uuid("challenge_id")
+      .notNull()
+      .references(() => challenges.id, { onDelete: "cascade" }),
+    roll: varchar("roll", { length: 7 }).notNull(),
+    /** Nothing until they start. */
+    testId: uuid("test_id")
+      .unique("challenge_test")
+      .references(() => mockTests.id, { onDelete: "set null" }),
+    declinedAt: timestamp("declined_at", { withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.challengeId, t.roll] }),
+    index("challenge_player").on(t.roll),
+  ],
+);
+/**
  * The test of one series on one Friday evening. It is written when the first
  * student starts, so everyone gets the same questions. `level` and `topics`
  * are copies, because XP must outlive the semester.

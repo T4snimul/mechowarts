@@ -24,6 +24,8 @@ const TABLES_BY_ROLL = [
   "question_tries",
   "question_seen",
   "question_saves",
+  "challenge_players",
+  "challenges",
   "mock_tests",
   "championship_entries",
   "student_badges",
@@ -32,6 +34,7 @@ const TABLES_BY_ROLL = [
   "student_presence",
   "student_profile_fields",
   "notification_states",
+  "bell_news",
 ];
 const TABLES_BY_KEY = {
   private_topic_progress: "user_id",

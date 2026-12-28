@@ -2,11 +2,13 @@ import { ArrowLeft, Timer } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import SendChallenge from "@/components/challenges/send-challenge";
 import PageHeader from "@/components/shared/page-header";
 import ProgressTrack from "@/components/shared/progress-track";
 import { clock } from "@/lib/clock";
 import { courseMinutes } from "@/lib/focus/data";
 import { duration } from "@/lib/focus/format";
+import { closedToGuest } from "@/lib/guest-rules";
 import CourseQuickActions from "./course-quick-actions";
 import SchedulePickers from "./schedule-pickers";
 import LevelPicker from "./level-picker";
@@ -482,6 +484,11 @@ export default async function CourseResourceView({
                       </Link>
                     </Button>
                   )}
+                  {own &&
+                    type === "theory" &&
+                    !closedToGuest("/dashboard/questions") && (
+                      <SendChallenge course={c.code} />
+                    )}
                   {editors}
                 </>
               )

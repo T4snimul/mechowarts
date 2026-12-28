@@ -9,7 +9,7 @@ A student sends classmates the same questions from the question bank. Each of th
 
 ## Requirements
 
-- **AC-1**: A student challenges one to five classmates from the question bank: 5, 10 or 20 short questions of a course, on the whole of it or on some topics, a minute and a half each.
+- **AC-1**: A student challenges one to five classmates to 5, 10 or 20 short questions of a course, on the whole of it or on some topics, a minute and a half each.
 - **AC-2**: Everyone gets the same questions. Those that none of the players has tried come first.
 - **AC-3**: Classmates are those who study with the same series, also after a re-add. This is checked on the server.
 - **AC-4**: The bell and a push tell the invited ones. The question bank shows a line until they start or say not now.
@@ -22,6 +22,8 @@ A student sends classmates the same questions from the question bank. Each of th
 - **AC-11**: While a championship covers the course, no marks are shown and nothing ends before 10 PM.
 - **AC-12**: "Challenge again" sends the same players other questions on the same topics.
 - **AC-13**: Challenges pay no XP.
+- **AC-14**: The button is on Today, on a course, in the question bank, on People and in Chat. The panel always has a course to choose, from those of the semester with at least five short questions. Pressed from a course, that one is chosen already. Pressed from a classmate or their conversation, or from a private group with at most five classmates in it, they are ticked already.
+- **AC-15**: A page does not load the courses and classmates for it. The panel asks for them, and the button already does when somebody reaches for it.
 
 ## Decision
 
@@ -55,6 +57,7 @@ News is in `bell_news`, under `challenge:` and the id. An invitation goes once t
 
 1. **Done.** Tables, rules, actions and settling. Satisfies **AC-1** to **AC-3**, **AC-5** to **AC-11** and **AC-13**
 2. **Done.** The sheet, the page of a challenge, the list, the line and the bell. Satisfies **AC-4** and **AC-12**
+3. **Done.** The button beyond the question bank, with its own courses and classmates from `GET /api/challenges`. Satisfies **AC-14** and **AC-15**
 
 ## Consequences
 

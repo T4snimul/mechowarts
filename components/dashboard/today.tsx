@@ -3,6 +3,7 @@ import { Play } from "lucide-react";
 import Agenda from "@/components/dashboard/agenda";
 import FocusDays from "@/components/dashboard/focus-days";
 import MachineSheet from "@/components/dashboard/machine-sheet";
+import SendChallenge from "@/components/challenges/send-challenge";
 import LessonRow from "@/components/lessons/lesson-row";
 import PageHeader from "@/components/shared/page-header";
 import ProgressTrack from "@/components/shared/progress-track";
@@ -24,6 +25,7 @@ export default function Today({
   empty,
   days,
   machine,
+  challenge,
 }: {
   eyebrow: string;
   plan: TodayPlan;
@@ -38,6 +40,8 @@ export default function Today({
   empty: string;
   days: { date: string; done: boolean }[];
   machine: Machine | null;
+  /** There are questions, so classmates can be challenged. */
+  challenge: boolean;
 }) {
   return (
     <div className="@container mx-auto max-w-[70rem] text-base wrap-anywhere">
@@ -64,16 +68,19 @@ export default function Today({
               {plan.nextTopic}
             </p>
           )}
-          {plan.button && (
+          {(plan.button || challenge) && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <Button asChild size="lg" className="text-base max-sm:w-full">
-                <Link href={plan.button.href}>
-                  {plan.button.href.includes("&lesson=") && (
-                    <Play aria-hidden />
-                  )}
-                  {plan.button.label}
-                </Link>
-              </Button>
+              {plan.button && (
+                <Button asChild size="lg" className="text-base max-sm:w-full">
+                  <Link href={plan.button.href}>
+                    {plan.button.href.includes("&lesson=") && (
+                      <Play aria-hidden />
+                    )}
+                    {plan.button.label}
+                  </Link>
+                </Button>
+              )}
+              {challenge && <SendChallenge />}
               {plan.link && (
                 <Link
                   className="section-link text-base max-sm:mx-auto"

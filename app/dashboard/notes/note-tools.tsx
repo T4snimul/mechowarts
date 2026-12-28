@@ -71,9 +71,7 @@ export function OwnerTools({
                   : "The pages stay the same after they are published."}
               </SheetDescription>
             </SheetHeader>
-            <div className="px-6 pb-6">
-              <NoteForm {...form} note={note} onDone={() => setOpen(false)} />
-            </div>
+            <NoteForm {...form} note={note} onDone={() => setOpen(false)} />
           </SheetContent>
         </Sheet>
       )}

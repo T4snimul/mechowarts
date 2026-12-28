@@ -10,6 +10,7 @@ import PersonCard from "@/components/shared/person-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SheetFooter } from "@/components/ui/sheet";
 import {
   deleteTeacherProfileAction,
   updateTeacherProfileAction,
@@ -139,7 +140,7 @@ export default function TeacherDirectory({
     return (
       <form
         key={t.name}
-        className="grid gap-4"
+        className="flex flex-1 flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           const form = new FormData(e.currentTarget);
@@ -161,7 +162,6 @@ export default function TeacherDirectory({
             Changes show in every series.
           </p>
         </div>
-        <ActionError error={action.error} />
         <div className="grid gap-2">
           <Label htmlFor="teacher-name">Full name</Label>
           <Input
@@ -180,31 +180,34 @@ export default function TeacherDirectory({
             defaultValue={t.ruetProfile ?? ""}
           />
         </div>
-        <Button disabled={action.pending}>
-          {action.pending ? "Saving…" : "Save"}
-        </Button>
-        {t.unused && (
-          <ConfirmAction
-            title={`Delete ${t.name}?`}
-            description="No course has this teacher. The name leaves the list."
-            confirm="Delete"
-            onConfirm={() =>
-              void action.run(
-                () => deleteTeacherProfileAction({ name: t.name }),
-                () => setEditing(""),
-              )
-            }
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              className="text-destructive"
-              disabled={action.pending}
+        <SheetFooter>
+          <ActionError error={action.error} className="w-full" />
+          <Button disabled={action.pending}>
+            {action.pending ? "Saving…" : "Save"}
+          </Button>
+          {t.unused && (
+            <ConfirmAction
+              title={`Delete ${t.name}?`}
+              description="No course has this teacher. The name leaves the list."
+              confirm="Delete"
+              onConfirm={() =>
+                void action.run(
+                  () => deleteTeacherProfileAction({ name: t.name }),
+                  () => setEditing(""),
+                )
+              }
             >
-              Delete teacher
-            </Button>
-          </ConfirmAction>
-        )}
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-destructive"
+                disabled={action.pending}
+              >
+                Delete teacher
+              </Button>
+            </ConfirmAction>
+          )}
+        </SheetFooter>
       </form>
     );
   }

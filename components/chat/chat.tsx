@@ -1,5 +1,6 @@
 "use client";
 
+import SendChallenge from "@/components/challenges/send-challenge";
 import EmptyNote from "@/components/shared/empty-note";
 import SignInAgain from "@/components/shared/sign-in-again";
 import GroupMembers from "./group-members";
@@ -56,6 +57,7 @@ import {
   type ChatMessage,
   type Person,
 } from "@/lib/chat/model";
+import { MOST_OTHERS } from "@/lib/challenges/rules";
 import { loadRead, markRead, useChatRead } from "@/lib/chat/read";
 import { addDays, todayInDhaka } from "@/lib/schedule/dates";
 
@@ -136,12 +138,15 @@ export default function Chat({
   initial,
   incomplete,
   initialThread,
+  rivals = [],
 }: {
   people: Person[];
   initial: Snapshot;
   incomplete: boolean;
   /** The conversation in the address. Without one a phone shows the list. */
   initialThread?: string;
+  /** The classmates this student can challenge. */
+  rivals?: string[];
 }) {
   const { me } = initial;
   const [thread, setThread] = useState(initialThread ?? GROUP);
@@ -208,6 +213,11 @@ export default function Chat({
   const closed = isRoom(thread)
     ? thread !== GROUP && !group
     : !directory.has(thread) && !incomplete;
+  /** Whom a challenge from this conversation goes to. */
+  const against = (group?.members ?? [thread]).filter((roll) =>
+    rivals.includes(roll),
+  );
+  const canPlay = thread === GROUP ? rivals.length > 0 : against.length > 0;
   const query = search.trim().toLowerCase();
   const contacts = [...directory.values()]
     .filter(
@@ -455,7 +465,7 @@ export default function Chat({
           ) : (
             <>
               <Face person={active} online={online.has(active.roll)} />
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <h2 className="truncate font-semibold">{active.name}</h2>
                 <p className="text-muted-foreground text-sm">
                   {thread === GROUP ? (
@@ -498,6 +508,15 @@ export default function Chat({
                   )}
                 </p>
               </div>
+              {canPlay && (
+                <SendChallenge
+                  small
+                  className="shrink-0"
+                  name={group || thread === GROUP ? undefined : active.name}
+                  // In a larger group the student chooses who plays.
+                  rolls={against.length > MOST_OTHERS ? [] : against}
+                />
+              )}
             </>
           )}
         </div>

@@ -5,6 +5,7 @@ import {
   memo,
   startTransition,
   useCallback,
+  useMemo,
   useOptimistic,
   useState,
   type ReactNode,
@@ -21,6 +22,12 @@ import GuestBar from "./guest-bar";
 import type { StatsPromise } from "./own-stats";
 import { locate, type Tab } from "./places";
 import { SIDEBAR_COOKIE } from "./sidebar-cookie";
+import {
+  readStats,
+  STATS_COOKIE,
+  writeStats,
+  type StatKey,
+} from "./stat-choice";
 
 const Sidebar = memo(DashboardSidebar);
 const BottomTabs = memo(TabBar);
@@ -32,11 +39,19 @@ const FULL_SCREEN = [
   "/dashboard/chat",
 ];
 
+/** Keeps a choice on this device, where the layout finds it next time. */
+function remember(cookie: string, value: string) {
+  document.cookie = `${cookie}=${value}; path=/dashboard; max-age=31536000; samesite=lax`;
+}
+
 export default function DashboardShell({
   children,
   profile,
   can,
   stats,
+  defaultStats,
+  editing,
+  toggleEditing,
   guest = false,
   defaultCollapsed = false,
 }: Readonly<{
@@ -46,6 +61,11 @@ export default function DashboardShell({
   can: Record<NonNullable<Tab["only"]>, boolean>;
   /** Their own numbers, which stay in view on every page. */
   stats?: StatsPromise;
+  /** Which of them this student chose on this device. */
+  defaultStats?: StatKey[];
+  /** Whether an administrator is editing. Undefined for everyone else. */
+  editing?: boolean;
+  toggleEditing?: () => Promise<void>;
   /** The guest copy: made-up people, and only some of the pages. */
   guest?: boolean;
   defaultCollapsed?: boolean;
@@ -67,11 +87,22 @@ export default function DashboardShell({
   );
   const toggleCollapse = useCallback(() => {
     setCollapsed(!collapsed);
-    document.cookie =
-      SIDEBAR_COOKIE +
-      (collapsed ? "=0" : "=1") +
-      "; path=/dashboard; max-age=31536000; samesite=lax";
+    remember(SIDEBAR_COOKIE, collapsed ? "0" : "1");
   }, [collapsed]);
+
+  const [chosen, setChosen] = useState(defaultStats ?? readStats(undefined));
+  const quick = useMemo(
+    () => ({
+      editing,
+      toggleEditing,
+      chosen: stats && chosen,
+      onChoose: (next: StatKey[]) => {
+        setChosen(next);
+        remember(STATS_COOKIE, writeStats(next));
+      },
+    }),
+    [editing, toggleEditing, stats, chosen],
+  );
 
   return (
     <div className="bg-page text-ink flex h-dvh">
@@ -86,6 +117,7 @@ export default function DashboardShell({
         onNavigate={onNavigate}
         profile={profile}
         stats={stats}
+        quick={quick}
         guest={guest}
         collapsed={collapsed}
         onToggleCollapse={toggleCollapse}
@@ -101,6 +133,7 @@ export default function DashboardShell({
             guest={guest}
             profile={profile}
             stats={stats}
+            quick={quick}
             navigating={navigating}
             onNavigate={onNavigate}
           />

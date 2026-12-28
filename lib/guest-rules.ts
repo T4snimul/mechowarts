@@ -21,5 +21,8 @@ const OPEN = [
 ];
 export const openToGuests = (pathname: string) =>
   OPEN.includes(pathname.replace(/(.)\/$/, "$1"));
+/** A page is closed because this is the guest copy. */
+export const closedToGuest = (pathname: string) =>
+  guestMode() && !openToGuests(pathname);
 
 export const NOT_FOR_GUESTS = "Guests can’t do this. Sign in as a student.";

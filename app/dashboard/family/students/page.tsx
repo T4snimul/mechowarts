@@ -1,6 +1,7 @@
 import Directory from "../directory";
 import Link from "next/link";
 import { ChevronsUp, MessageSquare, UserRoundPen } from "lucide-react";
+import SendChallenge from "@/components/challenges/send-challenge";
 import EmptyNote from "@/components/shared/empty-note";
 import { Button } from "@/components/ui/button";
 import { requireStudent } from "@/lib/student-session";
@@ -34,6 +35,7 @@ export default async function FamilyStudentsPage() {
     ({ roll }) => !access.graduatedSeries.includes(seriesOf(roll)),
   );
   const graduate = access.graduatedSeries.includes(access.ownSeries);
+  const canPlay = access.ownSeriesConfigured && !graduate;
   const byRoll = new Map<string, ProfileFieldRow[]>();
   for (const row of rows) {
     const fields = byRoll.get(row.roll) ?? [];
@@ -64,29 +66,35 @@ export default async function FamilyStudentsPage() {
         <EmptyNote
           title="No shared profiles yet"
           action={
-            <Button asChild>
-              <Link href="/dashboard/profile#audience">Share my profile</Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild>
+                <Link href="/dashboard/profile#audience">Share my profile</Link>
+              </Button>
+              {canPlay && <SendChallenge />}
+            </div>
           }
         >
           Students appear here when they choose to share. You can be the first.
         </EmptyNote>
       ) : (
         <>
-          <p className="text-muted-foreground max-w-prose text-base">
-            Only students who share their profile are here.
-            {!graduate && !shared.some(({ roll }) => roll === viewer) && (
-              <>
-                {" "}
-                <Link
-                  href="/dashboard/profile#audience"
-                  className="text-action underline max-lg:-my-2.5 max-lg:inline-block max-lg:py-2.5"
-                >
-                  Share yours
-                </Link>
-              </>
-            )}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <p className="text-muted-foreground max-w-prose text-base">
+              Only students who share their profile are here.
+              {!graduate && !shared.some(({ roll }) => roll === viewer) && (
+                <>
+                  {" "}
+                  <Link
+                    href="/dashboard/profile#audience"
+                    className="text-action underline max-lg:-my-2.5 max-lg:inline-block max-lg:py-2.5"
+                  >
+                    Share yours
+                  </Link>
+                </>
+              )}
+            </p>
+            {canPlay && <SendChallenge />}
+          </div>
           <Directory
             label="students"
             missing="Maybe they don’t share their profile. You can still find them in Chat."
@@ -106,7 +114,35 @@ export default async function FamilyStudentsPage() {
                     ...p.fields.map((field) => field.value),
                   ],
                   card: (
-                    <PersonCard name={p.name} photo={p.image} detail={p.roll}>
+                    <PersonCard
+                      name={p.name}
+                      photo={p.image}
+                      detail={p.roll}
+                      actions={
+                        p.roll === viewer ? (
+                          <Button asChild>
+                            <Link href="/dashboard/profile">
+                              <UserRoundPen aria-hidden /> Edit my profile
+                            </Link>
+                          </Button>
+                        ) : (
+                          <>
+                            <Button asChild>
+                              <Link
+                                href={"/dashboard/chat?thread=" + p.roll}
+                                aria-label={"Message " + p.name}
+                              >
+                                <MessageSquare aria-hidden /> Message
+                              </Link>
+                            </Button>
+                            {canPlay &&
+                              seriesOf(p.roll) === access.ownSeries && (
+                                <SendChallenge rolls={[p.roll]} name={p.name} />
+                              )}
+                          </>
+                        )
+                      }
+                    >
                       <PersonDetails
                         lines={[
                           ...p.fields.map((field) => ({
@@ -127,20 +163,6 @@ export default async function FamilyStudentsPage() {
                           No other details shared yet.
                         </p>
                       )}
-                      <Button asChild>
-                        {p.roll === viewer ? (
-                          <Link href="/dashboard/profile">
-                            <UserRoundPen aria-hidden /> Edit my profile
-                          </Link>
-                        ) : (
-                          <Link
-                            href={"/dashboard/chat?thread=" + p.roll}
-                            aria-label={"Message " + p.name}
-                          >
-                            <MessageSquare aria-hidden /> Message
-                          </Link>
-                        )}
-                      </Button>
                     </PersonCard>
                   ),
                 })),

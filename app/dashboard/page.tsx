@@ -2,6 +2,7 @@ import Today from "@/components/dashboard/today";
 import { championshipToday } from "@/lib/championship/plan";
 import { clock } from "@/lib/clock";
 import { focusDays } from "@/lib/focus/data";
+import { closedToGuest } from "@/lib/guest-rules";
 import { loadSteps } from "@/lib/lessons/data";
 import { lessonsToLearn } from "@/lib/lessons/next";
 import { askedInTests, whereToLearn } from "@/lib/lessons/topics";
@@ -104,6 +105,7 @@ export default async function DashboardPage() {
       }
       days={days}
       machine={data && buildMachine(data, learned, classes, now)}
+      challenge={bank.length > 0 && !closedToGuest("/dashboard/questions")}
     />
   );
 }

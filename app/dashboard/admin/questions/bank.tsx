@@ -14,6 +14,7 @@ import QuestionText from "@/components/questions/question-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  SheetBody,
   SheetDescription,
   SheetHeader,
   SheetTitle,
@@ -330,7 +331,7 @@ export default function QuestionBank({
             {course}. Students can practise on what you add right away.
           </SheetDescription>
         </SheetHeader>
-        <div className="px-6 pb-6">
+        <SheetBody>
           {adding === "many" ? (
             <ImportQuestions
               course={course}
@@ -355,7 +356,7 @@ export default function QuestionBank({
               />
             )
           )}
-        </div>
+        </SheetBody>
       </FormSheet>
     </div>
   );

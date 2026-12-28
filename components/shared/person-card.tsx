@@ -4,8 +4,10 @@ import type { ReactNode } from "react";
 import TeacherAvatar from "@/components/schedule/teacher-avatar";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -23,6 +25,7 @@ export default function PersonCard({
   unfinished = false,
   open,
   onOpenChange,
+  actions,
   children,
 }: {
   name: string;
@@ -33,7 +36,9 @@ export default function PersonCard({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   /** The rest of the side panel. */
-  children: ReactNode;
+  children?: ReactNode;
+  /** Its buttons, which stay in view. A form brings its own `SheetFooter`. */
+  actions?: ReactNode;
 }) {
   const picture = photo ?? undefined;
   return (
@@ -73,7 +78,10 @@ export default function PersonCard({
             )}
           </div>
         </SheetHeader>
-        <div className="flex flex-col gap-6 px-6 pb-6">{children}</div>
+        <SheetBody>
+          {children}
+          {actions && <SheetFooter>{actions}</SheetFooter>}
+        </SheetBody>
       </SheetContent>
     </Sheet>
   );

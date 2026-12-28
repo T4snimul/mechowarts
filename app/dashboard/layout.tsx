@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import DashboardShell from "@/components/dashboard/dashboard-shell";
 import { SIDEBAR_COOKIE } from "@/components/dashboard/sidebar-cookie";
+import { readStats, STATS_COOKIE } from "@/components/dashboard/stat-choice";
 import FocusClock from "@/components/focus/focus-clock";
 import FocusWindow from "@/components/focus/focus-window";
 import PendingApproval from "@/components/dashboard/pending-approval";
@@ -11,6 +12,10 @@ import { wasUsed } from "@/lib/student-data";
 import { studentRoll } from "@/lib/student-directory";
 import { activeTimer } from "@/lib/focus/data";
 import { getScheduleAccess } from "@/lib/schedule/access";
+import {
+  getDashboardAccess,
+  toggleDashboardEdit,
+} from "@/lib/schedule/dashboard-access";
 import { guestMode } from "@/lib/guest-rules";
 import { loadStats } from "@/lib/stats";
 import SendWaiting from "./questions/send-waiting";
@@ -34,8 +39,9 @@ export default async function DashboardLayout({
         revoked={!!profile && (await wasUsed(profile.id))}
       />
     );
-  const [access, timer, jar] = await Promise.all([
+  const [access, dashboard, timer, jar] = await Promise.all([
     getScheduleAccess(),
+    getDashboardAccess(),
     // The timer is a convenience here. A failure must not take the menu down.
     profile ? activeTimer(studentRoll(profile)).catch(() => null) : null,
     cookies(),
@@ -60,6 +66,9 @@ export default async function DashboardLayout({
             })
           : undefined
       }
+      defaultStats={readStats(jar.get(STATS_COOKIE)?.value)}
+      editing={access?.isAdmin ? !!dashboard?.isAdmin : undefined}
+      toggleEditing={toggleDashboardEdit}
       guest={guestMode()}
       defaultCollapsed={jar.get(SIDEBAR_COOKIE)?.value === "1"}
     >

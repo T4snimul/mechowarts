@@ -12,8 +12,10 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -97,7 +99,7 @@ export default function StartTest({
             The time starts right away. Only you see your marks.
           </SheetDescription>
         </SheetHeader>
-        <div className="flex flex-col gap-6 px-6 pb-6">
+        <SheetBody>
           <div className="grid gap-2">
             <FilterPills
               label="Kind of test"
@@ -152,15 +154,13 @@ export default function StartTest({
               />
             </>
           )}
-          <ActionError error={action.error} />
-          <Button
-            className="self-start"
-            disabled={action.pending}
-            onClick={begin}
-          >
-            {action.pending ? "Getting it ready…" : "Start now"}
-          </Button>
-        </div>
+          <SheetFooter>
+            <ActionError error={action.error} className="w-full" />
+            <Button disabled={action.pending} onClick={begin}>
+              {action.pending ? "Getting it ready…" : "Start now"}
+            </Button>
+          </SheetFooter>
+        </SheetBody>
       </SheetContent>
     </Sheet>
   );

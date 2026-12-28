@@ -23,6 +23,12 @@ vi.mock("@/lib/chat/actions", () => ({
   addMembers: vi.fn(async () => ({ ok: true })),
   leaveGroup: vi.fn(async () => ({ ok: true })),
 }));
+// Its panel has tests of its own. Here it only says whom it is for.
+vi.mock("@/components/challenges/send-challenge", () => ({
+  default: ({ rolls = [] }: { rolls?: string[] }) => (
+    <button>{["Challenge", ...rolls].join(" ")}</button>
+  ),
+}));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -355,4 +361,57 @@ it("makes links of addresses, also without https", () => {
       .getAllByRole<HTMLAnchorElement>("link")
       .map((link) => link.getAttribute("href")),
   ).toEqual(["https://www.ruet.ac.bd", "https://a.com/x"]);
+});
+it("offers a challenge with whoever the conversation is with", () => {
+  const me = "2408001";
+  const rivals = ["2408002", "2408003", "2408004", "2408005", "2408006"].concat(
+    "2408007",
+  );
+  const group = (id: string, members: string[]) => ({
+    roll: `00000000-0000-4000-8000-00000000000${id}`,
+    name: "Group " + id,
+    members: [me, ...members],
+  });
+  const groups = [
+    group("1", ["2408003", "2408002", "2308001"]),
+    group("2", rivals),
+    group("3", ["2308001"]),
+  ];
+  const initial = {
+    groups,
+    me,
+    messages: [],
+    previews: [],
+    more: false,
+    online: [],
+  };
+  vi.mocked(refreshChat).mockResolvedValue(initial);
+  const offer = (thread: string | undefined, some = rivals) => {
+    render(
+      <Chat
+        people={[...rivals, "2308001"].map((roll) => ({
+          roll,
+          name: "Student " + roll,
+          image: null,
+        }))}
+        initial={initial}
+        initialThread={thread}
+        incomplete={false}
+        rivals={some}
+      />,
+    );
+    const button = screen.queryByRole("button", { name: /^Challenge/ });
+    const text = button?.textContent;
+    cleanup();
+    return text;
+  };
+  expect(offer("2408003")).toBe("Challenge 2408003");
+  // Somebody of another series can't be challenged.
+  expect(offer("2308001")).toBeUndefined();
+  expect(offer(undefined)).toBe("Challenge");
+  expect(offer(groups[0].roll)).toBe("Challenge 2408003 2408002");
+  // Too many for one challenge, so the student chooses.
+  expect(offer(groups[1].roll)).toBe("Challenge");
+  expect(offer(groups[2].roll)).toBeUndefined();
+  expect(offer(undefined, [])).toBeUndefined();
 });

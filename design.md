@@ -83,13 +83,16 @@ Five places, with the same names everywhere. A sidebar on desktop and a bar at t
 | Calendar | The class routine and all exams                                                                   |
 | People   | Students, teachers, staff, alumni on their map, and the albums of Memories                        |
 
-Profile is not in the list, because your own picture opens it. It holds your details and settings, and the admin pages for people who run a series. Content managers get only Questions there. On desktop your picture, name and email or roll number are at the foot of the sidebar, below your level, league, CGPA and focus time. On phones your picture is at the right end of the top bar with your level on it, and a tap shows the rest and the way to Profile.
+Profile is not in the list, because your own picture opens it. It holds your details and settings, and the admin pages for people who run a series. Content managers get only Questions there. On desktop your picture, name and email or roll number are at the foot of the sidebar, below your stats and the quick switches. On phones your picture is at the right end of the top bar with your level on it, and a tap shows the rest and the way to Profile.
+
+- **Your stats** are level, league, CGPA and focus time until you choose others with the sliders beside them. The choice stays on the device. The list is `components/dashboard/stat-choice.ts`, and only holds what is loaded anyway.
+- **Quick switches** are dark mode for everyone and admin editing for the administrator. They are on every page, and look `selected` while they are on.
 
 - The top bar is the same on every page: the pages of the open place on the left, then Chat and notifications. On the People pages, the search and filters are there too, and phones fold them into one search button. Other tools never go in it.
 - When the sidebar is collapsed, the logo opens it again.
 - On desktop those pages are tabs. On phones the bar shows the name of the open page, and tapping it opens a menu with the others. There is no third level of menu.
 - Moving between tabs keeps the chosen series and semester.
-- Dark mode, page guides, admin editing, the Google account and signing out are the settings on the Profile page.
+- Dark mode, page guides, admin editing, the Google account and signing out are the settings on the Profile page. What a setting does is explained there.
 - The list of places and tabs lives in `components/dashboard/places.ts`.
 - Hide tools that are not finished. Do not link to a "Coming soon" page.
 - A place has one name in the menu, title, buttons and messages.
@@ -130,9 +133,10 @@ Profile is not in the list, because your own picture opens it. It holds your det
 - **Questions to read:** the whole paper or topic under each other, numbered, with one button that stays on top to open or close every solution. Each question keeps its own small buttons below it: solution, save, report.
 - **Lesson:** a flat stage with a thin line around it: the formula on top, one drawing, and the words that are said below it. Point at a part by fading the others. Only what moves in the drawing is teal, such as a current. One step of the lesson is open at a time. The progress bar and the buttons belong to the frame, and the drawing is only as large as the screen has room for, so nobody scrolls to pause or to seek.
 - **Running test:** the name, the time left and Finish stay on top while the questions scroll. No guide opens over it.
+- **Challenge button:** `SendChallenge`, always outlined, wherever a student thinks of a course or a classmate: Today, a course, the question bank, People and Chat. Its panel starts with the course and the classmates of the place it was pressed in, and asks for what it can't know. It loads them itself, so a page only has to place it.
 - **Challenge:** one title says how it stands, such as "Waiting for Rafi Karim" or "You won". Below it every player has a row with their picture and how far they are, the best on top, and the student's own row in `selected`. Marks of others only show once the student has finished. Nobody is called a loser.
 - **Running championship:** the same as a running test. A lost connection is one quiet line under the time, and the answers are sent again by themselves, also from any other page. Until 10 PM it never says how it went.
-- **Dialog and side panel:** one shared height limit, 88% of the screen, with the actions always visible. Full screen on phones.
+- **Dialog and side panel:** one shared height limit, 88% of the screen, with the actions always visible. Full screen on phones. In a side panel, put what scrolls in `SheetBody` and the buttons in the `SheetFooter` at its end. An error goes in the footer too, beside the button that was pressed.
 - **Select, card, badge and table:** use the shared component in `components/ui/`. Do not style a raw element. For a simple list of options use `Choice`, which also shows its value while the page loads. A lint rule blocks raw selects, custom text sizes and capital letter labels.
 - **Asking first:** use `ConfirmAction` before deleting something, never the browser's own pop up. The button that opens it is plain red text, not a red block.
 

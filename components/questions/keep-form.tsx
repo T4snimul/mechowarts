@@ -5,6 +5,7 @@ import ActionError from "@/components/schedule/action-error";
 import { useScheduleAction } from "@/components/schedule/use-schedule-action";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { SheetFooter } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { keepQuestion } from "@/lib/questions/community";
 
@@ -12,15 +13,18 @@ import { keepQuestion } from "@/lib/questions/community";
 export default function KeepForm({
   id,
   onDone,
+  onBack,
 }: {
   id: string;
   onDone: () => void;
+  /** Back to what the panel showed before, when this took its place. */
+  onBack?: () => void;
 }) {
   const action = useScheduleAction();
   const field = useId();
   return (
     <form
-      className="flex flex-col gap-6"
+      className="flex flex-1 flex-col gap-6"
       onSubmit={(event) => {
         event.preventDefault();
         const reply = String(new FormData(event.currentTarget).get("reply"));
@@ -41,10 +45,17 @@ export default function KeepForm({
           Whoever reported it gets this answer. No XP for this one.
         </p>
       </div>
-      <ActionError error={action.error} />
-      <Button disabled={action.pending} className="self-start">
-        {action.pending ? "Sending…" : "Send answer"}
-      </Button>
+      <SheetFooter>
+        <ActionError error={action.error} className="w-full" />
+        <Button disabled={action.pending}>
+          {action.pending ? "Sending…" : "Send answer"}
+        </Button>
+        {onBack && (
+          <Button type="button" variant="ghost" onClick={onBack}>
+            Back
+          </Button>
+        )}
+      </SheetFooter>
     </form>
   );
 }

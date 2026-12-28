@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -146,132 +148,134 @@ function Chosen({ code, onDone }: { code: string; onDone: () => void }) {
   const busy = !!sent || reading > 0;
   return (
     <form
-      className="flex flex-1 flex-col gap-5 px-6"
+      className="contents"
       onSubmit={(event) => {
         event.preventDefault();
         void send();
       }}
     >
-      <label
-        onDragOver={(event) => {
-          event.preventDefault();
-          setOver(true);
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(event) => {
-          event.preventDefault();
-          setOver(false);
-          if (!busy) void read([...event.dataTransfer.files]);
-        }}
-        className={cn(
-          "border-dash has-focus-visible:ring-ring/40 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 text-center has-focus-visible:ring-3",
-          items.length ? "py-4" : "py-12",
-          over && "border-action bg-selected",
-          busy && "pointer-events-none opacity-60",
-        )}
-      >
-        <ImagePlus aria-hidden className="text-action size-7" />
-        <span className="text-action text-base font-semibold">
-          {reading
-            ? `Reading ${photosText(reading)}…`
-            : items.length
-              ? "Choose more"
-              : "Choose photos"}
-        </span>
-        {!items.length && (
-          <span className="text-muted-foreground text-sm">
-            Up to {MOST_AT_ONCE} at a time. On a computer you can also drop them
-            here.
-          </span>
-        )}
-        <input
-          type="file"
-          // Phones then turn their own kind of photo into a JPG.
-          accept="image/jpeg,image/png,image/webp"
-          multiple
-          disabled={busy}
-          className="sr-only"
-          onChange={(event) => {
-            const files = [...(event.target.files ?? [])];
-            // The same photo can be chosen again after it was taken away.
-            event.target.value = "";
-            void read(files);
+      <SheetBody className="gap-5">
+        <label
+          onDragOver={(event) => {
+            event.preventDefault();
+            setOver(true);
           }}
-        />
-      </label>
-      {unread.map((text) => (
-        <p key={text} role="alert" className="text-danger text-sm">
-          {text}
-        </p>
-      ))}
-      <ul className="divide-line divide-y">
-        {items.map((item) => (
-          <li key={item.key} className="flex gap-4 py-4 first:pt-0">
-            {/* eslint-disable-next-line @next/next/no-img-element -- still on this device */}
-            <img
-              src={item.picture}
-              alt={item.name}
-              className="bg-muted size-24 shrink-0 rounded-lg object-cover"
-            />
-            <div className="grid min-w-0 flex-1 gap-2">
-              <Input
-                aria-label={"Caption for " + item.name}
-                placeholder="Caption (optional)"
-                value={item.caption}
-                maxLength={LONGEST_CAPTION}
-                autoComplete="off"
-                disabled={!!sent}
-                onChange={(event) =>
-                  set(item.key, { caption: event.target.value })
-                }
+          onDragLeave={() => setOver(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setOver(false);
+            if (!busy) void read([...event.dataTransfer.files]);
+          }}
+          className={cn(
+            "border-dash has-focus-visible:ring-ring/40 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 text-center has-focus-visible:ring-3",
+            items.length ? "py-4" : "py-12",
+            over && "border-action bg-selected",
+            busy && "pointer-events-none opacity-60",
+          )}
+        >
+          <ImagePlus aria-hidden className="text-action size-7" />
+          <span className="text-action text-base font-semibold">
+            {reading
+              ? `Reading ${photosText(reading)}…`
+              : items.length
+                ? "Choose more"
+                : "Choose photos"}
+          </span>
+          {!items.length && (
+            <span className="text-muted-foreground text-sm">
+              Up to {MOST_AT_ONCE} at a time. On a computer you can also drop
+              them here.
+            </span>
+          )}
+          <input
+            type="file"
+            // Phones then turn their own kind of photo into a JPG.
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            disabled={busy}
+            className="sr-only"
+            onChange={(event) => {
+              const files = [...(event.target.files ?? [])];
+              // The same photo can be chosen again after it was taken away.
+              event.target.value = "";
+              void read(files);
+            }}
+          />
+        </label>
+        {unread.map((text) => (
+          <p key={text} role="alert" className="text-danger text-sm">
+            {text}
+          </p>
+        ))}
+        <ul className="divide-line divide-y">
+          {items.map((item) => (
+            <li key={item.key} className="flex gap-4 py-4 first:pt-0">
+              {/* eslint-disable-next-line @next/next/no-img-element -- still on this device */}
+              <img
+                src={item.picture}
+                alt={item.name}
+                className="bg-muted size-24 shrink-0 rounded-lg object-cover"
               />
-              <div className="flex items-center gap-2">
+              <div className="grid min-w-0 flex-1 gap-2">
                 <Input
-                  id={id + item.key}
-                  type="date"
-                  aria-label={"Day " + item.name + " was taken"}
-                  required
-                  min="2000-01-01"
-                  max={todayInDhaka()}
-                  value={item.takenOn}
+                  aria-label={"Caption for " + item.name}
+                  placeholder="Caption (optional)"
+                  value={item.caption}
+                  maxLength={LONGEST_CAPTION}
+                  autoComplete="off"
                   disabled={!!sent}
                   onChange={(event) =>
-                    set(item.key, { takenOn: event.target.value })
+                    set(item.key, { caption: event.target.value })
                   }
-                  className="min-w-0 flex-1"
                 />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={"Leave out " + item.name}
-                  title="Leave it out"
-                  disabled={!!sent}
-                  onClick={() => drop(item)}
-                >
-                  <X aria-hidden />
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id={id + item.key}
+                    type="date"
+                    aria-label={"Day " + item.name + " was taken"}
+                    required
+                    min="2000-01-01"
+                    max={todayInDhaka()}
+                    value={item.takenOn}
+                    disabled={!!sent}
+                    onChange={(event) =>
+                      set(item.key, { takenOn: event.target.value })
+                    }
+                    className="min-w-0 flex-1"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={"Leave out " + item.name}
+                    title="Leave it out"
+                    disabled={!!sent}
+                    onClick={() => drop(item)}
+                  >
+                    <X aria-hidden />
+                  </Button>
+                </div>
+                {item.error && (
+                  <p role="alert" className="text-danger text-sm">
+                    {item.error}
+                  </p>
+                )}
               </div>
-              {item.error && (
-                <p role="alert" className="text-danger text-sm">
-                  {item.error}
-                </p>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
-      {!!items.length && (
-        <div className="bg-popover sticky bottom-0 mt-auto pt-3 pb-6">
-          <Button className="w-full" disabled={busy}>
-            {sent
-              ? `Adding ${Math.min(sent.done + 1, sent.all)} of ${sent.all}…`
-              : items.some(({ error }) => error)
-                ? "Try again"
-                : "Add " + photosText(items.length)}
-          </Button>
-        </div>
-      )}
+            </li>
+          ))}
+        </ul>
+        {!!items.length && (
+          <SheetFooter>
+            <Button disabled={busy}>
+              {sent
+                ? `Adding ${Math.min(sent.done + 1, sent.all)} of ${sent.all}…`
+                : items.some(({ error }) => error)
+                  ? "Try again"
+                  : "Add " + photosText(items.length)}
+            </Button>
+          </SheetFooter>
+        )}
+      </SheetBody>
     </form>
   );
 }

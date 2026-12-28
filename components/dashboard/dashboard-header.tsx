@@ -18,12 +18,13 @@ import { cn } from "@/lib/utils";
 import { openToGuests } from "@/lib/guest-rules";
 import OwnStats, { LevelBadge, type StatsPromise } from "./own-stats";
 import { profilePlace, tabHref, type Place, type Tab } from "./places";
+import QuickSwitches, { type QuickProps } from "./quick-switches";
 
 /**
  * The same bar on every page: the pages of this place on the left, then chat
  * and notifications. Phones keep the pages in a menu under the page's name, and
- * open Profile and the student's numbers from their picture. The sidebar holds
- * both on desktop.
+ * open Profile, the student's numbers and the quick switches from their picture.
+ * The sidebar holds them on desktop.
  * Only the search and filters of the People pages join them. Other tools
  * belong in their page.
  */
@@ -35,6 +36,7 @@ export default function DashboardHeader({
   guest = false,
   profile,
   stats,
+  quick,
   navigating,
   onNavigate,
 }: {
@@ -45,6 +47,7 @@ export default function DashboardHeader({
   guest?: boolean;
   profile: StudentProfile | null;
   stats?: StatsPromise;
+  quick: QuickProps;
   /** Another page is loading, so this page's tools no longer apply. */
   navigating: boolean;
   onNavigate: (href: string) => void;
@@ -181,7 +184,9 @@ export default function DashboardHeader({
                 name={profile?.fullName ?? "Student"}
                 photo={profile?.imageUrl ?? undefined}
               />
-              {stats && <LevelBadge stats={stats} />}
+              {stats && quick.chosen?.includes("level") && (
+                <LevelBadge stats={stats} />
+              )}
             </button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-64 gap-2 p-2 lg:hidden">
@@ -199,11 +204,17 @@ export default function DashboardHeader({
               </span>
               <span className="text-action shrink-0 text-sm">Profile</span>
             </Link>
-            {stats && (
-              <div className="border-line border-t pt-2">
-                <OwnStats stats={stats} onNavigate={leave} guest={guest} />
-              </div>
-            )}
+            <div className="border-line grid gap-1 border-t pt-2">
+              {stats && (
+                <OwnStats
+                  stats={stats}
+                  chosen={quick.chosen ?? []}
+                  onNavigate={leave}
+                  guest={guest}
+                />
+              )}
+              <QuickSwitches {...quick} side="bottom" />
+            </div>
           </PopoverContent>
         </Popover>
       </div>

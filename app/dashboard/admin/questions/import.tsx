@@ -6,7 +6,7 @@ import ActionError from "@/components/schedule/action-error";
 import { useScheduleAction } from "@/components/schedule/use-schedule-action";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { SheetClose } from "@/components/ui/sheet";
+import { SheetClose, SheetFooter } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { importQuestions, type ImportProblem } from "@/lib/questions/actions";
 import { manageHref } from "@/lib/questions/marking";
@@ -121,7 +121,7 @@ export default function ImportQuestions({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-1 flex-col gap-6">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <input
           ref={input}
@@ -163,7 +163,6 @@ export default function ImportQuestions({
           {example(course, topic)}
         </pre>
       </details>
-      <ActionError error={action.error} />
       {report && (
         <section role="status" className="flex flex-col gap-2">
           <h3 className="text-section">
@@ -207,7 +206,8 @@ export default function ImportQuestions({
           )}
         </section>
       )}
-      <div className="flex flex-wrap gap-2">
+      <SheetFooter>
+        <ActionError error={action.error} className="w-full" />
         <Button
           disabled={action.pending || !text.trim() || report?.good === 0}
           onClick={() => send(!!report)}
@@ -221,7 +221,7 @@ export default function ImportQuestions({
         <SheetClose asChild>
           <Button variant="ghost">Cancel</Button>
         </SheetClose>
-      </div>
+      </SheetFooter>
     </div>
   );
 }

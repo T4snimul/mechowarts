@@ -11,6 +11,7 @@ import {
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { SheetFooter } from "@/components/ui/sheet";
 import NewPasswordForm from "@/components/new-password-form";
 import FilterPills from "@/components/shared/filter-pills";
 import PersonCard from "@/components/shared/person-card";
@@ -289,7 +290,7 @@ export default function Users({
             },
           ]}
         />
-        <div className="grid gap-2 empty:hidden [&_button]:w-full">
+        <SheetFooter className="grid empty:hidden sm:grid-cols-2 [&_button]:w-full">
           {admin && (
             <PlaceStudent
               student={user}
@@ -344,7 +345,7 @@ export default function Users({
               setNotice(`The account of ${user.name} (${roll}) was deleted.`);
             }}
           />
-        </div>
+        </SheetFooter>
       </PersonCard>
     );
   }

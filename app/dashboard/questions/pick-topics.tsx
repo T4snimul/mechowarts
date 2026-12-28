@@ -7,8 +7,10 @@ import { TickList } from "@/components/shared/course-topics";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -69,7 +71,7 @@ export default function PickTopics({
             Tick as many as you like, such as those of your next class test.
           </SheetDescription>
         </SheetHeader>
-        <div className="flex flex-col gap-6 px-6 pb-6">
+        <SheetBody>
           <TickList
             legend="Topics"
             search="Search topics"
@@ -81,7 +83,7 @@ export default function PickTopics({
             tall
             onChange={setChosen}
           />
-          <div className="flex flex-wrap gap-2">
+          <SheetFooter>
             <Button disabled={!total || pending} onClick={() => go()}>
               {total
                 ? `Practise ${counted(total, "question")}`
@@ -94,8 +96,8 @@ export default function PickTopics({
             >
               Read them all
             </Button>
-          </div>
-        </div>
+          </SheetFooter>
+        </SheetBody>
       </SheetContent>
     </Sheet>
   );

@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { openToGuests } from "@/lib/guest-rules";
 import OwnStats, { type StatsPromise } from "./own-stats";
 import { places, profilePlace } from "./places";
+import QuickSwitches, { type QuickProps } from "./quick-switches";
 
 type MenuProps = {
   /** The label of the place on screen. */
@@ -26,8 +27,8 @@ const shown = (guest?: boolean) =>
 const chosen = "bg-selected text-action font-semibold";
 
 /**
- * The places down the side of large screens, with your numbers and your profile
- * at the foot.
+ * The places down the side of large screens. Your numbers, the switches you use
+ * most and your profile are at the foot.
  */
 export default function DashboardSidebar({
   current,
@@ -35,11 +36,13 @@ export default function DashboardSidebar({
   guest,
   profile,
   stats,
+  quick,
   collapsed,
   onToggleCollapse,
 }: MenuProps & {
   profile: StudentProfile | null;
   stats?: StatsPromise;
+  quick: QuickProps;
   collapsed: boolean;
   onToggleCollapse: () => void;
 }) {
@@ -116,19 +119,24 @@ export default function DashboardSidebar({
             );
           })}
         </div>
-        {stats && (
-          <div
-            data-guide="own-stats"
-            className={cn("border-line border-t", collapsed ? "p-1" : "p-3")}
-          >
+        <div
+          data-guide="own-stats"
+          className={cn(
+            "border-line grid gap-1 border-t",
+            collapsed ? "p-1" : "p-3",
+          )}
+        >
+          {stats && (
             <OwnStats
               stats={stats}
+              chosen={quick.chosen ?? []}
               onNavigate={onNavigate}
               guest={guest}
               narrow={collapsed}
             />
-          </div>
-        )}
+          )}
+          <QuickSwitches {...quick} narrow={collapsed} side="right" />
+        </div>
         <div className={cn("border-line border-t p-3", guest && "hidden")}>
           <WarmLink
             href={profilePlace.href}
@@ -172,10 +180,7 @@ export function TabBar({ current, onNavigate, guest }: MenuProps) {
   return (
     <nav
       aria-label="Main menu"
-      className={cn(
-        "border-line bg-sheet z-40 grid shrink-0 gap-1 border-t p-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden",
-        guest ? "grid-cols-4" : "grid-cols-5",
-      )}
+      className="border-line bg-sheet z-40 grid shrink-0 auto-cols-fr grid-flow-col gap-1 border-t p-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden"
     >
       {shown(guest).map(({ label, href, icon: Icon }) => {
         const active = label === current;

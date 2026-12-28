@@ -13,8 +13,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -61,15 +63,13 @@ export function AddNote(choices: NoteFormChoices) {
             that are yours to share.
           </SheetDescription>
         </SheetHeader>
-        <div className="px-6 pb-6">
-          <NoteForm
-            {...choices}
-            onDone={(id) => {
-              setOpen(false);
-              router.push(noteHref(id));
-            }}
-          />
-        </div>
+        <NoteForm
+          {...choices}
+          onDone={(id) => {
+            setOpen(false);
+            router.push(noteHref(id));
+          }}
+        />
       </SheetContent>
     </Sheet>
   );
@@ -82,6 +82,7 @@ type Extras = {
 };
 const NOTHING: Extras = { topics: [], slides: [], books: [] };
 
+/** The fields and the button of a side panel. */
 export default function NoteForm({
   courses,
   level,
@@ -169,206 +170,212 @@ export default function NoteForm({
 
   return (
     <form
-      className="flex flex-col gap-6"
+      className="contents"
       onSubmit={(event) => {
         event.preventDefault();
         submit(new FormData(event.currentTarget));
       }}
     >
-      {!note && paid && (
+      <SheetBody>
+        {!note && paid && (
+          <div className="grid gap-2">
+            <FilterPills
+              label="Price"
+              value={kind}
+              onChange={(next) => setKind(next as typeof kind)}
+              options={[
+                { value: "free", label: "Free" },
+                { value: "paid", label: "Paid" },
+              ]}
+            />
+            <p className="text-muted-foreground text-sm">
+              {kind === "free"
+                ? "A link to your notes on Google Drive."
+                : "We keep the pages encrypted and nobody can download them. You add the pages in the next step."}
+            </p>
+          </div>
+        )}
         <div className="grid gap-2">
-          <FilterPills
-            label="Price"
-            value={kind}
-            onChange={(next) => setKind(next as typeof kind)}
-            options={[
-              { value: "free", label: "Free" },
-              { value: "paid", label: "Paid" },
-            ]}
-          />
-          <p className="text-muted-foreground text-sm">
-            {kind === "free"
-              ? "A link to your notes on Google Drive."
-              : "We keep the pages encrypted and nobody can download them. You add the pages in the next step."}
-          </p>
-        </div>
-      )}
-      <div className="grid gap-2">
-        <Label htmlFor={field + "title"}>Title</Label>
-        <Input
-          id={field + "title"}
-          name="title"
-          required
-          minLength={3}
-          maxLength={120}
-          defaultValue={note?.title}
-          placeholder="Fourier series, solved examples"
-        />
-      </div>
-      <CourseTopics
-        courses={courses}
-        level={level}
-        course={course}
-        onCourse={pick}
-        topics={extras && extras.topics}
-        chosen={topics}
-        onChosen={setTopics}
-      />
-      {kind === "free" ? (
-        <div className="grid gap-2">
-          <Label htmlFor={field + "drive"}>Google Drive link</Label>
+          <Label htmlFor={field + "title"}>Title</Label>
           <Input
-            id={field + "drive"}
-            name="driveUrl"
-            inputMode="url"
-            autoCapitalize="none"
+            id={field + "title"}
+            name="title"
             required
-            defaultValue={note?.driveUrl ?? undefined}
-            placeholder="https://drive.google.com/…"
-            aria-describedby={field + "drive-help"}
+            minLength={3}
+            maxLength={120}
+            defaultValue={note?.title}
+            placeholder="Fourier series, solved examples"
           />
-          <p
-            id={field + "drive-help"}
-            className="text-muted-foreground text-sm"
-          >
-            A file or a folder. In Drive, choose Share, then Anyone with the
-            link.
-          </p>
         </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="grid content-start gap-2">
-            <Label htmlFor={field + "price"}>Price, in taka</Label>
-            <Input
-              id={field + "price"}
-              name="price"
-              type="number"
-              inputMode="numeric"
-              required
-              min={LOWEST_NOTE_PRICE}
-              max={HIGHEST_NOTE_PRICE}
-              defaultValue={note?.price ?? undefined}
-            />
-          </div>
-          <div className="grid content-start gap-2">
-            <Label htmlFor={field + "pay"}>Your bKash number</Label>
-            <Input
-              id={field + "pay"}
-              name="payTo"
-              type="tel"
-              required
-              autoComplete="tel-national"
-              defaultValue={note?.payTo ?? undefined}
-              placeholder="01712345678"
-              aria-describedby={field + "pay-help"}
-            />
-          </div>
-          <p
-            id={field + "pay-help"}
-            className="text-muted-foreground text-sm sm:col-span-2"
-          >
-            Students see this number and pay you directly. All of it is yours.
-          </p>
-        </div>
-      )}
-      <div className="grid gap-2">
-        <Label htmlFor={field + "about"}>About these notes, if you like</Label>
-        <Textarea
-          id={field + "about"}
-          name="about"
-          maxLength={1000}
-          defaultValue={note?.about ?? undefined}
-          placeholder="Handwritten, with every problem from the last five class tests."
+        <CourseTopics
+          courses={courses}
+          level={level}
+          course={course}
+          onCourse={pick}
+          topics={extras && extras.topics}
+          chosen={topics}
+          onChosen={setTopics}
         />
-      </div>
-      {course && extras && (
-        <>
-          <TickList
-            key={course + "slides"}
-            search="Search slides"
-            legend="Slides that go with them"
-            options={files(extras.slides)}
-            chosen={slides}
-            onChange={setSlides}
-          />
-          <TickList
-            key={course + "books"}
-            search="Search books"
-            legend="Books that go with them"
-            options={files(extras.books)}
-            chosen={books}
-            onChange={setBooks}
-          />
-        </>
-      )}
-      <fieldset className="grid gap-3">
-        <legend className="mb-2 text-sm font-medium">
-          Other links, such as YouTube videos
-        </legend>
-        {links.map((link, i) => (
-          <div
-            key={link.key}
-            className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto]"
-          >
+        {kind === "free" ? (
+          <div className="grid gap-2">
+            <Label htmlFor={field + "drive"}>Google Drive link</Label>
             <Input
-              aria-label={`Title of link ${i + 1}`}
-              placeholder="Title"
-              required
-              maxLength={160}
-              value={link.title}
-              onChange={(e) => change(link.key, { title: e.target.value })}
-            />
-            <Input
-              aria-label={`Address of link ${i + 1}`}
-              placeholder="https://…"
+              id={field + "drive"}
+              name="driveUrl"
               inputMode="url"
               autoCapitalize="none"
               required
-              className="max-sm:col-start-1 max-sm:row-start-2"
-              value={link.url}
-              onChange={(e) => change(link.key, { url: e.target.value })}
+              defaultValue={note?.driveUrl ?? undefined}
+              placeholder="https://drive.google.com/…"
+              aria-describedby={field + "drive-help"}
             />
+            <p
+              id={field + "drive-help"}
+              className="text-muted-foreground text-sm"
+            >
+              A file or a folder. In Drive, choose Share, then Anyone with the
+              link.
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid content-start gap-2">
+              <Label htmlFor={field + "price"}>Price, in taka</Label>
+              <Input
+                id={field + "price"}
+                name="price"
+                type="number"
+                inputMode="numeric"
+                required
+                min={LOWEST_NOTE_PRICE}
+                max={HIGHEST_NOTE_PRICE}
+                defaultValue={note?.price ?? undefined}
+              />
+            </div>
+            <div className="grid content-start gap-2">
+              <Label htmlFor={field + "pay"}>Your bKash number</Label>
+              <Input
+                id={field + "pay"}
+                name="payTo"
+                type="tel"
+                required
+                autoComplete="tel-national"
+                defaultValue={note?.payTo ?? undefined}
+                placeholder="01712345678"
+                aria-describedby={field + "pay-help"}
+              />
+            </div>
+            <p
+              id={field + "pay-help"}
+              className="text-muted-foreground text-sm sm:col-span-2"
+            >
+              Students see this number and pay you directly. All of it is yours.
+            </p>
+          </div>
+        )}
+        <div className="grid gap-2">
+          <Label htmlFor={field + "about"}>
+            About these notes, if you like
+          </Label>
+          <Textarea
+            id={field + "about"}
+            name="about"
+            maxLength={1000}
+            defaultValue={note?.about ?? undefined}
+            placeholder="Handwritten, with every problem from the last five class tests."
+          />
+        </div>
+        {course && extras && (
+          <>
+            <TickList
+              key={course + "slides"}
+              search="Search slides"
+              legend="Slides that go with them"
+              options={files(extras.slides)}
+              chosen={slides}
+              onChange={setSlides}
+            />
+            <TickList
+              key={course + "books"}
+              search="Search books"
+              legend="Books that go with them"
+              options={files(extras.books)}
+              chosen={books}
+              onChange={setBooks}
+            />
+          </>
+        )}
+        <fieldset className="grid gap-3">
+          <legend className="mb-2 text-sm font-medium">
+            Other links, such as YouTube videos
+          </legend>
+          {links.map((link, i) => (
+            <div
+              key={link.key}
+              className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto]"
+            >
+              <Input
+                aria-label={`Title of link ${i + 1}`}
+                placeholder="Title"
+                required
+                maxLength={160}
+                value={link.title}
+                onChange={(e) => change(link.key, { title: e.target.value })}
+              />
+              <Input
+                aria-label={`Address of link ${i + 1}`}
+                placeholder="https://…"
+                inputMode="url"
+                autoCapitalize="none"
+                required
+                className="max-sm:col-start-1 max-sm:row-start-2"
+                value={link.url}
+                onChange={(e) => change(link.key, { url: e.target.value })}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={`Remove link ${i + 1}`}
+                onClick={() => setLinks(links.filter((l) => l !== link))}
+              >
+                <X aria-hidden />
+              </Button>
+            </div>
+          ))}
+          {links.length < MOST_LINKS && (
             <Button
               type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={`Remove link ${i + 1}`}
-              onClick={() => setLinks(links.filter((l) => l !== link))}
+              variant="outline"
+              className="justify-self-start"
+              onClick={() =>
+                setLinks([
+                  ...links,
+                  {
+                    key: Math.max(-1, ...links.map((l) => l.key)) + 1,
+                    title: "",
+                    url: "",
+                  },
+                ])
+              }
             >
-              <X aria-hidden />
+              <Plus aria-hidden /> Add a link
             </Button>
-          </div>
-        ))}
-        {links.length < MOST_LINKS && (
-          <Button
-            type="button"
-            variant="outline"
-            className="justify-self-start"
-            onClick={() =>
-              setLinks([
-                ...links,
-                {
-                  key: Math.max(-1, ...links.map((l) => l.key)) + 1,
-                  title: "",
-                  url: "",
-                },
-              ])
-            }
-          >
-            <Plus aria-hidden /> Add a link
+          )}
+        </fieldset>
+        <SheetFooter>
+          <ActionError error={action.error} className="w-full" />
+          <Button disabled={action.pending}>
+            {action.pending
+              ? "Saving…"
+              : note
+                ? "Save changes"
+                : kind === "free"
+                  ? "Share notes"
+                  : "Next, add the pages"}
           </Button>
-        )}
-      </fieldset>
-      <ActionError error={action.error} />
-      <Button disabled={action.pending} className="self-start">
-        {action.pending
-          ? "Saving…"
-          : note
-            ? "Save changes"
-            : kind === "free"
-              ? "Share notes"
-              : "Next, add the pages"}
-      </Button>
+        </SheetFooter>
+      </SheetBody>
     </form>
   );
 }

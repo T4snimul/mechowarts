@@ -16,8 +16,10 @@ import {
 } from "@/components/ui/select";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
@@ -95,7 +97,7 @@ export default function NewSemesterSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-lg">
+      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
         <SheetHeader>
           <SheetTitle>New semester</SheetTitle>
           <SheetDescription>
@@ -103,8 +105,7 @@ export default function NewSemesterSheet({
             teachers and timetable are ready.
           </SheetDescription>
         </SheetHeader>
-        <div className="flex-1 space-y-4 overflow-y-auto px-6 pb-6">
-          <ActionError error={action.error} />
+        <SheetBody className="gap-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="new-semester-level">Level</Label>
@@ -187,19 +188,22 @@ export default function NewSemesterSheet({
             The draft starts with the {level} courses, credits and syllabuses.
             Assign teachers after creation.
           </p>
-          <Button
-            type="button"
-            onClick={submit}
-            disabled={
-              action.pending ||
-              !firstDate ||
-              !session ||
-              (options.length > 0 && !electiveCode)
-            }
-          >
-            Create draft semester
-          </Button>
-        </div>
+          <SheetFooter>
+            <ActionError error={action.error} className="w-full" />
+            <Button
+              type="button"
+              onClick={submit}
+              disabled={
+                action.pending ||
+                !firstDate ||
+                !session ||
+                (options.length > 0 && !electiveCode)
+              }
+            >
+              Create draft semester
+            </Button>
+          </SheetFooter>
+        </SheetBody>
       </SheetContent>
     </Sheet>
   );

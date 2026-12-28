@@ -36,7 +36,7 @@ export const guides: Record<string, GuideStep[]> = {
       // The first is the sidebar, the second a phone.
       target: '[data-guide="own-stats"], [data-guide="you"]',
       title: "This is you",
-      text: "Your level, league, CGPA and focus time stay with your picture. Your profile is there too.",
+      text: "Your stats, dark mode and profile stay here. The sliders choose which stats you see.",
     },
   ],
   Theories: [
@@ -490,7 +490,7 @@ const hints: Record<string, string[]> = {
     "The championship is on Friday, from 8 PM to 10 PM. It takes 25 minutes.",
     "Found a wrong answer in the question bank? Report it and earn XP.",
     "A quick test has ten questions and takes fifteen minutes.",
-    "Challenge classmates in the question bank. You all get the same questions.",
+    "Challenge a classmate from Today, People or Chat. You both get the same questions.",
     "Read a whole past paper on one page before you take it as a test.",
   ],
   Calendar: [
@@ -506,7 +506,7 @@ const hints: Record<string, string[]> = {
   Chat: ["Make a group for your lab team or project."],
   Profile: [
     "You can share each detail with a different group of people.",
-    "Dark mode is in the settings on your profile.",
+    "Choose which stats stay in the menu with the sliders beside dark mode.",
   ],
 };
 

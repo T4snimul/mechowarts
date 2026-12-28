@@ -182,24 +182,30 @@ function GraduateCard({
           series + " Series"
         )
       }
+      actions={
+        ((account && !own) || own || admin) && (
+          <>
+            {account && !own && (
+              <Button asChild>
+                <Link href={"/dashboard/chat?thread=" + roll}>
+                  <MessageSquare aria-hidden />
+                  Message
+                </Link>
+              </Button>
+            )}
+            {(own || admin) && (
+              <WorkplaceForm person={person} own={own}>
+                <Button variant="outline">
+                  <MapPin aria-hidden />
+                  {work ? "Change the workplace" : "Add the workplace"}
+                </Button>
+              </WorkplaceForm>
+            )}
+          </>
+        )
+      }
     >
       <PersonDetails lines={lines} />
-      {account && !own && (
-        <Button asChild>
-          <Link href={"/dashboard/chat?thread=" + roll}>
-            <MessageSquare aria-hidden />
-            Message
-          </Link>
-        </Button>
-      )}
-      {(own || admin) && (
-        <WorkplaceForm person={person} own={own}>
-          <Button variant="outline">
-            <MapPin aria-hidden />
-            {work ? "Change the workplace" : "Add the workplace"}
-          </Button>
-        </WorkplaceForm>
-      )}
     </PersonCard>
   );
 }

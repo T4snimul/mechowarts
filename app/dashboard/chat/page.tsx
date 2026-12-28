@@ -2,6 +2,8 @@ import { requireStudent, getStudentSession } from "@/lib/student-session";
 import { studentDirectory, studentRoll } from "@/lib/student-directory";
 import { refreshChat } from "@/lib/chat/actions";
 import { GROUP, isThreadId } from "@/lib/chat/model";
+import { classmates } from "@/lib/challenges/data";
+import { getScheduleAccess } from "@/lib/schedule/access";
 import Chat from "@/components/chat/chat";
 
 export const metadata = { title: "Chat" };
@@ -23,15 +25,21 @@ export default async function ChatPage({
     isThreadId(requested) && requested !== studentRoll(session.profile)
       ? requested
       : undefined;
-  const [directory, initial] = await Promise.all([
+  const access = await getScheduleAccess();
+  const [directory, initial, rivals] = await Promise.all([
     studentDirectory(),
     refreshChat(initialThread ?? GROUP),
+    access?.ownSeriesConfigured &&
+    !access.graduatedSeries.includes(access.ownSeries)
+      ? classmates(access)
+      : [],
   ]);
   return (
     <Chat
       key={initial.me}
       initial={initial}
       initialThread={initialThread}
+      rivals={rivals.map(({ roll }) => roll)}
       {...directory}
     />
   );

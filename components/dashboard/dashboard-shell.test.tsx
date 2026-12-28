@@ -38,6 +38,10 @@ vi.mock("next/link", () => ({
     />
   ),
 }));
+const setTheme = vi.hoisted(() => vi.fn());
+vi.mock("next-themes", () => ({
+  useTheme: () => ({ resolvedTheme: "light", setTheme }),
+}));
 const route = vi.hoisted(() => ({ path: "", query: "" }));
 vi.mock("next/navigation", () => ({
   usePathname: () => route.path,
@@ -133,8 +137,10 @@ it("keeps your numbers in the sidebar, and behind your picture on phones", async
     size: 700,
     tier: 2,
     place: 3,
+    weekXp: 340,
     cgpa: 362,
     focusMinutes: 200,
+    focusToday: 25,
   };
   const draw = (props: Props) =>
     act(async () => {
@@ -182,6 +188,76 @@ it("keeps your numbers in the sidebar, and behind your picture on phones", async
   await draw({ stats: Promise.resolve(null) });
   expect(screen.queryByRole("list", { name: "Your stats" })).toBeNull();
   expect(within(menus()[0]).getByRole("link", { name: "People" })).toBeTruthy();
+});
+
+it("lets a student choose which numbers stay in view", async () => {
+  const user = userEvent.setup();
+  const stats = Promise.resolve({
+    level: 7,
+    xp: 2360,
+    done: 260,
+    size: 700,
+    tier: 2,
+    place: 3,
+    weekXp: 340,
+    cgpa: 362,
+    focusMinutes: 200,
+    focusToday: 25,
+  });
+  await act(async () => {
+    render(shell({ profile: rollStudent, stats, defaultStats: ["level"] }));
+  });
+  const side = within(menus()[0]);
+  const kept = vi.spyOn(document, "cookie", "set");
+  const shown = () =>
+    within(side.getByRole("list", { name: "Your stats" }))
+      .getAllByRole("link")
+      .map((link) => link.textContent);
+  expect(shown()).toEqual(["Level 72,360 XP"]);
+  const you = screen.getByRole("button", { name: "Your profile and stats" });
+  expect(you.textContent).toContain("Level 7");
+
+  await user.click(side.getByRole("button", { name: "Choose your stats" }));
+  const box = (name: string) => screen.getByRole("checkbox", { name });
+  await user.click(box("Focus today"));
+  await user.click(box("XP this week"));
+  await user.click(box("Level and XP"));
+  expect(shown()).toEqual(["XP this week340", "Focus today25 min"]);
+  // The level is not on the picture either.
+  expect(you.textContent).not.toContain("Level 7");
+  expect(kept.mock.lastCall?.[0]).toMatch(/^sidebar-stats=week\.today;/);
+
+  await user.click(box("Focus today"));
+  await user.click(box("XP this week"));
+  expect(kept.mock.lastCall?.[0]).toMatch(/^sidebar-stats=none;/);
+  expect(side.queryByRole("list", { name: "Your stats" })).toBeNull();
+  // The way back stays.
+  expect(side.getByRole("button", { name: "Choose your stats" })).toBeTruthy();
+});
+
+it("keeps dark mode and admin editing within reach of every page", async () => {
+  const user = userEvent.setup();
+  render(shell({ profile: rollStudent }));
+  const side = () => within(menus()[0]);
+  await user.click(side().getByRole("switch", { name: "Dark mode" }));
+  expect(setTheme).toHaveBeenCalledWith("dark");
+  // Students don't see what only the administrator can do.
+  expect(side().queryByRole("switch", { name: "Admin editing" })).toBeNull();
+  cleanup();
+
+  const toggleEditing = vi.fn(async () => {});
+  render(shell({ profile: rollStudent, editing: false, toggleEditing }));
+  const admin = side().getByRole("switch", { name: "Admin editing" });
+  expect(admin.getAttribute("aria-checked")).toBe("false");
+  await user.click(admin);
+  expect(toggleEditing).toHaveBeenCalledTimes(1);
+  // Phones have them behind the student's picture.
+  await user.click(
+    screen.getByRole("button", { name: "Your profile and stats" }),
+  );
+  const panel = within(screen.getByRole("dialog"));
+  expect(panel.getByRole("switch", { name: "Dark mode" })).toBeTruthy();
+  expect(panel.getByRole("switch", { name: "Admin editing" })).toBeTruthy();
 });
 
 it("puts chat and notifications in the bar of every page", () => {

@@ -10,7 +10,6 @@ import {
 } from "@/lib/challenges/actions";
 import { closesFor, seenBy, type Entry } from "@/lib/challenges/rules";
 import Challenge, { ChallengeList, Invitations } from "./challenge";
-import SendChallenge from "./send-challenge";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -156,63 +155,6 @@ it("shows the marks at the end, and plays again with one press", async () => {
   expect(router.push).toHaveBeenCalledWith(
     "/dashboard/questions?challenge=new",
   );
-});
-
-const classmates = Array.from({ length: 8 }, (_, i) => ({
-  roll: "240801" + i,
-  name: "Student " + i,
-}));
-const sheet = (quick: number) =>
-  render(
-    <SendChallenge
-      course="EEE 2297"
-      quick={quick}
-      topics={["Convolution", "Sampling"]}
-      classmates={classmates}
-    />,
-  );
-
-it("sends the same questions to at most five classmates", async () => {
-  sheet(12);
-  await userEvent.click(button("Challenge"));
-  expect(button("Send challenge")).toHaveProperty("disabled", true);
-  // There are not enough questions for 20.
-  expect(screen.queryByRole("button", { name: /^20 / })).toBeNull();
-  await userEvent.click(button("5 in 8 min"));
-  for (const { name } of classmates.slice(0, 6))
-    await userEvent.click(
-      screen.getByRole("checkbox", { name: new RegExp(name) }),
-    );
-  await userEvent.click(screen.getByRole("checkbox", { name: "Sampling" }));
-  await userEvent.click(button("Send challenge"));
-  expect(sendChallenge).toHaveBeenCalledWith({
-    course: "EEE 2297",
-    topics: ["Sampling"],
-    count: 5,
-    rolls: classmates.slice(0, 5).map(({ roll }) => roll),
-  });
-  expect(router.push).toHaveBeenCalledWith(
-    "/dashboard/questions?challenge=new",
-  );
-});
-
-it("says what went wrong until something else is chosen", async () => {
-  vi.mocked(sendChallenge).mockResolvedValueOnce({
-    ok: false,
-    error: "Choose more topics.",
-  });
-  sheet(12);
-  await userEvent.click(button("Challenge"));
-  await userEvent.click(screen.getByRole("checkbox", { name: /Student 1/ }));
-  await userEvent.click(button("Send challenge"));
-  expect(screen.getByRole("alert").textContent).toContain("more topics");
-  await userEvent.click(screen.getByRole("checkbox", { name: "Sampling" }));
-  expect(screen.queryByRole("alert")).toBeNull();
-});
-
-it("offers nothing without enough questions", () => {
-  sheet(4);
-  expect(screen.queryByRole("button")).toBeNull();
 });
 
 it("sorts challenges by whose turn it is", () => {

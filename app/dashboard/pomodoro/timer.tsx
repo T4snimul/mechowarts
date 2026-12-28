@@ -223,8 +223,9 @@ export default function FocusTimer({
   }
   const together = people.filter((person) => person.endsAt === end);
   const faces = session ? together : people;
-  const list = (
+  const list = (inPanel?: boolean) => (
     <People
+      inPanel={inPanel}
       people={people}
       now={seenAt}
       series={series}
@@ -331,7 +332,7 @@ export default function FocusTimer({
                       Join someone and you both finish at the same time.
                     </SheetDescription>
                   </SheetHeader>
-                  <div className="px-6 pb-6">{list}</div>
+                  {list(true)}
                 </SheetContent>
               </Sheet>
             </div>
@@ -434,7 +435,7 @@ export default function FocusTimer({
         // It starts beside the top of the dial and stays there as people come.
         className="border-line mt-16 self-start border-l pl-6 max-lg:hidden xl:max-w-80"
       >
-        {list}
+        {list()}
       </aside>
     </div>
   );

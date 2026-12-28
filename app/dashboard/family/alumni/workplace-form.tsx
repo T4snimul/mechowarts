@@ -10,8 +10,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -97,7 +99,7 @@ function Fields({
   );
   return (
     <form
-      className="grid gap-5 px-6 pb-6"
+      className="contents"
       onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
@@ -117,74 +119,78 @@ function Fields({
         );
       }}
     >
-      {!person &&
-        text("roll", "Roll number", {
+      <SheetBody className="gap-5">
+        {!person &&
+          text("roll", "Roll number", {
+            required: true,
+            inputMode: "numeric",
+            pattern: "[0-9]{2}08[0-9]{3}",
+            maxLength: 7,
+            title: "Seven digits, such as 2108001",
+            placeholder: "2108001",
+          })}
+        {!person?.account &&
+          text("name", "Name", {
+            required: true,
+            defaultValue: person?.name,
+            autoComplete: "off",
+          })}
+        {text("company", "Company or university", {
           required: true,
-          inputMode: "numeric",
-          pattern: "[0-9]{2}08[0-9]{3}",
-          maxLength: 7,
-          title: "Seven digits, such as 2108001",
-          placeholder: "2108001",
+          defaultValue: work?.company,
+          autoComplete: own ? "organization" : "off",
         })}
-      {!person?.account &&
-        text("name", "Name", {
-          required: true,
-          defaultValue: person?.name,
-          autoComplete: "off",
+        {text("job", "Job (optional)", {
+          defaultValue: work?.job,
+          placeholder: "Automation engineer",
+          autoComplete: own ? "organization-title" : "off",
         })}
-      {text("company", "Company or university", {
-        required: true,
-        defaultValue: work?.company,
-        autoComplete: own ? "organization" : "off",
-      })}
-      {text("job", "Job (optional)", {
-        defaultValue: work?.job,
-        placeholder: "Automation engineer",
-        autoComplete: own ? "organization-title" : "off",
-      })}
-      <div className="grid gap-2">
-        <Label htmlFor={id + "place"}>City</Label>
-        <PlaceField
-          id={id + "place"}
-          first={work ? placeLine(work) : ""}
-          onChange={(key) => {
-            setPlace(key);
-            setKept(false);
-            setPlaceIssue(false);
-          }}
-        />
-        {placeIssue && (
-          <p role="alert" className="text-danger text-sm">
-            Choose the city from the list.
-          </p>
-        )}
-      </div>
-      <ActionError error={action.error} />
-      <Button disabled={action.pending}>
-        {action.pending ? "Saving…" : "Show on the map"}
-      </Button>
-      {work && (
-        <ConfirmAction
-          title={own ? "Take your workplace away?" : "Take it away?"}
-          description={`${own ? "Your" : person.name + "’s"} pin disappears from the map. It can be added again.`}
-          confirm="Take away"
-          onConfirm={() =>
-            void action.run(
-              () => removeWorkplace({ roll: person.roll }),
-              onDone,
-            )
-          }
-        >
-          <Button
-            type="button"
-            variant="ghost"
-            className="text-destructive"
-            disabled={action.pending}
-          >
-            Take it off the map
+        <div className="grid gap-2">
+          <Label htmlFor={id + "place"}>City</Label>
+          <PlaceField
+            id={id + "place"}
+            first={work ? placeLine(work) : ""}
+            onChange={(key) => {
+              setPlace(key);
+              setKept(false);
+              setPlaceIssue(false);
+            }}
+          />
+          {placeIssue && (
+            <p role="alert" className="text-danger text-sm">
+              Choose the city from the list.
+            </p>
+          )}
+        </div>
+        <SheetFooter>
+          <ActionError error={action.error} className="w-full" />
+          <Button disabled={action.pending}>
+            {action.pending ? "Saving…" : "Show on the map"}
           </Button>
-        </ConfirmAction>
-      )}
+          {work && (
+            <ConfirmAction
+              title={own ? "Take your workplace away?" : "Take it away?"}
+              description={`${own ? "Your" : person.name + "’s"} pin disappears from the map. It can be added again.`}
+              confirm="Take away"
+              onConfirm={() =>
+                void action.run(
+                  () => removeWorkplace({ roll: person.roll }),
+                  onDone,
+                )
+              }
+            >
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-destructive"
+                disabled={action.pending}
+              >
+                Take it off the map
+              </Button>
+            </ConfirmAction>
+          )}
+        </SheetFooter>
+      </SheetBody>
     </form>
   );
 }

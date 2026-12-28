@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Share2 } from "lucide-react";
 import PersonAvatar from "@/components/schedule/teacher-avatar";
 import { Button } from "@/components/ui/button";
+import { SheetBody, SheetFooter } from "@/components/ui/sheet";
 import type { FocusPerson } from "@/lib/focus/data";
 import { minutesLeft, SHORTEST } from "@/lib/focus/format";
 import { andOthers } from "@/lib/schedule/names";
@@ -102,6 +103,7 @@ export default function People({
   open,
   pending,
   onJoin,
+  inPanel,
 }: {
   people: FocusPerson[];
   now: number;
@@ -114,6 +116,8 @@ export default function People({
   open: boolean;
   pending: boolean;
   onJoin: (person: FocusPerson) => void;
+  /** It fills a side panel, as on phones. */
+  inPanel?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
   const left = (person: FocusPerson) => minutesLeft(person.endsAt, now);
@@ -141,8 +145,10 @@ export default function People({
       // They closed the list of apps, or the browser doesn't allow it.
     }
   }
+  const Body = inPanel ? SheetBody : "div";
+  const Foot = inPanel ? SheetFooter : "div";
   return (
-    <div className="grid gap-6 text-base">
+    <Body className={cn("text-base", !inPanel && "grid gap-6")}>
       <List label="With you" people={together} detail={courseOf} />
       {active ? (
         <List
@@ -171,13 +177,15 @@ export default function People({
             ? `While your timer runs, ${series} Series sees your name, course and time left, and can join you.`
             : `Only you can see your timer. To let others join, change “Just me” to “${series} Series”.`}
         </p>
-        {open && (
+      </div>
+      {open && (
+        <Foot className={inPanel ? undefined : "-mt-3"}>
           <Button variant="outline" onClick={() => void invite()}>
             <Share2 aria-hidden />
             <span aria-live="polite">{copied ? "Link copied" : "Invite"}</span>
           </Button>
-        )}
-      </div>
-    </div>
+        </Foot>
+      )}
+    </Body>
   );
 }

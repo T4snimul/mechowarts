@@ -9,7 +9,7 @@ import FilterPills from "@/components/shared/filter-pills";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { SheetClose } from "@/components/ui/sheet";
+import { SheetClose, SheetFooter } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import type { Figure, PaperRef } from "@/db/schema";
 import { previewQuestion } from "@/lib/questions/community";
@@ -188,7 +188,7 @@ export default function QuestionForm({
   return (
     <form
       ref={form}
-      className="flex flex-col gap-6"
+      className="flex flex-1 flex-col gap-6"
       onChange={() => setPreview(undefined)}
       onSubmit={(event) => {
         event.preventDefault();
@@ -391,22 +391,23 @@ export default function QuestionForm({
           </details>
         </section>
       )}
-      {/* Their version is on its way. */}
-      <ActionError
-        error={reload && action.error?.stale ? null : action.error}
-      />
-      {twin && (
-        <a
-          href={manageHref({ question: twin })}
-          target="_blank"
-          rel="noopener"
-          className="text-action -mt-3 text-base underline"
-        >
-          See the one in the bank
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
-      )}
-      <div className="flex flex-wrap gap-2">
+      <SheetFooter>
+        {/* Their version is on its way. */}
+        <ActionError
+          error={reload && action.error?.stale ? null : action.error}
+          className="w-full"
+        />
+        {twin && (
+          <a
+            href={manageHref({ question: twin })}
+            target="_blank"
+            rel="noopener"
+            className="text-action w-full text-base underline"
+          >
+            See the one in the bank
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        )}
         <Button disabled={action.pending}>
           {action.pending ? "One moment…" : label}
         </Button>
@@ -421,7 +422,7 @@ export default function QuestionForm({
         <SheetClose asChild>
           <Button variant="ghost">Cancel</Button>
         </SheetClose>
-      </div>
+      </SheetFooter>
     </form>
   );
 }

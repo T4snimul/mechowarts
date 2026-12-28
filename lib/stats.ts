@@ -19,6 +19,7 @@ export async function loadStats(access: ScheduleAccess, now = clock()) {
     focusStats(roll, now),
     loadCgpa(access, roll, now),
   ]);
+  const own = league.rows.find((row) => row.roll === roll);
   return {
     level: xp.level,
     xp: xp.total,
@@ -27,10 +28,13 @@ export async function loadStats(access: ScheduleAccess, now = clock()) {
     size: xp.size,
     tier: league.tier,
     /** Nothing before the first XP of the week. */
-    place: league.rows.find((row) => row.roll === roll)?.place,
+    place: own?.place,
+    /** The XP that counts for the league, since Saturday. */
+    weekXp: own?.xp ?? 0,
     /** In hundredths. Nothing without results. */
     cgpa,
     focusMinutes: focus.minutes,
+    focusToday: focus.today,
   };
 }
 export type Stats = Awaited<ReturnType<typeof loadStats>>;

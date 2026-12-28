@@ -6,7 +6,9 @@ import ActionError from "@/components/schedule/action-error";
 import { useScheduleAction } from "@/components/schedule/use-schedule-action";
 import { Button } from "@/components/ui/button";
 import {
+  SheetBody,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
@@ -75,7 +77,7 @@ export default function QuestionPanel({
             {course}. It counts as new again after you save.
           </SheetDescription>
         </SheetHeader>
-        <div className="flex flex-col gap-6 px-6 pb-6">
+        <SheetBody>
           <Reports reports={reports} />
           <QuestionForm
             topics={topics}
@@ -127,7 +129,7 @@ export default function QuestionPanel({
               </fieldset>
             )}
           </QuestionForm>
-        </div>
+        </SheetBody>
       </>
     );
 
@@ -145,7 +147,7 @@ export default function QuestionPanel({
         </SheetTitle>
         <SheetDescription>{about}</SheetDescription>
       </SheetHeader>
-      <div className="flex flex-col gap-6 px-6 pb-6">
+      <SheetBody>
         {state === "checked" && (
           <p className="flex items-center gap-2 text-base">
             <Check aria-hidden className="text-action size-5" />
@@ -186,7 +188,7 @@ export default function QuestionPanel({
             })}
           </ol>
         )}
-        {answer ? (
+        {answer && (
           <section className="flex flex-col gap-2" aria-live="polite">
             {answer.kind === "number" && (
               <p className="text-section">
@@ -205,72 +207,78 @@ export default function QuestionPanel({
               <QuestionText pieces={answer.drawn.solution} />
             </div>
           </section>
-        ) : (
-          <Button
-            className="self-start"
-            disabled={action.pending}
-            onClick={() => void action.run(() => showAnswer(id), setOpened)}
-          >
-            Show the answer
-          </Button>
         )}
-        <ActionError error={action.error} />
-        <div className="flex flex-wrap gap-2">
-          {state === "draft" && answer && !reports.length && (
-            <Button disabled={action.pending} onClick={() => move("checked")}>
-              <Check aria-hidden /> Mark as checked
-            </Button>
-          )}
-          {state === "checked" && (
-            <Button
-              variant="outline"
-              disabled={action.pending}
-              onClick={() => move("draft")}
-            >
-              Take back the check
-            </Button>
-          )}
-          {state === "retired" && (
-            <Button
-              variant="outline"
-              disabled={action.pending}
-              onClick={() => move("draft")}
-            >
-              Use it again
-            </Button>
-          )}
-          {answer && state !== "retired" && (
-            <Button
-              variant="outline"
-              disabled={action.pending}
-              onClick={() => setDoing("edit")}
-            >
-              Edit
-            </Button>
-          )}
-          {/* Two people have to look, so not for what they reported. */}
-          {answer && reports.some((report) => !report.mine) && (
-            <Button
-              variant="outline"
-              disabled={action.pending}
-              aria-expanded={doing === "keep"}
-              onClick={() => setDoing(doing === "keep" ? undefined : "keep")}
-            >
-              It is right as it is
-            </Button>
-          )}
-          {answer && state !== "retired" && (
-            <Button
-              variant="ghost"
-              disabled={action.pending}
-              onClick={() => move("retired")}
-            >
-              Retire
-            </Button>
-          )}
-        </div>
-        {doing === "keep" && <KeepForm id={id} onDone={onDone} />}
-      </div>
+        {doing === "keep" ? (
+          <KeepForm
+            id={id}
+            onDone={onDone}
+            onBack={() => setDoing(undefined)}
+          />
+        ) : (
+          <SheetFooter>
+            <ActionError error={action.error} className="w-full" />
+            {!answer && (
+              <Button
+                disabled={action.pending}
+                onClick={() => void action.run(() => showAnswer(id), setOpened)}
+              >
+                Show the answer
+              </Button>
+            )}
+            {state === "draft" && answer && !reports.length && (
+              <Button disabled={action.pending} onClick={() => move("checked")}>
+                <Check aria-hidden /> Mark as checked
+              </Button>
+            )}
+            {state === "checked" && (
+              <Button
+                variant="outline"
+                disabled={action.pending}
+                onClick={() => move("draft")}
+              >
+                Take back the check
+              </Button>
+            )}
+            {state === "retired" && (
+              <Button
+                variant="outline"
+                disabled={action.pending}
+                onClick={() => move("draft")}
+              >
+                Use it again
+              </Button>
+            )}
+            {answer && state !== "retired" && (
+              <Button
+                variant="outline"
+                disabled={action.pending}
+                onClick={() => setDoing("edit")}
+              >
+                Edit
+              </Button>
+            )}
+            {/* Two people have to look, so not for what they reported. */}
+            {answer && reports.some((report) => !report.mine) && (
+              <Button
+                variant="outline"
+                disabled={action.pending}
+                onClick={() => setDoing("keep")}
+              >
+                It is right as it is
+              </Button>
+            )}
+            {answer && state !== "retired" && (
+              <Button
+                variant="ghost"
+                disabled={action.pending}
+                onClick={() => move("retired")}
+              >
+                Retire
+              </Button>
+            )}
+          </SheetFooter>
+        )}
+      </SheetBody>
     </>
   );
 }

@@ -13,8 +13,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  SheetBody,
   SheetClose,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
@@ -74,7 +76,7 @@ export function ReportMistake({ question }: { question: PracticeQuestion }) {
         </SheetDescription>
       </SheetHeader>
       <form
-        className="flex flex-col gap-6 px-6 pb-6"
+        className="contents"
         onSubmit={(event) => {
           event.preventDefault();
           const note = String(new FormData(event.currentTarget).get("note"));
@@ -89,37 +91,39 @@ export function ReportMistake({ question }: { question: PracticeQuestion }) {
           );
         }}
       >
-        <div className="grid grid-cols-1 gap-2">
-          <Label htmlFor={field + "reason"}>What is wrong?</Label>
-          <Choice
-            id={field + "reason"}
-            label="What is wrong"
-            value={reason}
-            onChange={setReason}
-            options={Object.entries(reasons)}
-            className="w-full"
-          />
-        </div>
-        <div className="grid grid-cols-1 gap-2">
-          <Label htmlFor={field + "note"}>What should it be?</Label>
-          <Textarea
-            id={field + "note"}
-            name="note"
-            required
-            minLength={5}
-            maxLength={500}
-            placeholder="The current should be 2 A. The 4 Ω is in parallel."
-          />
-        </div>
-        <ActionError error={action.error} />
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={action.pending}>
-            {action.pending ? "Sending…" : "Send report"}
-          </Button>
-          <SheetClose asChild>
-            <Button variant="ghost">Cancel</Button>
-          </SheetClose>
-        </div>
+        <SheetBody>
+          <div className="grid grid-cols-1 gap-2">
+            <Label htmlFor={field + "reason"}>What is wrong?</Label>
+            <Choice
+              id={field + "reason"}
+              label="What is wrong"
+              value={reason}
+              onChange={setReason}
+              options={Object.entries(reasons)}
+              className="w-full"
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-2">
+            <Label htmlFor={field + "note"}>What should it be?</Label>
+            <Textarea
+              id={field + "note"}
+              name="note"
+              required
+              minLength={5}
+              maxLength={500}
+              placeholder="The current should be 2 A. The 4 Ω is in parallel."
+            />
+          </div>
+          <SheetFooter>
+            <ActionError error={action.error} className="w-full" />
+            <Button disabled={action.pending}>
+              {action.pending ? "Sending…" : "Send report"}
+            </Button>
+            <SheetClose asChild>
+              <Button variant="ghost">Cancel</Button>
+            </SheetClose>
+          </SheetFooter>
+        </SheetBody>
       </form>
     </FormSheet>
   );
@@ -198,9 +202,7 @@ export function FixNotice({ question }: { question: PracticeQuestion }) {
             fix.
           </SheetDescription>
         </SheetHeader>
-        <div className="px-6 pb-6">
-          <Fix id={question.id} onDone={() => setOpen(false)} />
-        </div>
+        <Fix id={question.id} onDone={() => setOpen(false)} />
       </FormSheet>
     </section>
   );
@@ -212,7 +214,7 @@ function Fix({ id, onDone }: { id: string; onDone: () => void }) {
   const [texts, setTexts] = useState<FixTexts>();
   const field = useId();
   return (
-    <div className="flex flex-col gap-6">
+    <SheetBody>
       <FilterPills
         label="What did you find?"
         value={way}
@@ -260,16 +262,17 @@ function Fix({ id, onDone }: { id: string; onDone: () => void }) {
             Work it out yourself first. Then open the question and correct only
             what is wrong.
           </p>
-          <ActionError error={action.error} />
-          <Button
-            className="self-start"
-            disabled={action.pending}
-            onClick={() => void action.run(() => openFix(id), setTexts)}
-          >
-            {action.pending ? "Opening…" : "Open the question"}
-          </Button>
+          <SheetFooter>
+            <ActionError error={action.error} className="w-full" />
+            <Button
+              disabled={action.pending}
+              onClick={() => void action.run(() => openFix(id), setTexts)}
+            >
+              {action.pending ? "Opening…" : "Open the question"}
+            </Button>
+          </SheetFooter>
         </>
       )}
-    </div>
+    </SheetBody>
   );
 }

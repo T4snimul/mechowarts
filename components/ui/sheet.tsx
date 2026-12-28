@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Dialog as SheetPrimitive } from "radix-ui";
+import { Dialog as SheetPrimitive, Slot } from "radix-ui";
 import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -63,7 +63,9 @@ function SheetContent({
         data-slot="sheet-content"
         data-side={side}
         className={cn(
-          "bg-popover text-popover-foreground data-open:animate-in data-open:fade-in-0 data-[side=bottom]:data-open:slide-in-from-bottom-10 data-[side=left]:data-open:slide-in-from-left-10 data-[side=right]:data-open:slide-in-from-right-10 data-[side=top]:data-open:slide-in-from-top-10 data-closed:animate-out data-closed:fade-out-0 data-[side=bottom]:data-closed:slide-out-to-bottom-10 data-[side=left]:data-closed:slide-out-to-left-10 data-[side=right]:data-closed:slide-out-to-right-10 data-[side=top]:data-closed:slide-out-to-top-10 fixed z-50 flex h-full w-full flex-col bg-clip-padding text-sm shadow-md transition duration-200 ease-in-out data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:border-r data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:border-l data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=left]:sm:w-3/4 data-[side=left]:sm:max-w-sm data-[side=right]:sm:w-3/4 data-[side=right]:sm:max-w-lg",
+          "bg-popover text-popover-foreground data-open:animate-in data-open:fade-in-0 data-[side=bottom]:data-open:slide-in-from-bottom-10 data-[side=left]:data-open:slide-in-from-left-10 data-[side=right]:data-open:slide-in-from-right-10 data-[side=top]:data-open:slide-in-from-top-10 data-closed:animate-out data-closed:fade-out-0 data-[side=bottom]:data-closed:slide-out-to-bottom-10 data-[side=left]:data-closed:slide-out-to-left-10 data-[side=right]:data-closed:slide-out-to-right-10 data-[side=top]:data-closed:slide-out-to-top-10 fixed z-50 flex h-full w-full flex-col overflow-y-auto bg-clip-padding text-sm shadow-md transition duration-200 ease-in-out data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:border-r data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:border-l data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=left]:sm:w-3/4 data-[side=left]:sm:max-w-sm data-[side=right]:sm:w-3/4 data-[side=right]:sm:max-w-lg",
+          // Moving to a field with the keyboard never leaves it under the buttons.
+          "has-data-[slot=sheet-footer]:scroll-pb-24",
           side === "right" &&
             "max-sm:h-dvh max-sm:max-w-none max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:pt-[env(safe-area-inset-top)] max-sm:pb-[env(safe-area-inset-bottom)]",
           className,
@@ -100,11 +102,39 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
+/**
+ * What a panel holds below its title. Give it `asChild` around a form. It
+ * reaches down to the end of the panel, so its `SheetFooter` stands there.
+ */
+function SheetBody({
+  className,
+  asChild,
+  ...props
+}: React.ComponentProps<"div"> & { asChild?: boolean }) {
+  const Body = asChild ? Slot.Root : "div";
+  return (
+    <Body
+      data-slot="sheet-body"
+      className={cn("flex flex-1 flex-col gap-6 px-6 pb-6", className)}
+      {...props}
+    />
+  );
+}
+
+/**
+ * The buttons of a panel, which stay in view while the rest scrolls. It is the
+ * last thing in a `SheetBody`, or in a form that fills one. An error goes in it
+ * too, so that it shows beside the button that was pressed.
+ */
 function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-footer"
-      className={cn("mt-auto flex flex-col gap-2 p-6", className)}
+      className={cn(
+        // The part below covers what scrolls behind the line phones draw there.
+        "bg-popover border-line after:bg-popover sticky bottom-0 z-10 -mx-6 mt-auto -mb-6 flex flex-wrap items-center gap-2 border-t px-6 py-4 after:absolute after:inset-x-0 after:top-full after:h-[env(safe-area-inset-bottom)] max-sm:*:data-[slot=button]:flex-1",
+        className,
+      )}
       {...props}
     />
   );
@@ -145,6 +175,7 @@ export {
   SheetClose,
   SheetContent,
   SheetHeader,
+  SheetBody,
   SheetFooter,
   SheetTitle,
   SheetDescription,

@@ -9,61 +9,103 @@ import { ordinal, tierName } from "@/lib/leagues/rules";
 import { showGpa } from "@/lib/results/grades";
 import type { Stats } from "@/lib/stats";
 import { cn } from "@/lib/utils";
+import type { StatKey } from "./stat-choice";
 
 /** Loads beside the page. Nothing when it could not be loaded. */
 export type StatsPromise = Promise<Stats | null>;
 
 type Props = {
   stats: StatsPromise;
+  /** Which of them the student wants to see. */
+  chosen: StatKey[];
   onNavigate: (href: string) => void;
   guest?: boolean;
   /** Only the values, for the narrow sidebar. */
   narrow?: boolean;
 };
 
-const lines = ({ level, xp, tier, place, cgpa, focusMinutes }: Stats) => [
-  {
+type Line = {
+  href: string;
+  label: string;
+  value: string;
+  short: [name: string, value: string | number];
+};
+const lines = ({
+  level,
+  xp,
+  tier,
+  place,
+  weekXp,
+  cgpa,
+  focusMinutes,
+  focusToday,
+}: Stats): Record<StatKey, Line> => ({
+  level: {
     href: "/dashboard/profile",
     label: "Level " + level,
     value: xp.toLocaleString("en-US") + " XP",
     short: ["Level", level],
   },
-  {
+  league: {
     href: "/dashboard/leagues",
     label: "League",
     value: (place ? ordinal(place) + " in " : "") + tierName(tier),
     short: ["League", place ? ordinal(place) : tierName(tier)],
   },
-  {
+  week: {
+    href: "/dashboard/leagues",
+    label: "XP this week",
+    value: weekXp.toLocaleString("en-US"),
+    short: ["This week", weekXp.toLocaleString("en-US")],
+  },
+  cgpa: {
     href: "/dashboard/semesters",
     label: "CGPA",
     value: cgpa === undefined ? "No results yet" : showGpa(cgpa),
     short: ["CGPA", cgpa === undefined ? "None" : showGpa(cgpa)],
   },
-  {
+  today: {
+    href: "/dashboard/pomodoro/stats",
+    label: "Focus today",
+    value: duration(focusToday),
+    short: ["Today", duration(focusToday)],
+  },
+  focus: {
     href: "/dashboard/pomodoro/stats",
     label: "Focus this week",
     value: duration(focusMinutes),
     short: ["Focus", duration(focusMinutes)],
   },
-];
+});
 
-/** A student's level, league, CGPA and focus time, each a way to its page. */
+/** The numbers a student chose to see, each a way to its page. */
 export default function OwnStats(props: Props) {
+  const { chosen, narrow } = props;
+  if (!chosen.length) return null;
+  // It is as tall as the lines, so nothing moves when they arrive.
+  const height = narrow
+    ? chosen.length * 46
+    : chosen.length * 36 + (chosen.includes("level") ? 6 : 0);
   return (
-    // It is as tall as the lines, so nothing moves when they arrive.
-    <Suspense fallback={<div className={props.narrow ? "h-47" : "h-40"} />}>
+    <Suspense fallback={<div style={{ height }} />}>
       <Lines {...props} />
     </Suspense>
   );
 }
 
-function Lines({ stats, onNavigate, guest, narrow }: Props) {
+function Lines({ stats, chosen, onNavigate, guest, narrow }: Props) {
   const own = use(stats);
   if (!own) return null;
+  const all = lines(own);
   return (
     <ul aria-label="Your stats" className="grid tabular-nums">
-      {lines(own).map(({ href, label, value, short: [name, brief] }, i) => {
+      {chosen.map((key) => {
+        const {
+          href,
+          label,
+          value,
+          short: [name, brief],
+        } = all[key];
         const content = narrow ? (
           <>
             <span className="text-muted-foreground">{name}</span>
@@ -75,7 +117,9 @@ function Lines({ stats, onNavigate, guest, narrow }: Props) {
               <span className="text-muted-foreground">{label}</span>
               <span className="text-ink text-right font-semibold">{value}</span>
             </span>
-            {!i && <ProgressTrack plain done={own.done} total={own.size} />}
+            {key === "level" && (
+              <ProgressTrack plain done={own.done} total={own.size} />
+            )}
           </>
         );
         const look = narrow
@@ -83,7 +127,7 @@ function Lines({ stats, onNavigate, guest, narrow }: Props) {
           : "min-h-9 gap-1.5 px-2 py-1 text-sm max-lg:min-h-11";
         const row = cn("flex flex-col justify-center rounded-lg", look);
         return (
-          <li key={href}>
+          <li key={key}>
             {guest && !openToGuests(href) ? (
               <div className={row}>{content}</div>
             ) : (

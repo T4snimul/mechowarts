@@ -49,13 +49,15 @@ export default async function FamilyTeachersPage() {
                   name={t.fullName}
                   photo={t.photo}
                   detail={t.designation}
+                  actions={
+                    <Button asChild variant="outline">
+                      <a href={t.profile} target="_blank" rel="noreferrer">
+                        RUET profile <ArrowUpRight aria-hidden />
+                      </a>
+                    </Button>
+                  }
                 >
                   <PersonDetails lines={contactLines(t)} />
-                  <Button asChild variant="outline">
-                    <a href={t.profile} target="_blank" rel="noreferrer">
-                      RUET profile <ArrowUpRight aria-hidden />
-                    </a>
-                  </Button>
                 </PersonCard>
               ),
             })),

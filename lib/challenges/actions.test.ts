@@ -11,6 +11,7 @@ import {
 } from "@/db/schema";
 import { finishMock, startMock } from "@/lib/questions/mock";
 import type { Tx } from "@/lib/questions/change";
+import { topicsOf } from "@/lib/questions/data";
 import { loadMock } from "@/lib/questions/practice";
 import {
   callOffChallenge,
@@ -18,7 +19,12 @@ import {
   sendChallenge,
   startChallenge,
 } from "./actions";
-import { classmates, listChallenges, loadChallenge } from "./data";
+import {
+  challengeOptions,
+  classmates,
+  listChallenges,
+  loadChallenge,
+} from "./data";
 import { headline, MOST_OPEN, subjectOf } from "./rules";
 import { settleChallenges } from "./settle";
 
@@ -150,6 +156,49 @@ const newsOf = (tx: Tx, id: string) =>
 
 // Need a database: CHALLENGE_DB_TEST=1 DATABASE_URL=... They change nothing.
 const withDatabase = it.runIf(process.env.CHALLENGE_DB_TEST);
+
+withDatabase("offers the courses with enough short questions, by topic", () =>
+  inDatabase(async (tx, course) => {
+    const offer = async () => {
+      const { courses, classmates } = await challengeOptions(accessOf(arif));
+      expect(classmates).toHaveLength(3);
+      return courses.find(({ code }) => code === course);
+    };
+    const before = (await offer())!;
+    expect(before.count).toBeGreaterThanOrEqual(12);
+    const [{ syllabus }] = await tx
+      .select({ syllabus: curriculum.syllabus })
+      .from(curriculum)
+      .where(eq(curriculum.code, course));
+    const [topic] = topicsOf({ syllabus });
+    const own = and(
+      eq(questions.courseCode, course),
+      eq(questions.writtenBy, arif),
+    );
+    const had =
+      before.topics.find(({ name }) => name === topic.text)?.count ?? 0;
+    await tx.update(questions).set({ topicKey: topic.key }).where(own);
+    expect((await offer())!.topics).toContainEqual({
+      name: topic.text,
+      count: had + 12,
+    });
+    // Written and retired ones don't count, and four are too few to offer.
+    const rest = await tx
+      .select({ id: questions.id })
+      .from(questions)
+      .where(eq(questions.courseCode, course));
+    await tx
+      .update(questions)
+      .set({ state: "retired" })
+      .where(
+        inArray(
+          questions.id,
+          rest.slice(4).map(({ id }) => id),
+        ),
+      );
+    expect(await offer()).toBeUndefined();
+  }),
+);
 
 withDatabase("plays a challenge from the invitation to the result", () =>
   inDatabase(async (tx, course) => {

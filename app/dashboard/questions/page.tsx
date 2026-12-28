@@ -1,6 +1,7 @@
 import Form from "next/form";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Search as SearchIcon } from "lucide-react";
+import SendChallenge from "@/components/challenges/send-challenge";
 import EmptyNote from "@/components/shared/empty-note";
 import ListRow, { ListSection } from "@/components/shared/list-row";
 import PageHeader from "@/components/shared/page-header";
@@ -37,11 +38,7 @@ import {
   topicId,
   type MockRow,
 } from "@/lib/questions/practice";
-import {
-  classmates,
-  listChallenges,
-  loadChallenge,
-} from "@/lib/challenges/data";
+import { listChallenges, loadChallenge } from "@/lib/challenges/data";
 import { challengeHref } from "@/lib/challenges/rules";
 import { loadSteps } from "@/lib/lessons/data";
 import { counted } from "@/lib/schedule/names";
@@ -62,7 +59,6 @@ import PickTopics from "./pick-topics";
 import QuestionCard, { RetiredQuestion } from "./question-card";
 import ReadList from "./read-list";
 import RunningTest from "./running-test";
-import SendChallenge from "./send-challenge";
 import StartTest from "./start-test";
 import TestPaper from "./test-paper";
 import TestResult from "./test-result";
@@ -590,10 +586,9 @@ async function Bank({
   ].includes(params.view ?? "")
     ? params.view
     : undefined;
-  const [{ topics, rows, chapters }, others, mistakes, tests, steps] =
+  const [{ topics, rows, chapters }, mistakes, tests, steps] =
     await Promise.all([
       courseQuestions(access, code),
-      classmates(access),
       view === "reported" ? loadMistakes(access) : null,
       view === "tests" ? listMocks(access) : null,
       view === "lessons" ? loadSteps(access) : null,
@@ -644,13 +639,7 @@ async function Bank({
                   name: `${examName(paper.exam)} ${paper.year}`,
                 }))}
             />
-            <SendChallenge
-              key={"challenge " + code}
-              course={code}
-              quick={quick}
-              topics={topicsWith(rows.filter(isQuick))}
-              classmates={others}
-            />
+            <SendChallenge course={code} />
             <PickTopics
               key={"topics " + code}
               course={code}

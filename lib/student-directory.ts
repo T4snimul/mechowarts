@@ -1,6 +1,7 @@
 import "server-only";
 import { clerkClient, type User } from "@clerk/nextjs/server";
 import { and, asc, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
+import { after } from "next/server";
 import { getScheduleDb } from "@/db";
 import { rollAccounts, studentDataLinks } from "@/db/schema";
 import { guestMode } from "@/lib/guest-rules";
@@ -88,13 +89,26 @@ async function loadClerkStudents(): Promise<{
 }
 
 // Names and photos change rarely, and every directory page and chat needs them.
-let cached: {
-  list: ReturnType<typeof loadClerkStudents>;
-  until: number;
-} | null = null;
-function clerkStudents() {
-  if (cached && cached.until > Date.now()) return cached.list;
-  const entry = { list: loadClerkStudents(), until: Date.now() + 60_000 };
+// After a minute the next visit asks for them again, but shows the ones it has.
+const FRESH_MS = 60_000;
+const KEEP_MS = 60 * 60_000;
+type ClerkList = { list: ReturnType<typeof loadClerkStudents>; at: number };
+let cached: ClerkList | null = null;
+let asking: Promise<void> | null = null;
+function clerkStudents(keep = KEEP_MS) {
+  if (cached && cached.at + keep > Date.now()) {
+    if (cached.at + FRESH_MS <= Date.now() && !asking) {
+      const list = loadClerkStudents();
+      asking = list.then(({ incomplete }) => {
+        // A partial list is worse than one that is a little old.
+        if (!incomplete) cached = { list, at: Date.now() };
+        asking = null;
+      });
+      after(asking);
+    }
+    return cached.list;
+  }
+  const entry = { list: loadClerkStudents(), at: Date.now() };
   cached = entry;
   // Never remember a partial list: the next visit should try again.
   void entry.list.then(({ incomplete }) => {
@@ -142,7 +156,8 @@ export async function registeredUsers(
         seriesCodes ? inArray(rollAccounts.seriesCode, seriesCodes) : undefined,
       )
       .orderBy(asc(rollAccounts.roll)),
-    clerkStudents(),
+    // Whoever manages accounts needs to see somebody who just signed up.
+    clerkStudents(FRESH_MS),
   ]);
   const users = new Map<string, RegisteredUser>(
     accounts.map(({ id, roll, name, approvedBy, used, shared }) => [

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const clerk = vi.hoisted(() => ({ auth: vi.fn(), currentUser: vi.fn() }));
 vi.mock("@clerk/nextjs/server", () => clerk);
 vi.mock("./roll-session", () => ({ getRollSession: async () => null }));
+vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 // Every call stands for a new request.
 vi.mock("react", async (original) => ({
@@ -29,7 +30,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-it("remembers an approved account for a minute, separately for each user", async () => {
+it("remembers an approved account, separately for each user", async () => {
   signIn("a", "2408001@student.ruet.ac.bd");
   await getStudentSession();
   await getStudentSession();
@@ -38,10 +39,39 @@ it("remembers an approved account for a minute, separately for each user", async
   signIn("b", "2408002@student.ruet.ac.bd");
   expect((await getStudentSession())?.profile?.email).toContain("2408002");
   expect(clerk.currentUser).toHaveBeenCalledTimes(2);
+});
 
-  vi.advanceTimersByTime(61_000);
+it("looks an account up again after a minute, and nobody waits for it", async () => {
+  signIn("g", "2408006@student.ruet.ac.bd");
   await getStudentSession();
-  expect(clerk.currentUser).toHaveBeenCalledTimes(3);
+  vi.advanceTimersByTime(61_000);
+  const answer = Promise.withResolvers<unknown>();
+  clerk.currentUser.mockReturnValue(answer.promise);
+  expect((await getStudentSession())?.profile?.fullName).toBe("g");
+  expect((await getStudentSession())?.profile?.fullName).toBe("g");
+  expect(clerk.currentUser).toHaveBeenCalledTimes(2);
+
+  // The address is not theirs any more, so the next visit is refused.
+  answer.resolve({
+    id: "g",
+    fullName: "g",
+    primaryEmailAddress: {
+      emailAddress: "someone@gmail.com",
+      verification: { status: "verified" },
+    },
+  });
+  await vi.advanceTimersByTimeAsync(0);
+  expect((await getStudentSession())?.allowed).toBe(false);
+});
+
+it("keeps a student in while Clerk is away, but not for ever", async () => {
+  signIn("h", "2408007@student.ruet.ac.bd");
+  await getStudentSession();
+  clerk.currentUser.mockRejectedValue(new Error("away"));
+  vi.advanceTimersByTime(30 * 60_000);
+  expect((await getStudentSession())?.allowed).toBe(true);
+  await vi.advanceTimersByTimeAsync(31 * 60_000);
+  await expect(getStudentSession()).rejects.toThrow("away");
 });
 
 it("never remembers an account that isn't allowed", async () => {

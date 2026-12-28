@@ -2,6 +2,7 @@ import { guestMode } from "./guest-rules";
 import { getRollSession } from "./roll-session";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { cache } from "react";
 
 export const STUDENT_EMAIL_REGEX = /^\d{2}08\d{3}@student\.ruet\.ac\.bd$/i;
@@ -15,18 +16,33 @@ export interface StudentProfile {
 }
 
 // `auth()` verifies the session token locally on every request. The account's
-// name, photo and verified email come from Clerk's API, so an approved account
-// is remembered for as long as a session token lasts. Anything short of an
-// approved account is always looked up again.
-const ACCOUNT_TTL_MS = 60_000;
+// name, photo and verified email come from Clerk's API on another continent, so
+// an approved account is remembered. After a minute the next visit looks it up
+// again, but does not wait for the answer. Anything short of an approved account
+// is always looked up first.
+const FRESH_MS = 60_000;
+const KEEP_MS = 60 * 60_000;
 const ACCOUNT_LIMIT = 500;
-const accounts = new Map<string, { profile: StudentProfile; until: number }>();
+const accounts = new Map<
+  string,
+  { profile: StudentProfile; at: number; asking?: boolean }
+>();
 
 async function clerkAccount(userId: string | null | undefined) {
   const known = userId ? accounts.get(userId) : undefined;
-  if (known && known.until > Date.now())
-    return { allowed: true, profile: known.profile };
+  if (!known || known.at + KEEP_MS <= Date.now()) return lookUp(userId);
+  if (known.at + FRESH_MS <= Date.now() && !known.asking) {
+    known.asking = true;
+    after(
+      lookUp(userId).catch(() => {
+        known.asking = false;
+      }),
+    );
+  }
+  return { allowed: true, profile: known.profile };
+}
 
+async function lookUp(userId: string | null | undefined) {
   const user = await currentUser();
   const primaryEmail = user?.primaryEmailAddress;
   const email = primaryEmail?.emailAddress ?? "";
@@ -52,7 +68,7 @@ async function clerkAccount(userId: string | null | undefined) {
     if (allowed && profile) {
       if (accounts.size >= ACCOUNT_LIMIT)
         accounts.delete(accounts.keys().next().value!);
-      accounts.set(userId, { profile, until: Date.now() + ACCOUNT_TTL_MS });
+      accounts.set(userId, { profile, at: Date.now() });
     }
   }
   return { allowed, profile };

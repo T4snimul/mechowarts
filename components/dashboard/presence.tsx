@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { markOnline } from "@/lib/presence/actions";
 
 const INTERVAL = 60_000;
 
@@ -13,7 +12,7 @@ export default function Presence() {
       if (document.hidden || Date.now() - last < INTERVAL / 2) return;
       last = Date.now();
       // A missed beat is harmless: the next one catches up.
-      void markOnline().catch(() => {});
+      void fetch("/api/presence", { method: "POST" }).catch(() => {});
     }
     beat();
     const timer = window.setInterval(beat, INTERVAL);

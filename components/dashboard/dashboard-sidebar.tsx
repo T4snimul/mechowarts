@@ -5,6 +5,7 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import FocusBadge from "@/components/focus/focus-badge";
 import PersonAvatar from "@/components/schedule/teacher-avatar";
 import Brand from "@/components/shared/brand";
+import WarmLink from "@/components/shared/warm-link";
 import { Button } from "@/components/ui/button";
 import type { StudentProfile } from "@/lib/student-session";
 import { cn } from "@/lib/utils";
@@ -95,7 +96,7 @@ export default function DashboardSidebar({
           {shown(guest).map(({ label, href, icon: Icon }) => {
             const active = label === current;
             return (
-              <Link
+              <WarmLink
                 key={href}
                 href={href}
                 onNavigate={() => onNavigate(href)}
@@ -111,7 +112,7 @@ export default function DashboardSidebar({
                 {Icon && <Icon className="size-5 shrink-0" aria-hidden />}
                 {!collapsed && <span className="flex-1">{label}</span>}
                 {label === "Practice" && <FocusBadge />}
-              </Link>
+              </WarmLink>
             );
           })}
         </div>
@@ -129,7 +130,7 @@ export default function DashboardSidebar({
           </div>
         )}
         <div className={cn("border-line border-t p-3", guest && "hidden")}>
-          <Link
+          <WarmLink
             href={profilePlace.href}
             onNavigate={() => onNavigate(profilePlace.href)}
             aria-label={"Profile, " + name}
@@ -159,7 +160,7 @@ export default function DashboardSidebar({
                 )}
               </span>
             )}
-          </Link>
+          </WarmLink>
         </div>
       </nav>
     </aside>
@@ -179,7 +180,7 @@ export function TabBar({ current, onNavigate, guest }: MenuProps) {
       {shown(guest).map(({ label, href, icon: Icon }) => {
         const active = label === current;
         return (
-          <Link
+          <WarmLink
             key={href}
             href={href}
             onNavigate={() => onNavigate(href)}
@@ -197,7 +198,7 @@ export function TabBar({ current, onNavigate, guest }: MenuProps) {
               </span>
             )}
             <span className="peer-has-[span]:sr-only">{label}</span>
-          </Link>
+          </WarmLink>
         );
       })}
     </nav>

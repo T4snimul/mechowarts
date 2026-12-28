@@ -17,7 +17,7 @@ import {
   refreshChat,
   sendMessage,
 } from "./actions";
-import { markOnline } from "@/lib/presence/actions";
+import { POST as markOnline } from "@/app/api/presence/route";
 import { history, viewer } from "./queries";
 import { GROUP } from "./model";
 
@@ -205,7 +205,7 @@ it.runIf(process.env.CHAT_DB_TEST)(
           { roll, seenAt: new Date(0) },
           { roll: peer, seenAt: new Date(0) },
         ]);
-        await markOnline();
+        expect((await markOnline()).status).toBe(204);
         const refreshed = await refreshChat(GROUP);
         expect(refreshed.previews).toHaveLength(2);
         expect(refreshed.online).toEqual([roll]);

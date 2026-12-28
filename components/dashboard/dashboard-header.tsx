@@ -6,6 +6,7 @@ import { Check, ChevronDown, MessageSquare } from "lucide-react";
 import NotificationMenu from "@/components/notifications/notification-menu";
 import PersonAvatar from "@/components/schedule/teacher-avatar";
 import { TopBarToolsSlot } from "@/components/shared/toolbar";
+import WarmLink from "@/components/shared/warm-link";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -73,7 +74,7 @@ export default function DashboardHeader({
       const active = item === tab;
       const href = tabHref(place!, item, params);
       return (
-        <Link
+        <WarmLink
           key={item.label}
           href={href}
           onNavigate={(event) => {
@@ -92,7 +93,7 @@ export default function DashboardHeader({
             aria-hidden
             className="ml-auto hidden size-4 group-aria-[current]:max-lg:block"
           />
-        </Link>
+        </WarmLink>
       );
     });
 

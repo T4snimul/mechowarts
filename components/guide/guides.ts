@@ -11,7 +11,7 @@ const search = '[data-guide="search"]';
 const person = '[data-guide="person"]';
 
 /**
- * What to point at on the first visit to each page. Four steps at most, only
+ * What to point at on the first visit to each page. Three steps at most, only
  * about things the page can't say by itself. A step whose target isn't on the
  * page is skipped.
  */
@@ -20,17 +20,12 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: 'nav[aria-label="Main menu"]',
       title: "Everything is in five places",
-      text: "The coloured one is open. Its pages are in the bar at the top.",
+      text: "The coloured one is open. Its pages are at the top, and those you need less often wait under More.",
     },
     {
       target: '[data-guide="plan"]',
       title: "Start here each day",
       text: "The next thing that matters, and one button to begin.",
-    },
-    {
-      target: '[data-guide="machine"]',
-      title: "Your semester is a machine",
-      text: "Each course is a part. It fills as you learn topics and attend labs.",
     },
     {
       // The first is the sidebar, the second a phone.
@@ -132,11 +127,6 @@ export const guides: Record<string, GuideStep[]> = {
       title: "Lessons come back",
       text: "After 3, 10 and 30 days. A quick look then keeps them until the exam.",
     },
-    {
-      target: '[data-guide="course-tabs"]',
-      title: "Files and topics",
-      text: "Materials has the slides and books. Syllabus has every topic, to tick what you already know.",
-    },
   ],
   "Focus timer": [
     {
@@ -150,14 +140,9 @@ export const guides: Record<string, GuideStep[]> = {
       text: "Let them see your timer and join it. You can join theirs too, and you both finish at the same time.",
     },
     {
-      target: '[aria-label="Session length"]',
-      title: "Choose how long",
-      text: "Even the shortest session earns today’s focus day.",
-    },
-    {
       target: '[data-guide="timer"]',
       title: "Then start",
-      text: "The timer keeps going while you use other pages.",
+      text: "It keeps going while you use other pages. Even the shortest session earns today’s focus day.",
     },
   ],
   "Open lesson": [
@@ -184,19 +169,14 @@ export const guides: Record<string, GuideStep[]> = {
       text: "Answer, then see the solution. You go on from where you stopped.",
     },
     {
-      target: '[data-guide="pick-topics"]',
-      title: "Or only some topics",
-      text: "Tick those of your next class test, and practise just them.",
-    },
-    {
       target: '[data-guide="take-test"]',
       title: "Or test yourself",
-      text: "A quick test, a written one, or a whole past paper, against the clock. Or challenge classmates to the same questions.",
+      text: "A quick test, a written one, or a whole past paper, against the clock.",
     },
     {
       target: '[data-guide="question-views"]',
-      title: "Help make it right",
-      text: "Reported lists what students think is wrong. Fix one and you earn XP.",
+      title: "What is yours",
+      text: "Yours keeps your tests, your challenges, the questions you saved and those to try again.",
     },
   ],
   Challenge: [
@@ -217,7 +197,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: '[data-guide="read-all"]',
       title: "Read them all at once",
-      text: "See the whole paper or topic on one page, with the solutions closed.",
+      text: "Options shows the whole paper or topic on one page, or only the quick or the written questions.",
     },
     {
       target: '[data-guide="save"]',
@@ -385,11 +365,6 @@ export const guides: Record<string, GuideStep[]> = {
       title: "Looking for a company?",
       text: "Search its name, a job or a city. Only those pins stay.",
     },
-    {
-      target: '[data-guide="alumni-view"]',
-      title: "Or see them by series",
-      text: "People also has graduates who share their profile, but not where they work.",
-    },
   ],
   Memories: [
     {
@@ -479,8 +454,8 @@ const hints: Record<string, string[]> = {
   Courses: [
     "Start a lesson and the focus timer starts with it.",
     "Mark a slide as done and its topics fill your machine.",
-    "Classmates share their notes under Notes.",
-    "Add your results after each semester to see your CGPA.",
+    "Classmates share their notes. Find them under More, in Courses.",
+    "Add your results after each semester to see your CGPA. All semesters is under More.",
   ],
   Practice: [
     "One finished session is enough for a focus day.",

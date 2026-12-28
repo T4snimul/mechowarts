@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { guides, type GuideStep } from "./guides";
 import { placeCard, type Box } from "./place-card";
-import { guideSeen, useGuides } from "./store";
+import { guideDue, guideSeen, useGuides } from "./store";
 
 const CHECK_MS = 400;
 // Parts of a page can arrive late. After this many looks, use what is there.
@@ -32,7 +32,10 @@ function busy() {
   );
 }
 
-/** Shows a page's guide once, the first time that page is opened. */
+/**
+ * Shows a page's guide once. A student who looks around on the first day only
+ * meets one, and the others wait for a later visit.
+ */
 export default function PageGuide({
   name,
   ready,
@@ -41,9 +44,9 @@ export default function PageGuide({
   /** False while another page is loading. */
   ready: boolean;
 }) {
-  const { off, seen } = useGuides();
+  const saved = useGuides();
   const [steps, setSteps] = useState<GuideStep[]>([]);
-  const due = ready && !off && !seen.includes(name) && !!guides[name];
+  const due = ready && !!guides[name] && guideDue(saved, name);
   useEffect(() => {
     if (!due) return;
     let looks = 0;

@@ -28,7 +28,7 @@ export default function CoursePicker({
       options={courses.map(
         ({ code, title, level }) => [code, level + " · " + title] as const,
       )}
-      className="max-w-full self-start"
+      className="max-w-full min-w-0 self-start"
     />
   );
 }

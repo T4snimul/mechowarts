@@ -21,8 +21,8 @@ import { profilePlace, tabHref, type Place, type Tab } from "./places";
 import QuickSwitches, { type QuickProps } from "./quick-switches";
 
 /**
- * The same bar on every page: the pages of this place on the left, then chat
- * and notifications. Phones keep the pages in a menu under the page's name, and
+ * The same bar on every page: the main pages of this place on the left with the
+ * others under More, then chat and notifications. Phones keep the pages in a menu under the page's name, and
  * open Profile, the student's numbers and the quick switches from their picture.
  * The sidebar holds them on desktop.
  * Only the search and filters of the People pages join them. Other tools
@@ -31,6 +31,7 @@ import QuickSwitches, { type QuickProps } from "./quick-switches";
 export default function DashboardHeader({
   place,
   tab,
+  opened,
   params,
   can,
   guest = false,
@@ -42,6 +43,8 @@ export default function DashboardHeader({
 }: {
   place: Place | undefined;
   tab: Tab | undefined;
+  /** The names of the pages last opened from More. */
+  opened: string[];
   params: URLSearchParams;
   can: Record<NonNullable<Tab["only"]>, boolean>;
   guest?: boolean;
@@ -53,6 +56,7 @@ export default function DashboardHeader({
   onNavigate: (href: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [more, setMore] = useState(false);
   const [yours, setYours] = useState(false);
   const chat = place?.href === "/dashboard/chat";
   const own = place === profilePlace;
@@ -66,14 +70,19 @@ export default function DashboardHeader({
     if (tab?.board) document.title = tab.label + " | Mechowarts";
   }, [tab]);
   const many = tabs.length > 1;
+  const main = tabs.filter((item) => !item.more);
+  const rest = tabs.filter((item) => item.more);
+  const kept = tab?.more
+    ? tab
+    : rest.find(({ label }) => opened.includes(label));
   const leave = (href: string) => {
     setYours(false);
     onNavigate(href);
   };
   const name = place?.label ?? "Mechowarts";
 
-  const links = (row: string, chosen: string, rest: string) =>
-    tabs.map((item) => {
+  const links = (list: Tab[], inMenu: boolean) =>
+    list.map((item) => {
       const active = item === tab;
       const href = tabHref(place!, item, params);
       return (
@@ -82,6 +91,7 @@ export default function DashboardHeader({
           href={href}
           onNavigate={(event) => {
             setOpen(false);
+            setMore(false);
             // Boards share one page that is already loaded.
             if (tab?.board && item.board) {
               event.preventDefault();
@@ -89,13 +99,33 @@ export default function DashboardHeader({
             } else onNavigate(href);
           }}
           aria-current={active ? "page" : undefined}
-          className={cn("group flex items-center", row, active ? chosen : rest)}
+          className={cn(
+            "flex items-center text-base",
+            inMenu
+              ? "min-h-11 gap-2 rounded-lg px-3 py-1.5"
+              : "shrink-0 border-b-2 pt-0.5 whitespace-nowrap -outline-offset-2",
+            inMenu
+              ? active
+                ? "bg-selected text-action font-semibold"
+                : "text-ink hover:bg-muted"
+              : active
+                ? "border-action text-ink font-semibold"
+                : "text-muted-foreground hover:text-ink border-transparent",
+          )}
         >
-          {item.label}
-          <Check
-            aria-hidden
-            className="ml-auto hidden size-4 group-aria-[current]:max-lg:block"
-          />
+          {inMenu ? (
+            <span className="min-w-0 flex-1">
+              {item.label}
+              {item.more && (
+                <span className="text-muted-foreground block text-sm font-normal">
+                  {item.more}
+                </span>
+              )}
+            </span>
+          ) : (
+            item.label
+          )}
+          {inMenu && active && <Check aria-hidden className="size-4" />}
         </WarmLink>
       );
     });
@@ -109,10 +139,37 @@ export default function DashboardHeader({
               aria-label={name + " pages"}
               className="flex gap-6 max-lg:hidden"
             >
-              {links(
-                "shrink-0 border-b-2 pt-0.5 text-base whitespace-nowrap -outline-offset-2",
-                "border-action text-ink font-semibold",
-                "text-muted-foreground hover:text-ink border-transparent",
+              {links(kept ? [...main, kept] : main, false)}
+              {rest.length > (kept ? 1 : 0) && (
+                <Popover open={more} onOpenChange={setMore}>
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={"More in " + name}
+                      className="text-muted-foreground hover:text-ink flex shrink-0 items-center gap-1 text-base -outline-offset-2"
+                    >
+                      More
+                      <ChevronDown
+                        aria-hidden
+                        className={cn(
+                          "size-4 transition-transform",
+                          more && "rotate-180",
+                        )}
+                      />
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    align="start"
+                    className="w-72 p-2 max-lg:hidden"
+                  >
+                    <nav aria-label={"More in " + name} className="grid gap-1">
+                      {links(
+                        rest.filter((item) => item !== kept),
+                        true,
+                      )}
+                    </nav>
+                  </PopoverContent>
+                </Popover>
               )}
             </nav>
             <Popover open={open} onOpenChange={setOpen}>
@@ -132,13 +189,13 @@ export default function DashboardHeader({
                   />
                 </button>
               </PopoverTrigger>
-              <PopoverContent align="start" className="w-60 p-2 lg:hidden">
+              <PopoverContent align="start" className="w-72 p-2 lg:hidden">
                 <nav aria-label={name + " pages"} className="grid gap-1">
-                  {links(
-                    "min-h-11 rounded-lg px-3 text-base",
-                    "bg-selected text-action font-semibold",
-                    "text-ink hover:bg-muted",
+                  {links(main, true)}
+                  {rest.length > 0 && (
+                    <hr className="border-line -mx-2 my-1 border-t" />
                   )}
+                  {links(rest, true)}
                 </nav>
               </PopoverContent>
             </Popover>

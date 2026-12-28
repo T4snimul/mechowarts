@@ -67,7 +67,6 @@ export default function CourseTabs({
       <nav
         ref={bar}
         aria-label="Parts of this course"
-        data-guide="course-tabs"
         // Over the space at the top of a page, so that it sticks to the edge.
         className="bg-page border-line sticky -top-6 z-10 -mx-4.5 flex border-b px-4.5 lg:mx-0 lg:gap-6 lg:px-0"
       >

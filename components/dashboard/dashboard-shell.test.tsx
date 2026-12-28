@@ -5,6 +5,7 @@ import { startTransition, type ComponentProps } from "react";
 import { userEvent } from "@testing-library/user-event";
 import Toolbar, { ToolbarActions } from "@/components/shared/toolbar";
 import DashboardShell from "./dashboard-shell";
+import { places } from "./places";
 
 vi.mock("@/lib/notifications/actions", () => ({
   savePushSubscription: vi.fn(),
@@ -271,23 +272,55 @@ it("puts chat and notifications in the bar of every page", () => {
   }
 });
 
-it("lists every page of the open place as a tab", () => {
-  route.path = "/dashboard/schedule/exam-schedule";
-  route.query = "series=24&board=test";
-  render(shell());
+const names = (links: HTMLElement[]) => links.map((link) => link.textContent);
+
+it("starts a place with its two main pages, and says what the others are for", async () => {
+  const user = userEvent.setup();
+  for (const place of places) {
+    if (!place.tabs.length) continue;
+    route.path = place.href;
+    render(shell());
+    const bar = within(
+      screen.getByRole("navigation", { name: place.label + " pages" }),
+    );
+    expect(names(bar.getAllByRole("link"))).toEqual(
+      place.tabs.filter(({ more }) => !more).map(({ label }) => label),
+    );
+    expect(bar.getAllByRole("link")).toHaveLength(2);
+    await user.click(
+      bar.getByRole("button", { name: "More in " + place.label }),
+    );
+    // Together they are every page, so nothing is out of reach.
+    expect(
+      names(within(screen.getByRole("dialog")).getAllByRole("link")),
+    ).toEqual(
+      place.tabs.flatMap(({ label, more }) => (more ? [label + more] : [])),
+    );
+    cleanup();
+  }
+});
+
+it("keeps the page last opened from More in the bar, on this device", () => {
+  const kept = vi.spyOn(document, "cookie", "set");
+  route.path = "/dashboard/leagues";
+  const { rerender } = render(
+    shell({ defaultOpened: ["Championship", "Notes"] }),
+  );
+  const bar = () =>
+    names(
+      within(
+        screen.getByRole("navigation", { name: "Practice pages" }),
+      ).getAllByRole("link"),
+    );
+  expect(bar()).toEqual(["Focus timer", "Question bank", "Leagues"]);
+  // Those of other places stay as they were.
+  expect(kept.mock.lastCall?.[0]).toMatch(/^opened-pages=Notes\.Leagues;/);
+  route.path = "/dashboard/pomodoro";
+  rerender(shell({ defaultOpened: ["Championship", "Notes"] }));
+  expect(bar()).toEqual(["Focus timer", "Question bank", "Leagues"]);
   expect(
-    tabs()
-      .getAllByRole("link")
-      .map((link) => link.textContent),
-  ).toEqual([
-    "Calendar",
-    "Timetable",
-    "Class tests",
-    "Lab finals",
-    "Semester exams",
-  ]);
-  const open = tabs().getByRole("link", { name: "Class tests" });
-  expect(open.getAttribute("aria-current")).toBe("page");
+    screen.getByRole("link", { name: "Leagues" }).getAttribute("aria-current"),
+  ).toBeNull();
 });
 
 it("switches between routine boards without loading a page", async () => {
@@ -295,9 +328,9 @@ it("switches between routine boards without loading a page", async () => {
   route.query = "series=24";
   const push = vi.spyOn(window.history, "pushState");
   render(shell());
-  await userEvent
-    .setup()
-    .click(tabs().getByRole("link", { name: "Lab finals" }));
+  const user = userEvent.setup();
+  await user.click(tabs().getByRole("button", { name: "More in Calendar" }));
+  await user.click(screen.getByRole("link", { name: /^Lab finals/ }));
   expect(push).toHaveBeenCalledWith(
     null,
     "",
@@ -368,7 +401,15 @@ it("keeps the pages of a place in a menu under its name on phones", async () => 
       .getByRole("link", { name: "Class tests" })
       .getAttribute("aria-current"),
   ).toBe("page");
-  await user.click(menu.getByRole("link", { name: "Semester exams" }));
+  // The main pages come first, and all of them are there.
+  expect(menu.getAllByRole("link").map((link) => link.textContent)).toEqual([
+    "Calendar",
+    "Class tests",
+    expect.stringMatching(/^Timetable/),
+    expect.stringMatching(/^Lab finals/),
+    expect.stringMatching(/^Semester exams/),
+  ]);
+  await user.click(menu.getByRole("link", { name: /^Semester exams/ }));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 

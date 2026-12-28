@@ -58,7 +58,12 @@ it("marks what is on now and what comes next, and moves on with the clock", () =
 
 it("shows the next teaching day once today is over", () => {
   vi.setSystemTime(at("12:00"));
-  agenda(at("12:00"));
+  const { container } = agenda(at("12:00"));
+  // What is over folds away, and opens again.
+  const over = container.querySelector("details")!;
+  expect(over.open).toBe(false);
+  expect(over.querySelector("summary")!.textContent).toBe("All 2 are done");
+  expect(over.querySelectorAll("a")).toHaveLength(2);
   expect(screen.getByRole("heading").textContent).toContain("in 2 days");
   expect(screen.getByRole("link", { name: /ME 3/ }).getAttribute("href")).toBe(
     "/calendar?week=2026-12-26&view=day",

@@ -7,7 +7,7 @@ import { nextLesson } from "./study-plan";
 import { finishedLesson } from "./topics";
 
 /** More than this is a list to choose from, not a recommendation. */
-const MOST = 3;
+const MOST = 2;
 
 export type LessonToLearn = {
   href: string;

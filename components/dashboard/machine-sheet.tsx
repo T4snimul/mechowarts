@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import ProgressTrack from "@/components/shared/progress-track";
 import type { Machine } from "@/lib/schedule/machines";
 import { cn } from "@/lib/utils";
@@ -11,13 +12,20 @@ const count = (sum: { done: number; total: number }, unit: string) =>
   sum.done + " of " + sum.total + " " + unit;
 
 /**
- * The semester as a machine: a drawing, then a list with every course. Pointing
- * at a part, in either one, picks it out in both.
+ * The semester as a machine: a drawing, then a list with every course that opens
+ * when it is asked for. Pointing at a part, in either one, picks it out in both.
  */
 export default function MachineSheet({ machine }: { machine: Machine }) {
   const [active, setActive] = useState<number | null>(null);
+  const [open, setOpen] = useState(false);
+  const list = useId();
   const Drawing = drawings[machine.level];
   const numbered = Drawing && machine.rows.some((row) => row.number !== null);
+  const folds = !!Drawing && machine.rows.length > 1;
+  const shown = open || !folds;
+  const pointed =
+    active !== null && machine.rows.find((row) => row.number === active);
+  const begun = machine.topics.done + machine.labs.done > 0;
   const progress = new Map(
     machine.rows.flatMap((row) =>
       row.number === null
@@ -28,7 +36,6 @@ export default function MachineSheet({ machine }: { machine: Machine }) {
   return (
     <section
       aria-labelledby="machine-title"
-      data-guide="machine"
       className="blueprint @container min-w-0 rounded-sm"
     >
       {/* The drawing stays in view while the parts scroll under it, unless the
@@ -46,10 +53,14 @@ export default function MachineSheet({ machine }: { machine: Machine }) {
             Your {machine.level} {Drawing ? "machine" : "courses"}
           </h2>
           <p className="text-muted-foreground text-sm tabular-nums">
-            {[machine.topics, machine.labs]
-              .map((sum, i) => sum.total && count(sum, i ? "labs" : "topics"))
-              .filter(Boolean)
-              .join(" · ")}
+            {begun || !Drawing
+              ? [machine.topics, machine.labs]
+                  .map(
+                    (sum, i) => sum.total && count(sum, i ? "labs" : "topics"),
+                  )
+                  .filter(Boolean)
+                  .join(" · ")
+              : "Each course is a part. It fills as you learn."}
           </p>
         </div>
         {Drawing && (
@@ -58,7 +69,41 @@ export default function MachineSheet({ machine }: { machine: Machine }) {
           </div>
         )}
       </div>
-      <ul>
+      {folds && (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={list}
+          onClick={() => setOpen(!open)}
+          className="hover:bg-steel flex min-h-12 w-full items-center justify-between gap-4 rounded-b-sm px-4 py-2 text-left text-base -outline-offset-2"
+        >
+          <span className="text-ink min-w-0 truncate font-semibold">
+            {pointed && !open
+              ? `${pointed.number}. ${pointed.name}, ${pointed.code}`
+              : open
+                ? "Hide the parts"
+                : `See all ${machine.rows.length} parts`}
+          </span>
+          <span className="text-muted-foreground flex shrink-0 items-center gap-2 text-sm tabular-nums">
+            {pointed &&
+              !open &&
+              !!pointed.total &&
+              count(pointed, pointed.unit)}
+            <ChevronDown
+              aria-hidden
+              className={cn(
+                "size-5 transition-transform",
+                open && "rotate-180",
+              )}
+            />
+          </span>
+        </button>
+      )}
+      <ul
+        id={list}
+        hidden={!shown}
+        className={cn(folds && "border-line border-t")}
+      >
         {machine.rows.map((row) => (
           <li key={row.id} className="border-line border-t first:border-t-0">
             <Link

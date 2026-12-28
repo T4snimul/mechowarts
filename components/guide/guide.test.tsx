@@ -31,7 +31,7 @@ const page = (name = "Students", ready = true) => (
   </>
 );
 
-it("has a guide of up to four steps for every page in the menu", () => {
+it("has a guide of up to three steps for every page in the menu", () => {
   const names = [...places, profilePlace].flatMap(({ label, tabs }) =>
     tabs.length ? tabs.map((tab) => tab.label) : [label],
   );
@@ -45,7 +45,7 @@ it("has a guide of up to four steps for every page in the menu", () => {
     "Chat",
   ]) {
     expect(guides[name]?.length, name).toBeGreaterThan(0);
-    expect(guides[name].length, name).toBeLessThanOrEqual(4);
+    expect(guides[name].length, name).toBeLessThanOrEqual(3);
   }
 });
 
@@ -85,6 +85,30 @@ it("walks through a page once, then stays away", async () => {
   render(page());
   await wait();
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("shows one a day by itself, and all of them to a student who asks", async () => {
+  vi.setSystemTime(new Date(2026, 11, 28, 10));
+  const open = async (name: string) => {
+    cleanup();
+    render(page(name));
+    await wait();
+    const shown = !!screen.queryByRole("dialog");
+    if (shown) await user().keyboard("{Escape}");
+    return shown;
+  };
+  expect(await open("Students")).toBe(true);
+  // They look around on, and nothing gets in the way.
+  expect(await open("Teachers")).toBe(false);
+  expect(await open("Staff")).toBe(false);
+  vi.setSystemTime(new Date(2026, 11, 29, 10));
+  expect(await open("Teachers")).toBe(true);
+  expect(await open("Staff")).toBe(false);
+  act(() => setGuides(true));
+  expect(await open("Students")).toBe(true);
+  expect(await open("Teachers")).toBe(true);
+  expect(await open("Staff")).toBe(true);
+  expect(await open("Staff")).toBe(false);
 });
 
 it("can be skipped, turned off, and replayed", async () => {

@@ -25,16 +25,26 @@ export default function PickTopics({
   course,
   topics,
   chosen: before = [],
+  open: given,
+  onOpenChange,
+  onClosed,
 }: {
   course: string;
   /** The topics that have questions, in the order of the syllabus. */
   topics: PickableTopic[];
   /** Those on the page now. */
   chosen?: string[];
+  /** Whether it is open, when something else opens it. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Gives the focus back to what opened it. */
+  onClosed?: () => void;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const open = given ?? own;
+  const setOpen = onOpenChange ?? setOwn;
   const [chosen, setChosen] = useState(before);
   const total = topics
     .filter(({ id }) => chosen.includes(id))
@@ -54,17 +64,25 @@ export default function PickTopics({
       open={open}
       onOpenChange={(next) => {
         // What was ticked and not used is forgotten.
-        if (next) setChosen(before);
+        setChosen(before);
         setOpen(next);
       }}
     >
-      <SheetTrigger asChild>
-        <Button variant="outline" data-guide="pick-topics">
-          <ListChecks aria-hidden />
-          {before.length ? "Change topics" : "Choose topics"}
-        </Button>
-      </SheetTrigger>
-      <SheetContent className="overflow-y-auto sm:max-w-lg">
+      {given === undefined && (
+        <SheetTrigger asChild>
+          <Button variant="outline">
+            <ListChecks aria-hidden /> Choose topics
+          </Button>
+        </SheetTrigger>
+      )}
+      <SheetContent
+        className="sm:max-w-lg"
+        onCloseAutoFocus={(event) => {
+          if (!onClosed) return;
+          event.preventDefault();
+          onClosed();
+        }}
+      >
         <SheetHeader>
           <SheetTitle>Choose topics to practise</SheetTitle>
           <SheetDescription>

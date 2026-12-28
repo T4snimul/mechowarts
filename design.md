@@ -22,6 +22,16 @@ It must feel grown up and be quick to use. When the idea and clarity disagree, c
 
 Do not add mascots, coins, confetti or "boss" wording. A student's own level, XP, league, CGPA and focus time stay in view in the menu of every page. Apart from that, XP, levels, leagues and badges live in Practice and Profile, never on Today or a course page. XP may also show where it is earned: inside an open lesson, and while a student adds semester results. The course pages themselves stay free of it. In a page, show one of them at a time, as a plain sentence and at most one bar.
 
+## Keeping it calm
+
+Students said there was too much at once. Everything stays, but only what most of them need stands in front. The rest is one press away, behind a word that says what it is.
+
+- **In front:** the one thing to do, and at most two other buttons beside it.
+- **Behind one press:** what is needed now and then. Pages wait under More, a student's own lists under Yours, and ways to sort or filter behind Options.
+- **Folded:** what is over, or what another page already says, such as classes that are done and the parts of the machine.
+- **Never gone:** a feature may move, but it keeps its address and its name, and the place it moved to says what it is for.
+- Before adding something to a page, say which of these it is. If it belongs in front, something else has to step back.
+
 ## Colour
 
 | Token         | Light     | Dark      | Use                                  |
@@ -90,7 +100,8 @@ Profile is not in the list, because your own picture opens it. It holds your det
 
 - The top bar is the same on every page: the pages of the open place on the left, then Chat and notifications. On the People pages, the search and filters are there too, and phones fold them into one search button. Other tools never go in it.
 - When the sidebar is collapsed, the logo opens it again.
-- On desktop those pages are tabs. On phones the bar shows the name of the open page, and tapping it opens a menu with the others. There is no third level of menu.
+- On desktop the two main pages of a place are tabs, and the others are under More, each with a line that says what it is for. The one that was opened last stays beside the main pages on this device. On phones the bar shows the name of the open page, and tapping it opens a menu with all of them, the main ones first. There is no third level of menu.
+- A page waits under More when it has a `more` line in `places.ts`. Every new page starts there. The admin pages of Profile are all tabs, because only a few people see them.
 - Moving between tabs keeps the chosen series and semester.
 - Dark mode, page guides, admin editing, the Google account and signing out are the settings on the Profile page. What a setting does is explained there.
 - The list of places and tabs lives in `components/dashboard/places.ts`.
@@ -119,17 +130,18 @@ Profile is not in the list, because your own picture opens it. It holds your det
 - **Focus timer:** one dial with sixty marks that go out as time passes, the time in large figures, and one round button. Everything else on the page stays quiet. Who else is focusing stands beside the dial, and on phones as small faces inside it that open the list. Those who end together with the student are "With you".
 - **Floating timer:** while a session or a break runs, `FocusWindow` shows its time on top of every page but the timer's own, with pause and stop. It can be moved, or hidden until only its time is left, and stays like that on the device. On a phone it starts as only its time. It never covers something to press: pages leave room for it at their end, and `data-bottom-bar` marks buttons along the bottom that it has to keep clear of.
 - **Play icon:** marks every lesson, in a list, on a card, in a link and on a button that starts one. Use `LessonRow` for a lesson in a list.
-- **Learn next:** at most three lessons on Today. The one that was begun last comes first, then the next one of each course. One line says why, such as "Class tomorrow".
+- **Learn next:** at most two lessons on Today. The one that was begun last comes first, then the next one of each course. One line says why, such as "Class tomorrow".
 - **Course page:** a short header, then three tabs that stay on top: Lessons, Materials and Syllabus. They change at once, each has its own address, and each remembers its place.
   - **Lessons** has the way to the next lesson on top, then a grid of cards by chapter. A card is the main drawing of the lesson, its title, its length or how far it is, and its topics. A topic opens its place in the syllabus.
   - **Materials** has the slides by teacher and chapter, then the books. Chapters start closed only when there are many slides.
   - **Syllabus** is one list by chapter. Topics stand on the left with their mark, and the lessons and slides to learn them from on the right. Phones put them below, stepped in. Only the chapter with the next lesson is open.
-- **Machine sheet:** the drawing on top and a numbered parts list below. Each row has the part, course, bar and count, and opens the course. A part is a dashed outline until its first topic or lab is done, then fills with brass from the bottom up. Theories are parts of the machine and fill with topics learned. Sessionals are what stands around it and fill with labs attended. Pointing at a part in the list or the drawing fades the others. The drawing stays in view while the list scrolls. If a semester has no drawing, show only the parts list.
+- **Machine sheet:** the drawing on top and a numbered parts list below. Each row has the part, course, bar and count, and opens the course. A part is a dashed outline until its first topic or lab is done, then fills with brass from the bottom up. Theories are parts of the machine and fill with topics learned. Sessionals are what stands around it and fill with labs attended. Pointing at a part in the list or the drawing fades the others. The list is closed at first, and its button names the part that is pointed at. Once it is open, the drawing stays in view while it scrolls. If a semester has no drawing, show only the parts list.
 - **Focus days:** seven squares for the last seven days. There is no penalty or warning for a missed day. On wide screens they sit beside the plan at the top of Today.
 - **League table:** place, picture, name with one short line, and this week's XP. The student's own row has the `selected` background. A small heading marks who is moving up, staying or moving down. List only students who earned XP this week, so nobody is shown with a zero.
-- **Class row:** time, course name, code and room, then the teachers.
+- **Class row:** time, course name, code and room, then the teachers. On Today, classes that are over fold into one line once there are two of them.
+- **Question bank:** Start practising, Take a test and Challenge, then four views: Topics, Past papers, Lessons and Yours. Yours holds what to try again, saved questions, tests, challenges and reported mistakes, and each of those is a page with a way back.
 - **Question list:** one row for each question, with its formulas drawn, its topic and the years it was asked. Answers are never in the list. A row opens a side panel, where seeing the answer is its own step.
-- **Question to practise:** where it was asked in one quiet line, the question at reading size, then one button. The solution opens below it, never beside it. Drawings sit on white in both themes, and open on their own to zoom in.
+- **Question to practise:** where it was asked in one quiet line, the question at reading size, then one button. The solution opens below it, never beside it. Drawings sit on white in both themes, and open on their own to zoom in. Reading them all, only the quick or the written ones, and other topics are behind Options, which says when some questions are left out.
 - **Questions to read:** the whole paper or topic under each other, numbered, with one button that stays on top to open or close every solution. Each question keeps its own small buttons below it: solution, save, report.
 - **Lesson:** a flat stage with a thin line around it: the formula on top, one drawing, and the words that are said below it. Point at a part by fading the others. Only what moves in the drawing is teal, such as a current. One step of the lesson is open at a time. The progress bar and the buttons belong to the frame, and the drawing is only as large as the screen has room for, so nobody scrolls to pause or to seek.
 - **Running test:** the name, the time left and Finish stay on top while the questions scroll. No guide opens over it.
@@ -158,8 +170,9 @@ Profile is not in the list, because your own picture opens it. It holds your det
 
 ## Page guides and hints
 
-- The first visit to a page lights up a few things on it, one at a time, and says what they do. The rest of the page is dimmed. Four steps at most, and only for things the page can't explain itself.
-- It shows once on each device, can always be skipped, and waits while the student is typing or has something open. The switch on the Profile page turns guides off, or replays them.
+- The first visit to a page lights up a few things on it, one at a time, and says what they do. The rest of the page is dimmed. Three steps at most, and only for things the page can't explain itself.
+- At most one guide a day opens by itself, so nobody who looks around is stopped on every page. The others wait for a later visit.
+- It shows once on each device, can always be skipped, and waits while the student is typing or has something open. The switch on the Profile page turns guides off, or replays all of them without waiting.
 - Every new page or tab gets a guide in `components/guide/guides.ts`. Point at things with a `data-guide` name.
 - While a page loads, one hint about that page shows under the skeletons. It must be true and useful, never a joke.
 

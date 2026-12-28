@@ -13,6 +13,11 @@ export type Tab = {
   board?: string;
   /** Who sees it: people who run a series, or look after its content. */
   only?: "managers" | "content";
+  /**
+   * What a page is for, in a few words. A page with this waits under More, so
+   * that a place starts with the two pages students use most.
+   */
+  more?: string;
 };
 export type Place = {
   label: string;
@@ -35,9 +40,21 @@ export const places: Place[] = [
     tabs: [
       { label: "Theories", href: "/dashboard/theories" },
       { label: "Sessionals", href: "/dashboard/sessionals" },
-      { label: "Notes", href: "/dashboard/notes" },
-      { label: "All semesters", href: "/dashboard/semesters" },
-      { label: "Report cover", href: "/dashboard/report-cover" },
+      {
+        label: "Notes",
+        href: "/dashboard/notes",
+        more: "What students wrote, to read or share",
+      },
+      {
+        label: "All semesters",
+        href: "/dashboard/semesters",
+        more: "Your results and your CGPA",
+      },
+      {
+        label: "Report cover",
+        href: "/dashboard/report-cover",
+        more: "The first page of a lab report",
+      },
     ],
     keep: ["series", "level"],
   },
@@ -48,9 +65,21 @@ export const places: Place[] = [
     tabs: [
       { label: "Focus timer", href: "/dashboard/pomodoro" },
       { label: "Question bank", href: "/dashboard/questions" },
-      { label: "Championship", href: "/dashboard/championship" },
-      { label: "Leagues", href: "/dashboard/leagues" },
-      { label: "Stats", href: "/dashboard/pomodoro/stats" },
+      {
+        label: "Championship",
+        href: "/dashboard/championship",
+        more: "One test for your series, each Friday",
+      },
+      {
+        label: "Leagues",
+        href: "/dashboard/leagues",
+        more: "This week’s XP, beside your series",
+      },
+      {
+        label: "Stats",
+        href: "/dashboard/pomodoro/stats",
+        more: "Where your focus time went",
+      },
     ],
   },
   {
@@ -59,10 +88,25 @@ export const places: Place[] = [
     icon: CalendarDays,
     tabs: [
       { label: "Calendar", href: "/dashboard/schedule/class-routine" },
-      { label: "Timetable", href: ROUTINE, board: "classes" },
+      {
+        label: "Timetable",
+        href: ROUTINE,
+        board: "classes",
+        more: "A normal week, without the changes",
+      },
       { label: "Class tests", href: ROUTINE, board: "test" },
-      { label: "Lab finals", href: ROUTINE, board: "lab-finals" },
-      { label: "Semester exams", href: ROUTINE, board: "final" },
+      {
+        label: "Lab finals",
+        href: ROUTINE,
+        board: "lab-finals",
+        more: "The dates of both groups",
+      },
+      {
+        label: "Semester exams",
+        href: ROUTINE,
+        board: "final",
+        more: "The dates, and the days left",
+      },
     ],
     keep: ["series", "semester"],
   },
@@ -73,9 +117,21 @@ export const places: Place[] = [
     tabs: [
       { label: "Students", href: "/dashboard/family/students" },
       { label: "Teachers", href: "/dashboard/family/teachers" },
-      { label: "Staff", href: "/dashboard/family/staff" },
-      { label: "Alumni", href: "/dashboard/family/alumni" },
-      { label: "Memories", href: "/dashboard/family/memories" },
+      {
+        label: "Staff",
+        href: "/dashboard/family/staff",
+        more: "The office and the labs",
+      },
+      {
+        label: "Alumni",
+        href: "/dashboard/family/alumni",
+        more: "Where graduates work, on a map",
+      },
+      {
+        label: "Memories",
+        href: "/dashboard/family/memories",
+        more: "The photos of your series",
+      },
     ],
   },
 ];
@@ -116,6 +172,29 @@ export function locate(address: string) {
     if (tab || place.href === pathname) return { place, tab, params };
   }
   return { place: undefined, tab: undefined, params };
+}
+
+// Read by the layout, so the bar is right on first paint.
+export const OPENED_COOKIE = "opened-pages";
+export const readOpened = (saved: string | undefined) =>
+  saved ? saved.split(".") : [];
+export const writeOpened = (opened: string[]) =>
+  encodeURIComponent(opened.join("."));
+
+/**
+ * The page last opened from the More of each place, with this one. It stays in
+ * the bar, so what a student uses often is one press away.
+ */
+export function withOpened(
+  opened: string[],
+  place: Place | undefined,
+  tab: Tab | undefined,
+) {
+  if (!place || !tab?.more || opened.includes(tab.label)) return opened;
+  const others = opened.filter(
+    (label) => !place.tabs.some((other) => other.label === label),
+  );
+  return [...others, tab.label];
 }
 
 /** A tab's address, with the filters its place keeps. */

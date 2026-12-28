@@ -48,7 +48,33 @@ it("counts labs for a sessional", () => {
     />,
   );
   expect(screen.getByText("3 of 6 topics · 2 of 7 labs")).toBeTruthy();
+  // The drawing says enough at first, and the parts are one press away.
+  expect(screen.queryByRole("link")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /See all 2 parts/ }));
   expect(screen.getAllByRole("link")[1].textContent).toContain("2 of 7 labs");
+  fireEvent.click(screen.getByRole("button", { name: /Hide the parts/ }));
+  expect(screen.queryByRole("link")).toBeNull();
+});
+
+it("names the part that is pointed at while the list is closed", () => {
+  const other = { ...row, id: "other", number: 4, name: "Arm" };
+  const { container } = render(
+    <MachineSheet machine={{ ...machine, rows: [row, other] }} />,
+  );
+  fireEvent.pointerOver(container.querySelector('svg [data-part="3"] rect')!);
+  expect(screen.getByRole("button").textContent).toBe(
+    "3. Controller, EEE 22973 of 6 topics",
+  );
+});
+
+it("says how the machine works to a student who has not begun", () => {
+  const none = { done: 0, total: 6 };
+  render(
+    <MachineSheet
+      machine={{ ...machine, topics: none, rows: [{ ...row, done: 0 }] }}
+    />,
+  );
+  expect(screen.getByText(/It fills as you learn/)).toBeTruthy();
 });
 
 it("picks out a part in the drawing and the list together", () => {

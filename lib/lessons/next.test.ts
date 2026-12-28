@@ -39,18 +39,10 @@ const learn = (
 const ids = (list: ReturnType<typeof learn>) =>
   list.map(({ href }) => href.split("&lesson=")[1]);
 
-it("offers the lessons of the classes that come next, three at most", () => {
+it("offers the lessons of the classes that come next, two at most", () => {
   const list = learn([], [item("EEE 2288", "Lab")], [item("EEE 2297")]);
-  expect(ids(list)).toEqual([
-    first("EEE 2288"),
-    first("EEE 2297"),
-    first("MTE 2205"),
-  ]);
-  expect(list.map(({ why }) => why)).toEqual([
-    "Lab today",
-    "Class tomorrow",
-    undefined,
-  ]);
+  expect(ids(list)).toEqual([first("EEE 2288"), first("EEE 2297")]);
+  expect(list.map(({ why }) => why)).toEqual(["Lab today", "Class tomorrow"]);
   expect(list[0]).toMatchObject({
     href: "/dashboard/sessionals?course=EEE%202288&lesson=" + first("EEE 2288"),
     course: "About EEE 2288",
@@ -68,11 +60,7 @@ it("begins with the lesson that was begun last, before any class", () => {
     [item("EEE 2297")],
   );
   // Then the other course they learn from, with its own begun lesson.
-  expect(ids(list)).toEqual([
-    first("EEE 2287", 4),
-    first("MTE 2205"),
-    first("EEE 2297"),
-  ]);
+  expect(ids(list)).toEqual([first("EEE 2287", 4), first("MTE 2205")]);
   expect(list[0]).toMatchObject({ done: 1, steps: 3 });
 });
 
@@ -81,11 +69,7 @@ it("goes on in the course of the last lesson once that is finished", () => {
     [[first("EEE 2287"), [...STEPS]]],
     [item("EEE 2297"), item("MTE 2205")],
   );
-  expect(ids(list)).toEqual([
-    first("EEE 2287", 1),
-    first("EEE 2297"),
-    first("MTE 2205"),
-  ]);
+  expect(ids(list)).toEqual([first("EEE 2287", 1), first("EEE 2297")]);
 });
 
 it("has nothing to offer once every lesson is finished", () => {

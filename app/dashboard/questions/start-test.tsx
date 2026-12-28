@@ -50,6 +50,7 @@ export default function StartTest({
   written,
   topics,
   papers,
+  className,
 }: {
   course: string;
   /** How many questions there are of each kind. */
@@ -57,6 +58,7 @@ export default function StartTest({
   written: number;
   topics: string[];
   papers: { id: string; name: string }[];
+  className?: string;
 }) {
   const router = useRouter();
   const action = useScheduleAction();
@@ -88,7 +90,7 @@ export default function StartTest({
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="outline" data-guide="take-test">
+        <Button variant="outline" data-guide="take-test" className={className}>
           <Timer aria-hidden /> Take a test
         </Button>
       </SheetTrigger>

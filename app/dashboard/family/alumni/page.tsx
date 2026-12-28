@@ -93,7 +93,6 @@ export default async function AlumniPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ViewLinks
           label="Show graduates"
-          guide="alumni-view"
           links={[
             { label: "Map", href: ALUMNI, open: map },
             { label: "People", href: ALUMNI + "?view=people", open: !map },

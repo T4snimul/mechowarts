@@ -636,11 +636,16 @@ export default async function CourseResourceView({
       .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
     const unmarked = over.find((test) => !marked.has(test.id));
     return (
-      <p className="flex flex-wrap gap-x-5 text-base tabular-nums">
+      <p className="flex flex-wrap gap-x-4 text-base tabular-nums">
         <Link href={calendar} className="section-link">
-          {lab || !recorded
-            ? "See its classes"
-            : `You were at ${attended} of ${counted(recorded, "class", "classes")}`}
+          {lab || !recorded ? (
+            "See its classes"
+          ) : (
+            <span>
+              <span className="sr-only">You were at </span>
+              {attended} of {counted(recorded, "class", "classes")}
+            </span>
+          )}
         </Link>
         {over.length > 0 && (
           <Link
@@ -652,15 +657,15 @@ export default async function CourseResourceView({
             className="section-link"
           >
             {displayAverage
-              ? `Class tests: ${displayAverage} of 20 on average`
+              ? `${displayAverage} of 20 in tests`
               : recordedCount
-                ? `${recordedCount} of ${tests.length} class test marks added`
-                : "Add your class test marks"}
+                ? `${recordedCount} of ${tests.length} test marks`
+                : "Add your test marks"}
           </Link>
         )}
         {minutes > 0 && (
           <span className="text-muted-foreground flex min-h-8 items-center text-sm max-lg:min-h-11">
-            You studied this for {duration(minutes)}
+            {duration(minutes)} of study
           </span>
         )}
       </p>

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { ChevronDown } from "lucide-react";
 import ClassRow from "@/components/shared/class-row";
 import {
   formatDateLabel,
@@ -13,7 +14,13 @@ import { duration } from "@/lib/focus/format";
 import type { AgendaItem } from "@/lib/schedule/overview";
 import { useNow } from "@/lib/use-now";
 
-/** Today's classes with what is on now, then the next day that has any. */
+/** Fewer than this stay in the list. */
+const FOLD = 2;
+
+/**
+ * Today's classes with what is on now, then the next day that has any. Those
+ * that are over fold away, so the next one is on top.
+ */
 export default function Agenda({
   today,
   items,
@@ -48,24 +55,41 @@ export default function Agenda({
     return { item, start, done: end <= now, live: start <= now && now < end };
   });
   const upNext = timed.find((e) => e.start > now);
+  const over = timed.filter(({ done }) => done);
+  const folded = over.length >= FOLD;
+  const row = ({ item, start, done, live }: (typeof timed)[number]) => (
+    <AgendaRow
+      key={item.id}
+      item={item}
+      href={item.href ?? calendar + today + "&view=day"}
+      done={done}
+      status={
+        live
+          ? "Now"
+          : start === upNext?.start
+            ? "In " + duration(Math.ceil((start - now) / 60_000))
+            : ""
+      }
+    />
+  );
 
   return (
     <>
-      {timed.map(({ item, start, done, live }) => (
-        <AgendaRow
-          key={item.id}
-          item={item}
-          href={item.href ?? calendar + today + "&view=day"}
-          done={done}
-          status={
-            live
-              ? "Now"
-              : start === upNext?.start
-                ? "In " + duration(Math.ceil((start - now) / 60_000))
-                : ""
-          }
-        />
-      ))}
+      {folded && (
+        <details className="group">
+          <summary className="border-line text-muted-foreground hover:text-ink flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 border-t text-base [&::-webkit-details-marker]:hidden">
+            {over.length === timed.length
+              ? `All ${over.length} are done`
+              : `${over.length} are done`}
+            <ChevronDown
+              aria-hidden
+              className="size-5 transition-transform group-open:rotate-180"
+            />
+          </summary>
+          {over.map(row)}
+        </details>
+      )}
+      {(folded ? timed.filter(({ done }) => !done) : timed).map(row)}
       {!items.length && (
         <p className="text-muted-foreground border-line border-t pt-3 text-base">
           {empty}

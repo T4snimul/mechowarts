@@ -22,13 +22,21 @@ Mechowarts gets a new design where each semester is a machine and each course is
 - **AC-2**: The menu shows Today, Courses, Practice, Calendar and People, as a sidebar on desktop and a bottom tab bar on phones. No menu link opens a "Coming soon" page.
 - **AC-3**: Today shows the next class test, how many of its topics are ready, how many to do today, and one filled button.
 - **AC-4**: Today still helps when there is no upcoming test, a test has no topics yet, every topic is ready, or no semester is active.
-- **AC-5**: Today shows the classes for today, the machine sheet with a count for each course, and the last seven focus days. It shows no scoreboard and no derby.
+- **AC-5**: Today shows the classes for today, the machine sheet with a count for each course (closed at first since AC-14), and the last seven focus days. It shows no scoreboard and no derby.
 - **AC-6**: Class test prep lists the topics of one test. Marking a topic as learned updates the same private record the course page uses.
 - **AC-7**: A semester without a drawing shows the parts list alone and nothing looks broken.
 - **AC-8**: One student can never see another student's topics, marks or machine.
 - **AC-9**: Old links keep working by redirecting to the new place.
 - **AC-10**: Migrated pages have no text under 14px except tab labels, no raw `select`, and one shared dialog height.
 - **AC-11**: Migrated pages work by keyboard, at 320px wide, and with reduced motion.
+
+Added on 28 December 2026, after students said that there was too much at once. No feature may be lost by it:
+
+- **AC-12**: Each place of the menu shows its two main pages. Its other pages are under More, with a line that says what each is for, and the one opened last stays in the bar on that device. Phones list all of them in the menu under the page's name.
+- **AC-13**: At most one page guide a day opens by itself, with at most three steps. A student who turns guides on again sees all of them without waiting.
+- **AC-14**: Today suggests at most two lessons, folds the classes that are over once there are two, and opens the parts of the machine only when asked. A student who has not begun reads how the machine works instead of two zeros.
+- **AC-15**: The question bank shows three buttons and four views. To try again, Saved, My tests, Challenges and Reported mistakes are under Yours. Links to them from before still work.
+- **AC-16**: While practising, only the question and its progress are on the page. The ways to go through the questions are behind Options, which says when some are left out.
 
 ## Decision
 

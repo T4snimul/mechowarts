@@ -1,5 +1,12 @@
 import { expect, it } from "vitest";
-import { locate, places, tabHref } from "./places";
+import {
+  locate,
+  places,
+  readOpened,
+  tabHref,
+  withOpened,
+  writeOpened,
+} from "./places";
 
 it.each([
   ["/dashboard", "Today", undefined],
@@ -36,4 +43,21 @@ it("keeps the chosen semester between tabs and drops everything else", () => {
   expect(tabHref(calendar, calendar.tabs[2], params)).toBe(
     "/dashboard/schedule/exam-schedule?series=24&board=test",
   );
+});
+
+it("keeps one page of each place, the one opened last from its More", () => {
+  const open = (opened: string[], address: string) => {
+    const { place, tab } = locate(address);
+    return withOpened(opened, place, tab);
+  };
+  const first = open([], "/dashboard/semesters");
+  expect(first).toEqual(["All semesters"]);
+  const second = open(first, "/dashboard/leagues");
+  expect(second).toEqual(["All semesters", "Leagues"]);
+  expect(open(second, "/dashboard/notes")).toEqual(["Leagues", "Notes"]);
+  // Main pages change nothing, and neither does the same page again.
+  expect(open(second, "/dashboard/questions")).toBe(second);
+  expect(open(second, "/dashboard/leagues")).toBe(second);
+  expect(readOpened(decodeURIComponent(writeOpened(second)))).toEqual(second);
+  expect(readOpened(undefined)).toEqual([]);
 });

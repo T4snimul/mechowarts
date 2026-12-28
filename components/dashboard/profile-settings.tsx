@@ -62,7 +62,7 @@ export default function ProfileSettings({
             <span className="flex-1 py-2">
               Page guides
               <span className="text-muted-foreground block text-sm">
-                Turn on again to replay them
+                At most one a day. Turn on again to see them all
               </span>
             </span>
             <Switch

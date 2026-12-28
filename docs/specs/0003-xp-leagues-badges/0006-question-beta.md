@@ -48,7 +48,7 @@ New questions come first, then the ones that went wrong. A student has one runni
 - `question_fixes` keeps what the question was before. Whoever looks after the course can undo the last fix. The report opens again, and both lose the XP of that fix.
 - A manager who edits a question answers its open reports in the same way.
 - Where a question was asked is not part of a fix.
-- **Reported** lists the open reports, first those of the course that is open and then those of the student's other courses.
+- **Reported mistakes**, under Yours, lists the open reports, first those of the course that is open and then those of the student's other courses.
 - A question that was taken out of the bank still opens from a link. The page says so, and nobody can answer or report it.
 
 | What                                      | XP  | Paid in a day at most |

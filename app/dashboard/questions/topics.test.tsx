@@ -6,6 +6,7 @@ import curriculum from "@/data/curriculum.json";
 import { lessonsOf, STEPS, type Step } from "@/lib/lessons/lessons";
 import { splitSyllabus } from "@/lib/schedule/syllabus";
 import { LearnFrom, lessonCounts, Lessons } from "./lessons";
+import Options from "./options";
 import PickTopics from "./pick-topics";
 
 const push = vi.hoisted(() => vi.fn());
@@ -40,17 +41,43 @@ it("practises the topics that were ticked, in the order of the course", async ()
 
 it("begins with the topics on the page, and forgets what was not used", async () => {
   const user = userEvent.setup();
-  render(<PickTopics course="EEE 2297" topics={topics} chosen={["b-0"]} />);
-  await user.click(button("Change topics"));
+  render(
+    <Options pick={{ course: "EEE 2297", topics, chosen: ["b-0"] }}>
+      <a href="#all">All</a>
+    </Options>,
+  );
+  const change = async () => {
+    await user.click(button("Options"));
+    await user.click(button("Change topics"));
+  };
+  await change();
   await user.click(screen.getByRole("checkbox", { name: /Convolution/ }));
   expect(button("Practise 5 questions")).toBeTruthy();
   await user.keyboard("{Escape}");
-  await user.click(button("Change topics"));
+  await vi.waitFor(() =>
+    expect(document.activeElement).toBe(button("Options")),
+  );
+  await change();
   expect(button("Practise 1 question")).toBeTruthy();
   await user.click(button("Read them all"));
   const query = new URL(push.mock.calls[0][0], "http://x").searchParams;
   expect(query.get("topic")).toBe("b-0");
   expect(query.get("read")).toBe("1");
+});
+
+it("keeps how to go through questions behind one button, which says what is left out", async () => {
+  const user = userEvent.setup();
+  render(
+    <Options only="Quick only">
+      <a href="#written">Written 6</a>
+    </Options>,
+  );
+  expect(screen.queryByRole("link")).toBeNull();
+  await user.click(button("Quick only"));
+  // Papers and saved questions have no topics to change.
+  expect(screen.queryByRole("button", { name: "Change topics" })).toBeNull();
+  await user.click(screen.getByRole("link", { name: "Written 6" }));
+  expect(screen.queryByRole("link")).toBeNull();
 });
 
 const course = { code: "EEE 2287", type: "theory" as const, level: "2-2" };

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   courseExtras,
@@ -326,6 +327,36 @@ it("never offers a draft whose first page did not arrive", () => {
   );
   expect(screen.queryByRole("button", { name: /Publish/ })).toBeNull();
   expect(screen.getByText(/Not all the pages arrived/)).toBeTruthy();
+});
+
+it("shows how many pages are sent while it works", async () => {
+  const user = userEvent.setup();
+  let step: Parameters<typeof sendPages>[2] = () => {};
+  let finish = () => {};
+  vi.mocked(sendPages).mockImplementation((id, files, onProgress) => {
+    step = onProgress;
+    return new Promise((resolve) => {
+      finish = () => resolve({ pages: 4 });
+    });
+  });
+  const { container } = render(
+    <NotePage
+      note={note({ mine: true, full: true, state: "draft", pages: [] })}
+      form={form}
+    />,
+  );
+  await user.upload(
+    container.querySelector<HTMLInputElement>('input[type="file"]')!,
+    new File(["%PDF"], "notes.pdf", { type: "application/pdf" }),
+  );
+  const bar = await screen.findByRole("progressbar", { name: "Pages done" });
+  expect(bar.hasAttribute("aria-valuenow")).toBe(false);
+  act(() => step({ step: "Sending", done: 1, count: 4 }));
+  expect(screen.getByText("Sending 1 of 4 pages")).toBeTruthy();
+  expect(bar.getAttribute("aria-valuenow")).toBe("1");
+  expect(bar.getAttribute("aria-valuemax")).toBe("4");
+  finish();
+  await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
 });
 
 it("says what went wrong with a file, and saves nothing", async () => {

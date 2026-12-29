@@ -10,6 +10,7 @@ import { useAskFirst } from "@/components/shared/use-ask-first";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import {
   Sheet,
   SheetContent,
@@ -35,7 +36,7 @@ import {
   whoToAsk,
 } from "@/lib/notes/words";
 import { counted } from "@/lib/schedule/names";
-import { sendPages, type Progress } from "./make-pages";
+import { sendPages, type Progress as PagesSent } from "./make-pages";
 import NoteForm, { type NoteFormChoices } from "./note-form";
 import Reader from "./reader";
 
@@ -131,7 +132,7 @@ export function Draft({ note }: { note: NoteView }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [round, setRound] = useState(0);
-  const [sent, setSent] = useState<Progress | "opening" | null>(null);
+  const [sent, setSent] = useState<PagesSent | "opening" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   // A file that was cut off half way leaves pages without the first one.
   const whole = allThere(note.pages);
@@ -191,24 +192,11 @@ export function Draft({ note }: { note: NoteView }) {
                 ? "Opening your file…"
                 : `${sent.step} ${sent.done} of ${pagesText(sent.count)}`}
             </p>
-            <div
-              role="progressbar"
+            <Progress
               aria-label="Pages done"
-              aria-valuemin={0}
-              aria-valuemax={sent === "opening" ? undefined : sent.count}
-              aria-valuenow={sent === "opening" ? undefined : sent.done}
-              className="bg-steel h-2 overflow-hidden rounded-xs"
-            >
-              <div
-                className="bg-action h-full transition-[width] duration-300"
-                style={{
-                  width:
-                    sent === "opening"
-                      ? 0
-                      : (sent.done * 100) / sent.count + "%",
-                }}
-              />
-            </div>
+              value={sent === "opening" ? undefined : sent.done}
+              max={sent === "opening" ? undefined : sent.count}
+            />
             <p className="text-muted-foreground text-sm">
               Keep this page open until it is done.
             </p>

@@ -14,6 +14,7 @@ import {
 import EmptyNote from "@/components/shared/empty-note";
 import ListRow, { ListSection } from "@/components/shared/list-row";
 import PageHeader from "@/components/shared/page-header";
+import PageLinks from "@/components/shared/page-links";
 import ProgressTrack from "@/components/shared/progress-track";
 import ViewLinks from "@/components/shared/view-links";
 import { Button } from "@/components/ui/button";
@@ -519,9 +520,11 @@ async function Practice({
             first={from + 1}
             total={list.length}
           />
-          <Steps
-            back={page > 0 && here({ read: page })}
-            next={page + 1 < pages && here({ read: page + 2 })}
+          <PageLinks
+            label="Pages of questions"
+            page={page + 1}
+            pages={pages}
+            href={(read) => here({ read })}
           />
         </>
       ) : (

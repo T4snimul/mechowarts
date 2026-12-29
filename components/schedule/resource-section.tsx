@@ -1,5 +1,5 @@
 import ConfirmAction from "@/components/shared/confirm-action";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -11,10 +11,11 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { driveDownloadUrl, drivePreviewUrl } from "@/lib/schedule/drive";
 type Kind = "book" | "slide";
 const headings = {
@@ -82,6 +83,13 @@ export function ResourceRow({
   const preview = drivePreviewUrl(url);
   const download = driveDownloadUrl(url);
   const more = !!controls && !!(controls.up || controls.down);
+  const question = controls && {
+    title: "Delete this " + kind + "?",
+    description:
+      "“" + title + "” will be deleted from this course for everyone.",
+    confirm: "Delete " + kind,
+    onConfirm: controls.remove,
+  };
   return (
     <li id={id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
       <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-1 py-1">
@@ -113,7 +121,7 @@ export function ResourceRow({
             </a>
           </Button>
         )}
-        {controls && (
+        {controls && question && (
           <>
             <Button
               variant="ghost"
@@ -125,92 +133,87 @@ export function ResourceRow({
               <Pencil />
             </Button>
             {more ? (
-              <MoreActions title={title} controls={controls}>
-                {remove(controls, true)}
-              </MoreActions>
+              <MoreActions
+                title={title}
+                controls={controls}
+                question={question}
+              />
             ) : (
-              remove(controls, false)
+              <ConfirmAction {...question}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  title={"Delete " + kind}
+                  aria-label={"Delete " + title}
+                  className="hover:text-destructive"
+                  disabled={controls.pending}
+                >
+                  <Trash2 aria-hidden />
+                </Button>
+              </ConfirmAction>
             )}
           </>
         )}
       </div>
     </li>
   );
-
-  function remove({ remove, pending }: Controls, named: boolean) {
-    return (
-      <ConfirmAction
-        title={"Delete this " + kind + "?"}
-        description={
-          "“" + title + "” will be deleted from this course for everyone."
-        }
-        confirm={"Delete " + kind}
-        onConfirm={remove}
-      >
-        <Button
-          variant="ghost"
-          size={named ? "default" : "icon"}
-          title={"Delete " + kind}
-          aria-label={"Delete " + title}
-          className={named ? "justify-start" : "hover:text-destructive"}
-          disabled={pending}
-        >
-          <Trash2 aria-hidden />
-          {named && "Delete"}
-        </Button>
-      </ConfirmAction>
-    );
-  }
 }
 
 function MoreActions({
   title,
   controls: { up, down, pending },
-  children,
+  question,
 }: {
   title: string;
   controls: Controls;
-  children: ReactNode;
+  question: ComponentProps<typeof ConfirmAction>;
 }) {
-  const [open, setOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          title="More"
-          aria-label={"More for " + title}
-        >
-          <Ellipsis />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-44 gap-0 p-1.5">
-        {(
-          [
-            ["Move up", ArrowUp, up],
-            ["Move down", ArrowDown, down],
-          ] as const
-        ).map(
-          ([name, Icon, move]) =>
-            move && (
-              <Button
-                key={name}
-                variant="ghost"
-                className="justify-start"
-                disabled={pending}
-                onClick={() => {
-                  setOpen(false);
-                  move();
-                }}
-              >
-                <Icon aria-hidden />
-                {name}
-              </Button>
-            ),
-        )}
-        {children}
-      </PopoverContent>
-    </Popover>
+    <>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            ref={button}
+            variant="ghost"
+            size="icon"
+            title="More"
+            aria-label={"More for " + title}
+          >
+            <Ellipsis />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {up && (
+            <DropdownMenuItem disabled={pending} onSelect={up}>
+              <ArrowUp aria-hidden />
+              Move up
+            </DropdownMenuItem>
+          )}
+          {down && (
+            <DropdownMenuItem disabled={pending} onSelect={down}>
+              <ArrowDown aria-hidden />
+              Move down
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem
+            variant="destructive"
+            disabled={pending}
+            onSelect={() => setAsking(true)}
+          >
+            <Trash2 aria-hidden />
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {/* Outside the menu, which is gone once something in it is chosen. */}
+      <ConfirmAction
+        {...question}
+        open={asking}
+        onOpenChange={setAsking}
+        returnTo={button}
+      />
+    </>
   );
 }

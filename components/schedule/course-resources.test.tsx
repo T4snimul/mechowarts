@@ -13,6 +13,7 @@ import CourseBooks from "./course-books";
 import CurriculumEditor from "@/components/admin/curriculum-editor";
 import {
   changeCourseBookAction,
+  deleteLectureSlideAction,
   saveLectureSlideAction,
   setSlideCoverageAction,
   setStudyProgressAction,
@@ -25,6 +26,7 @@ import SlideProgress from "./slide-progress";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/schedule/actions", () => ({
   changeCourseBookAction: vi.fn().mockResolvedValue({ ok: true }),
+  deleteLectureSlideAction: vi.fn().mockResolvedValue({ ok: true }),
   saveLectureSlideAction: vi.fn().mockResolvedValue({ ok: true }),
   setSlideCoverageAction: vi.fn().mockResolvedValue({ ok: true }),
   setStudyProgressAction: vi.fn().mockResolvedValue({ ok: true }),
@@ -149,12 +151,50 @@ it("opens the chapter of a slide that was just saved and moves slides in it", as
   expect(screen.getByText("Week 2")).toBeTruthy();
 
   await user.click(screen.getByRole("button", { name: "More for Week 2" }));
-  expect(screen.queryByRole("button", { name: "Move down" })).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Move up" }));
+  expect(screen.queryByRole("menuitem", { name: "Move down" })).toBeNull();
+  await user.click(screen.getByRole("menuitem", { name: "Move up" }));
   expect(swapSlidesAction).toHaveBeenCalledWith({
     ...editor,
     slides: ["second", "slide"],
   });
+});
+
+it("deletes a slide from its menu by keyboard, and asks first", async () => {
+  const user = userEvent.setup();
+  const first = { ...slide, topicKeys: ["angle"] };
+  render(
+    <LectureSlides
+      open
+      teachers={teachers}
+      topics={chapters}
+      editor={editor}
+      slides={[
+        first,
+        { ...first, id: "second", title: "Week 2", sortOrder: 1 },
+      ]}
+    />,
+  );
+  const more = screen.getByRole("button", { name: "More for Week 2" });
+  const ask = async () => {
+    more.focus();
+    await user.keyboard("{Enter}");
+    await user.keyboard("{End}{Enter}");
+    return screen.findByRole("alertdialog", { name: "Delete this slide?" });
+  };
+  const question = await ask();
+  expect(screen.queryByRole("menu")).toBeNull();
+  await waitFor(() =>
+    expect(question.contains(document.activeElement)).toBe(true),
+  );
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  await waitFor(() => expect(document.activeElement).toBe(more));
+  expect(document.body.style.pointerEvents).not.toBe("none");
+  expect(deleteLectureSlideAction).not.toHaveBeenCalled();
+
+  await ask();
+  await user.click(screen.getByRole("button", { name: "Delete slide" }));
+  expect(deleteLectureSlideAction).toHaveBeenCalledOnce();
 });
 
 it("sends the newest version of a slide with what was typed", async () => {

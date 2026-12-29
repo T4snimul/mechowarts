@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement, ReactNode, RefObject } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,8 +22,12 @@ export default function ConfirmAction({
   onConfirm,
   tone = "destructive",
   keep = "Cancel",
+  open,
+  onOpenChange,
+  returnTo,
 }: {
-  children: ReactElement;
+  /** The button that opens it. A menu leaves it out and uses `open`. */
+  children?: ReactElement;
   title: string;
   description: string;
   /** What else to ask, like a reason. */
@@ -34,11 +38,15 @@ export default function ConfirmAction({
   tone?: "destructive" | "default";
   /** The way out. "Cancel" is unclear when the question is about cancelling. */
   keep?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** What has the focus again after it, when there is no button inside. */
+  returnTo?: RefObject<HTMLElement | null>;
 }) {
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
-      <AlertDialogContent>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      {children && <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>}
+      <AlertDialogContent onCloseAutoFocus={() => returnTo?.current?.focus()}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription className="wrap-anywhere">

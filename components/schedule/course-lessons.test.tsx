@@ -163,3 +163,55 @@ it("has a picture for every lesson, without anything only shown in focus", () =>
     cleanup();
   }
 });
+
+it("shows the lessons of the class test first, and the others one press away", async () => {
+  const user = userEvent.setup();
+  render(
+    <CourseLessons
+      course={code}
+      shelves={lessonShelves(code, chapters, new Map())}
+      href="/course?a=1"
+      forTest={[second.id, third.id]}
+    />,
+  );
+  const titles = () =>
+    screen
+      .getAllByRole("heading", { level: 3 })
+      .map(({ textContent }) => textContent);
+  expect(titles().toSorted()).toEqual([second.title, third.title].toSorted());
+  await user.click(screen.getByRole("button", { name: /^All lessons/ }));
+  await openAll();
+  expect(titles()).toHaveLength(lessonsOf(code).length);
+});
+
+it("finds lessons by title and topic, also outside the class test", async () => {
+  const user = userEvent.setup();
+  render(
+    <CourseLessons
+      course={code}
+      shelves={lessonShelves(code, chapters, new Map())}
+      href="/course?a=1"
+      forTest={[second.id]}
+    />,
+  );
+  const box = screen.getByRole("searchbox", { name: "Search lessons" });
+  await user.type(box, third.title.toUpperCase());
+  expect(card(third.title)).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toMatch(
+    /^\d+ lessons? found$/,
+  );
+
+  const topic = lessonShelves(code, chapters, new Map())[0].lessons[0];
+  await user.clear(box);
+  await user.type(box, topic.topics[0].text.replace(/[[{]/g, "$&$&"));
+  expect(card(topic.title)).toBeTruthy();
+
+  await user.clear(box);
+  await user.type(box, "zzz");
+  expect(screen.getByRole("status").textContent).toBe(
+    "No lesson matches “zzz”.",
+  );
+  expect(screen.queryAllByRole("heading", { level: 3 })).toHaveLength(0);
+  await user.clear(box);
+  expect(card(second.title)).toBeTruthy();
+});

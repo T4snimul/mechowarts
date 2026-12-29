@@ -76,6 +76,7 @@ A lesson is data in `data/lessons/<course>/<id>.ts`: words, drawings, questions.
 - The Lessons tab of the course page lists what is due above the lessons, three at most. `&lesson=<id>&again=1` opens it. When the lesson is not due, this address shows the whole lesson.
 - The seed also decides which two tasks are asked, so the server knows what to check. A lesson without tasks asks two questions of its viva. At the moment every lesson has tasks.
 - The page of a course has three tabs: Lessons, Materials and Syllabus. `&tab=` names one, `&topic=` opens the syllabus at a topic, and `&slide=` opens the materials at a slide.
+- The page of a course shows its next class test, and `testLessons` in `lib/lessons/study-plan.ts` finds the lessons about the topics of that test. While one of them is still to do, it is the next lesson of the course. `&test=<id>` names a later test, for the link from the calendar.
 - `lib/lessons/study-plan.ts` joins lessons and syllabus by the words in `topics`. `lessonShelves` puts every lesson once in the chapter of its first topic, for the Lessons tab. `studyPlan` puts each topic beside its lessons and slides, for the Syllabus tab. A lesson that names no topic of the syllabus is in "More lessons", and shows its own names.
 - A syllabus can change while other series and the question bank still use the old one. A lesson keeps its names in both, `topics` and `before`, and the syllabus on the page decides which of them count. When a name could mean two topics, it means none.
 - A lesson card marks a topic only when it is learned.

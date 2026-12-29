@@ -9,7 +9,7 @@ import { lessonsOf } from "@/lib/lessons/lessons";
 import type { Shelf, StudyLesson } from "@/lib/lessons/study-plan";
 import type { TopicStudy } from "@/lib/schedule/topics";
 import { cn } from "@/lib/utils";
-import { FoldedChapters } from "./chapters";
+import LessonFinder from "./lesson-finder";
 import Meter from "./meter";
 
 /** So few lessons are all open, whatever chapter they are in. */
@@ -17,12 +17,14 @@ const FEW = 6;
 
 /**
  * The lessons of a course by chapter, each with its picture and its topics.
- * Only the chapter to go on with is open at first.
+ * Only the chapter to go on with is open at first. Before a class test, the
+ * lessons about it come first.
  */
 export default function CourseLessons({
   course,
   shelves,
   next,
+  forTest = [],
   href,
   study,
   children,
@@ -31,6 +33,8 @@ export default function CourseLessons({
   shelves: Shelf[];
   /** The lesson to go on with. */
   next?: StudyLesson;
+  /** The lessons about the next class test. */
+  forTest?: string[];
   /** The page of the course, which every link adds to. */
   href: string;
   /** What the student knows. Nothing for a course that is not theirs. */
@@ -69,7 +73,11 @@ export default function CourseLessons({
           />
           {next && (
             <p className="text-base">
-              <span className="text-muted-foreground">Next lesson: </span>
+              <span className="text-muted-foreground">
+                {forTest.includes(next.id)
+                  ? "Next for the class test: "
+                  : "Next lesson: "}
+              </span>
               {next.title}
             </p>
           )}
@@ -84,47 +92,31 @@ export default function CourseLessons({
         )}
       </div>
       {children}
-      {shelves.length > 1 ? (
-        <FoldedChapters
-          chapters={shelves.map(({ title, lessons }) => ({
-            key: title,
-            title,
-            progress: progress(lessons),
-            content: grid(lessons),
-          }))}
-          first={
-            all.length <= FEW
-              ? [...shelves.keys()]
-              : shelves.flatMap(({ lessons }, i) =>
-                  lessons.some(({ id }) => id === next?.id) ? [i] : [],
-                )
-          }
-          className="pt-3 pb-8"
-        />
-      ) : (
-        <section aria-label={shelves[0].title}>
-          {/* One title for all of them would only repeat the tab. */}
-          <h2 className="sr-only">
-            {shelves[0].title}
-            <span>{progress(shelves[0].lessons)}</span>
-          </h2>
-          {grid(shelves[0].lessons)}
-        </section>
-      )}
+      <LessonFinder
+        shelves={shelves.map(({ title, lessons }) => ({
+          title,
+          progress: `${finished(lessons)} of ${lessons.length} done`,
+          lessons: lessons.map((lesson) => ({
+            id: lesson.id,
+            text: [
+              lesson.title,
+              title,
+              ...lesson.topics.map(({ text }) => text),
+            ].join(" "),
+            card: card(lesson),
+          })),
+        }))}
+        first={
+          all.length <= FEW
+            ? [...shelves.keys()]
+            : shelves.flatMap(({ lessons }, i) =>
+                lessons.some(({ id }) => id === next?.id) ? [i] : [],
+              )
+        }
+        forTest={forTest}
+      />
     </>
   );
-
-  function progress(lessons: StudyLesson[]) {
-    return `${finished(lessons)} of ${lessons.length} done`;
-  }
-
-  function grid(lessons: Shelf["lessons"]) {
-    return (
-      <ul className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-        {lessons.map(card)}
-      </ul>
-    );
-  }
 
   function card({
     id,

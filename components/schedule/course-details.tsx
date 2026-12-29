@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   attendanceStats,
@@ -20,6 +22,8 @@ import ResultEntry from "./result-entry";
 import AttendanceButtons from "./attendance-buttons";
 
 export type CourseInfo = {
+  /** The page of the course. */
+  href?: string;
   credits?: string | null;
   photos: Record<string, string | undefined>;
   /** What the timetable calls a teacher, by the whole name. */
@@ -36,11 +40,20 @@ export type CourseInfo = {
     date: string | null;
     week: number | null;
     topics: string | null;
+    /** The same one by one. Empty when they were typed as one text. */
+    topicNames?: string[];
     slideCount?: number | null;
     result: PrivateMark | null;
     canMark: boolean;
   }[];
 };
+
+/** The class test that a box of the calendar stands for. */
+export const testOf = (entry: RoutineGridEntry, info?: CourseInfo) =>
+  info?.tests?.find((test) => "test:" + test.id === entry.key);
+
+const slidesToStudy = (count: number) =>
+  count + (count === 1 ? " slide" : " slides") + " to study";
 
 const testName = ({ slot, teacher }: { slot: number; teacher?: string }) =>
   "CT " + slot + (teacher ? ", " + teacher : "");
@@ -110,11 +123,15 @@ export default function CourseDetails({
   );
   const target = Number(goal);
   const stats = attendanceStats(sessions, today, target);
-  const tests = [...(info.tests ?? [])].sort(
-    (left, right) =>
-      (left.date ?? "9999").localeCompare(right.date ?? "9999") ||
-      left.slot - right.slot,
-  );
+  const opened = testOf(entry, info);
+  const tests = (info.tests ?? [])
+    .filter((test) => test !== opened)
+    .sort(
+      (left, right) =>
+        (left.date ?? "9999").localeCompare(right.date ?? "9999") ||
+        left.slot - right.slot,
+    );
+  const ahead = !!opened?.date && opened.date >= today;
   return (
     <>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -137,6 +154,40 @@ export default function CourseDetails({
           </Button>
         )}
       </div>
+      {opened && (
+        <section className="border-line space-y-4 border-y py-4 text-sm">
+          <div className="space-y-1">
+            <h3 className="text-section">Syllabus</h3>
+            {opened.topicNames?.length ? (
+              <ul className="list-disc space-y-1 pl-5 text-base">
+                {[...new Set(opened.topicNames)].map((name) => (
+                  <li key={name} className="wrap-anywhere">
+                    {name}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-base wrap-anywhere">
+                {opened.topics || "Its topics have not been added yet."}
+              </p>
+            )}
+            {!!opened.slideCount && (
+              <p className="text-muted-foreground">
+                {slidesToStudy(opened.slideCount)}
+              </p>
+            )}
+          </div>
+          {(info.semesterId || opened.result) && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-section">My marks</h3>
+              <CalendarMarks
+                test={opened}
+                fallback={ahead ? "After the test" : "No mark recorded"}
+              />
+            </div>
+          )}
+        </section>
+      )}
       {current && (
         <section className="border-line space-y-2 border-y py-4 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-1">
@@ -214,9 +265,12 @@ export default function CourseDetails({
         </section>
       )}
       {!!tests.length && (
-        <details open={!current} className="group border-line border-b text-sm">
+        <details
+          open={!current && !opened}
+          className="group border-line border-b text-sm"
+        >
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold">
-            Class tests{" "}
+            {opened ? "Other class tests" : "Class tests"}{" "}
             <span className="text-muted-foreground text-sm">
               {tests.length}
             </span>
@@ -254,16 +308,28 @@ export default function CourseDetails({
                         : "Date pending"}{" "}
                     · {test.topics || "Topic pending"}
                     {test.slideCount != null &&
-                      " · " +
-                        test.slideCount +
-                        (test.slideCount === 1 ? " slide" : " slides") +
-                        " to study"}
+                      " · " + slidesToStudy(test.slideCount)}
                   </p>
                 </div>
               );
             })}
           </div>
         </details>
+      )}
+      {info.href && (
+        <DialogFooter>
+          <Button
+            asChild
+            variant={opened ? "default" : "outline"}
+            className="max-sm:w-full"
+          >
+            <Link href={info.href + (opened ? "&test=" + opened.id : "")}>
+              {ahead && info.semesterId
+                ? "Study for this test"
+                : "Open the course"}
+            </Link>
+          </Button>
+        </DialogFooter>
       )}
     </>
   );

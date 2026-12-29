@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import WeekPicker, { WeekOptions } from "./week-picker";
@@ -426,3 +432,60 @@ it.each(["day", "week", "month", "semester"] as const)(
     expect(screen.getByText("Hall 1")).toBeTruthy();
   },
 );
+
+it("opens a class test with its syllabus, marks and the way to its course", async () => {
+  const user = userEvent.setup();
+  const test = {
+    id: "ct",
+    slot: 1,
+    date: entry.date,
+    week: 1,
+    topics: "First law; Entropy",
+    topicNames: ["First law", "Entropy"],
+    slideCount: 2,
+    result: null,
+    canMark: true,
+  };
+  const props = {
+    ...grid,
+    weeks: [],
+    entries: [
+      {
+        ...entry,
+        key: "test:ct",
+        source: "test" as const,
+        kind: "test" as const,
+        topics: test.topics,
+      },
+    ],
+  };
+  const info = {
+    photos: {},
+    semesterId: "term",
+    href: "/dashboard/theories?course=MTE+2101",
+    tests: [test, { ...test, id: "other", slot: 2, date: "2027-01-02" }],
+  };
+  const { rerender } = render(
+    <RoutineGrid {...props} courseInfo={{ course: info }} />,
+  );
+  await user.click(screen.getByRole("button", { name: /^View MTE 2101/ }));
+  const panel = within(screen.getByRole("dialog"));
+  expect(
+    panel.getAllByRole("listitem").map(({ textContent }) => textContent),
+  ).toEqual(["First law", "Entropy"]);
+  expect(panel.getByText("2 slides to study")).toBeTruthy();
+  expect(
+    panel.getByRole("button", { name: "Add marks for CT 1" }),
+  ).toBeTruthy();
+  expect(panel.getByText("Other class tests")).toBeTruthy();
+  expect(
+    panel
+      .getByRole("link", { name: "Study for this test" })
+      .getAttribute("href"),
+  ).toBe(info.href + "&test=ct");
+  // Nothing to study for once it is over.
+  rerender(
+    <RoutineGrid {...props} today="2026-12-13" courseInfo={{ course: info }} />,
+  );
+  expect(panel.getByRole("link", { name: "Open the course" })).toBeTruthy();
+});

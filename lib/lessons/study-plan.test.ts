@@ -3,7 +3,12 @@ import curriculum from "@/data/curriculum.json";
 import { splitSyllabus } from "@/lib/schedule/syllabus";
 import type { TopicStatus } from "@/lib/schedule/topics";
 import { lessons, lessonsOf, STEPS, type Step } from "./lessons";
-import { lessonShelves, studyPlan, type StudyPlan } from "./study-plan";
+import {
+  lessonShelves,
+  studyPlan,
+  testLessons,
+  type StudyPlan,
+} from "./study-plan";
 
 const all: Step[] = [...STEPS];
 const chaptersOf = (code: string) =>
@@ -199,4 +204,35 @@ it("puts lessons that no topic names on a shelf of their own", () => {
     "Brushed DC motor",
     "More lessons",
   ]);
+});
+
+it("finds the lessons of a class test, and goes on with a topic not known yet", () => {
+  const code = "EEE 2287";
+  const chapters = chaptersOf(code);
+  const lessonsAt = lessonShelves(code, chapters, new Map()).flatMap(
+    ({ lessons }) => lessons,
+  );
+  const [first, second] = lessonsAt.filter(({ rare }) => !rare);
+  const keys = [first, second].map(({ topics }) => topics[0].key!);
+  const of = (steps: [string, Step[]][] = [], learned: string[] = []) =>
+    testLessons(
+      code,
+      chapters,
+      keys,
+      new Map(steps),
+      new Map(learned.map((key) => [key, "Learned" as const])),
+    );
+  const { ids, next } = of();
+  expect(ids).toEqual(expect.arrayContaining([first.id, second.id]));
+  expect(ids.length).toBeLessThan(lessonsOf(code).length);
+  expect(ids).toContain(next!.id);
+  expect(next!.rare).toBeUndefined();
+  // A finished lesson is still one of them, but not the next one.
+  expect(of([[next!.id, all]]).ids).toEqual(ids);
+  expect(of([[next!.id, all]]).next?.id).not.toBe(next!.id);
+  expect(of([], keys).next).toBeUndefined();
+  expect(testLessons(code, chapters, [], new Map())).toEqual({
+    ids: [],
+    next: undefined,
+  });
 });

@@ -12,7 +12,7 @@ import { ALUMNI } from "@/lib/alumni/words";
 import { MEMORIES } from "@/lib/memories/words";
 import { questionsHref } from "@/lib/questions/marking";
 import { visibleTests, type AgendaItem } from "./overview";
-import type { SemesterData } from "./types";
+import type { ClassTestView, SemesterData } from "./types";
 
 type Action = { label: string; href: string };
 
@@ -98,7 +98,7 @@ export function planToday({
       button: null,
     };
 
-  const test = nextTest(data, now);
+  const [test] = upcomingTests(data, now);
   if (test)
     return {
       ...plan,
@@ -144,7 +144,8 @@ export function planToday({
 }
 
 type Course = SemesterData["courses"][number];
-type NextTest = {
+export type UpcomingTest = {
+  test: ClassTestView;
   course: Course;
   topicKeys: string[];
   date: string;
@@ -154,8 +155,8 @@ type NextTest = {
   end: number;
 };
 
-/** The earliest confirmed test a student can see that has not ended. */
-function nextTest(data: SemesterData, now: number): NextTest | undefined {
+/** The confirmed tests a student can see that have not ended, soonest first. */
+export function upcomingTests(data: SemesterData, now: number): UpcomingTest[] {
   return visibleTests(data)
     .flatMap((test) => {
       const course = data.courses.find((c) => c.id === test.courseId);
@@ -169,6 +170,7 @@ function nextTest(data: SemesterData, now: number): NextTest | undefined {
         : utcMilliseconds(addDays(date, 1), "00:00");
       if (end <= now) return [];
       return {
+        test,
         course,
         topicKeys: test.topicKeys ?? [],
         date,
@@ -178,11 +180,11 @@ function nextTest(data: SemesterData, now: number): NextTest | undefined {
         end,
       };
     })
-    .sort((a, b) => a.start - b.start)[0];
+    .sort((a, b) => a.start - b.start);
 }
 
 function planTest(
-  test: NextTest,
+  test: UpcomingTest,
   learned: LearnedTopics,
   today: string,
   now: number,

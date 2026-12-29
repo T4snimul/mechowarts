@@ -7,6 +7,7 @@ import {
   type CalendarView,
 } from "./calendar";
 import { alternatingLab, groupsOverlap, type Half } from "./groups";
+import { courseHref, courseTopics } from "./machines";
 import { buildWeekEntries, cancelledEntries } from "./routine";
 import type { SemesterData } from "./types";
 
@@ -61,6 +62,13 @@ export function calendarGrid(
       data.courses.map((c) => [
         c.id,
         {
+          href:
+            courseHref(c) +
+            "&" +
+            new URLSearchParams({
+              series: data.semester.seriesCode,
+              level: data.semester.level,
+            }),
           credits: c.credits,
           semesterId: personal && active ? data.semester.id : undefined,
           sessions: courseSessions(data, c.id, classes, time),
@@ -96,6 +104,9 @@ export function calendarGrid(
               date: test.confirmedDate,
               week: test.plannedWeek,
               topics: test.topics,
+              topicNames: courseTopics(c)
+                .filter(({ key }) => test.topicKeys?.includes(key))
+                .map(({ text }) => text.replace(/\.$/, "")),
               slideCount: test.slideCount ?? null,
               result: marks.get(test.id) ?? null,
               canMark:

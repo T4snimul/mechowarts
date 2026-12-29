@@ -9,6 +9,7 @@ import AttendanceButtons from "./attendance-buttons";
 import BulkAttendance from "./bulk-attendance";
 import CourseDetails, {
   CalendarMarks,
+  testOf,
   type CourseInfo,
 } from "./course-details";
 import { Button } from "@/components/ui/button";
@@ -268,7 +269,7 @@ export default function RoutineGrid({
       if (entry.date !== today && session?.present !== false) return null;
       return <AttendanceButtons entry={entry} info={info} today={today} />;
     }
-    const test = info?.tests?.find((item) => "test:" + item.id === entry.key);
+    const test = testOf(entry, info);
     return test ? <CalendarMarks test={test} /> : null;
   }
   function creditLabel(entry: RoutineGridEntry) {
@@ -808,7 +809,11 @@ export default function RoutineGrid({
                 }))}
                 className="text-ink"
               />
-              {detail.topics && <p className="break-words">{detail.topics}</p>}
+              {/* An opened test has them one by one below. */}
+              {detail.topics &&
+                !(today && testOf(detail, courseInfo[detail.courseId])) && (
+                  <p className="break-words">{detail.topics}</p>
+                )}
             </div>
             {today && courseInfo[detail.courseId] && (
               <CourseDetails

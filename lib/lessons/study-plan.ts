@@ -113,6 +113,37 @@ export function nextLesson(
 }
 
 /**
+ * The lessons about the topics of a class test, and the one to go on with. That
+ * is about a topic the student does not know yet, and rather one that class
+ * tests asked for before.
+ */
+export function testLessons(
+  course: string,
+  chapters: Chapter[],
+  /** The keys of its topics. */
+  topics: string[],
+  steps: Steps,
+  study?: TopicStudy,
+): { ids: string[]; next?: StudyLesson } {
+  const about = lessonsByTopic(course, chapters);
+  const lessonsAbout = (keys: string[]) => {
+    const found = new Set(
+      keys.flatMap((key) => [...(about.get(key)?.lessons ?? [])]),
+    );
+    return lessonsOf(course).filter((lesson) => found.has(lesson));
+  };
+  const left = lessonsAbout(
+    topics.filter((key) => study?.get(key) !== "Learned"),
+  )
+    .filter((lesson) => !finishedLesson(steps, lesson))
+    .map((lesson) => lineOf(lesson, steps));
+  return {
+    ids: lessonsAbout(topics).map(({ id }) => id),
+    next: left.find(({ rare }) => !rare) ?? left[0],
+  };
+}
+
+/**
  * A course in the order of its syllabus: each topic beside its lessons and
  * slides. In a chapter, a lesson is only there once, with all of its topics.
  */

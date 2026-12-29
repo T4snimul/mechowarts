@@ -14,7 +14,6 @@ import SchedulePickers from "./schedule-pickers";
 import LevelPicker from "./level-picker";
 import { asc, eq, inArray } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
-import CourseActions from "./course-actions";
 import CourseBooks from "./course-books";
 import { curriculum, courses, courseBooks } from "@/db/schema";
 import {
@@ -35,6 +34,7 @@ import { getDashboardAccess } from "@/lib/schedule/dashboard-access";
 import { todayInDhaka } from "@/lib/schedule/dates";
 import { counted } from "@/lib/schedule/names";
 import { visibleTests } from "@/lib/schedule/overview";
+import { upcomingTests } from "@/lib/schedule/today";
 import {
   getCourseTeachers,
   getLearnedTopics,
@@ -55,11 +55,16 @@ import { splitSyllabus } from "@/lib/schedule/syllabus";
 import { loadSteps, rollOf } from "@/lib/lessons/data";
 import { lessonsOf } from "@/lib/lessons/lessons";
 import { dueLessons } from "@/lib/lessons/reviews";
-import { lessonShelves, studyPlan } from "@/lib/lessons/study-plan";
+import {
+  lessonShelves,
+  studyPlan,
+  testLessons,
+} from "@/lib/lessons/study-plan";
 import AgainRows from "@/components/lessons/again-rows";
 import LessonView from "@/components/lessons/lesson-view";
 import CourseLessons from "./course-lessons";
 import CourseStudy from "./course-study";
+import CourseTest from "./course-test";
 import CourseTabs from "./course-tabs";
 import ManageTopics from "./manage-topics";
 import Meter from "./meter";
@@ -75,6 +80,8 @@ export type CourseParams = {
   lesson?: string;
   /** "1" when a finished lesson came back. */
   again?: string;
+  /** The class test to get ready for, when it is not the next one. */
+  test?: string;
   /** A slide to open the course at. The tabs read the rest of the address. */
   slide?: string;
 };
@@ -95,6 +102,7 @@ export default async function CourseResourceView({
     course,
     lesson: lessonId,
     again,
+    test: testId,
     slide,
   } = await searchParams;
   await preloadOwnSemesters(series);
@@ -232,7 +240,12 @@ export default async function CourseResourceView({
           access={access}
           lesson={lesson}
           again={again === "1"}
-          back={base + "&course=" + encodeURIComponent(lesson.course)}
+          back={
+            base +
+            "&course=" +
+            encodeURIComponent(lesson.course) +
+            (testId ? "&test=" + encodeURIComponent(testId) : "")
+          }
           backTo={openCourse.title}
           timed={own ? localIds[0] : null}
         />
@@ -423,7 +436,18 @@ export default async function CourseResourceView({
   function renderCourse(c: (typeof rows)[number]) {
     const { chapters, topics, saved, taught, labs } = counts(c, true);
     const master = catalog.find((row) => row.code === c.code);
-    const page = base + "&course=" + encodeURIComponent(c.code);
+    const tests = data
+      ? upcomingTests(data, now.getTime()).filter(
+          ({ course }) => course.code === c.code,
+        )
+      : [];
+    const chosen = tests.find(({ test }) => test.id === testId);
+    const upcoming = chosen ?? tests[0];
+    const page =
+      base +
+      "&course=" +
+      encodeURIComponent(c.code) +
+      (chosen ? "&test=" + chosen.test.id : "");
     const editor = editorFor(c);
     const assigned = "teachers" in c ? c.teachers : [];
     const courseSlides =
@@ -433,7 +457,20 @@ export default async function CourseResourceView({
       study ?? new Map(),
     );
     const done = steps ?? new Map();
-    const plan = studyPlan(c.code, chapters, courseSlides, done, study);
+    // Topics that left the syllabus since the test was set don't count.
+    const testTopics = topics.filter(({ key }) =>
+      upcoming?.topicKeys.includes(key),
+    );
+    const forTest = testLessons(
+      c.code,
+      chapters,
+      testTopics.map(({ key }) => key),
+      done,
+      study,
+    );
+    const whole = studyPlan(c.code, chapters, courseSlides, done, study);
+    // What a class test needs comes before the rest of the course.
+    const plan = { ...whole, next: forTest.next ?? whole.next };
     const focus = "/dashboard/pomodoro?course=" + localIds[0];
     const playable =
       type === "theory" && !closedToGuest("/dashboard/questions");
@@ -481,23 +518,20 @@ export default async function CourseResourceView({
             actions={
               (own || editors) && (
                 <>
-                  {own &&
-                    // A lesson starts the timer by itself.
-                    (plan.next && playable ? (
-                      <CourseActions course={c.code} focus={focus} />
-                    ) : (
-                      <>
-                        <Button
-                          asChild
-                          variant={plan.next ? "outline" : "default"}
-                        >
-                          <Link href={focus}>
-                            <Timer aria-hidden /> Start focus
-                          </Link>
-                        </Button>
-                        {playable && <SendChallenge course={c.code} />}
-                      </>
-                    ))}
+                  {own && (
+                    <>
+                      {/* The next lesson is the main button, if there is one. */}
+                      <Button
+                        asChild
+                        variant={plan.next ? "outline" : "default"}
+                      >
+                        <Link href={focus}>
+                          <Timer aria-hidden /> Start focus
+                        </Link>
+                      </Button>
+                      {playable && <SendChallenge course={c.code} />}
+                    </>
+                  )}
                   {editors}
                 </>
               )
@@ -511,6 +545,17 @@ export default async function CourseResourceView({
               done={labs.done}
               total={labs.total}
               things="labs"
+            />
+          )}
+          {data && upcoming && (
+            <CourseTest
+              data={data}
+              upcoming={upcoming}
+              topics={testTopics}
+              study={study}
+              href={page}
+              today={todayInDhaka(now)}
+              now={now.getTime()}
             />
           )}
         </div>
@@ -528,6 +573,7 @@ export default async function CourseResourceView({
               course={c.code}
               shelves={lessonShelves(c.code, chapters, done)}
               next={plan.next}
+              forTest={forTest.ids}
               href={page}
               study={study}
             >

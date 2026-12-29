@@ -3,7 +3,7 @@ import { utcMilliseconds } from "./dates";
 import { buildMachine, courseTopics } from "./machines";
 import { overview } from "./overview";
 import { splitSyllabus } from "./syllabus";
-import { planToday } from "./today";
+import { planToday, upcomingTests } from "./today";
 import type { ClassTestView, RoutineGridEntry, SemesterData } from "./types";
 
 const chapters = splitSyllabus(
@@ -398,4 +398,25 @@ describe("machine", () => {
       { number: null, name: "Signals and Linear Systems" },
     ]);
   });
+});
+
+it("lists the class tests ahead, soonest first, without what a student can't see", () => {
+  const later = { ...test, id: "later", confirmedDate: "2027-01-04" };
+  const source = data([
+    later,
+    test,
+    { ...test, id: "gone", state: "cancelled" },
+    { ...test, id: "planned", state: "planned", confirmedDate: null },
+  ]);
+  const ids = (from: SemesterData, date: string, time: string) =>
+    upcomingTests(from, at(date, time)).map(({ test }) => test.id);
+  expect(ids(source, saturday, "07:00")).toEqual(["ct", "later"]);
+  // It stays until it ends.
+  expect(ids(source, "2026-12-28", "10:00")).toEqual(["ct", "later"]);
+  expect(ids(source, "2026-12-28", "10:10")).toEqual(["later"]);
+  const hidden = {
+    ...source,
+    semester: { ...source.semester, testsPublishedAt: null },
+  };
+  expect(ids(hidden, saturday, "07:00")).toEqual([]);
 });

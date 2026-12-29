@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type Key, type ReactNode } from "react";
+import type { Key, ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -81,15 +81,4 @@ export default function Chapters({
       </div>
     </div>
   );
-}
-
-/** The same, for a page that only says which of them are open at first. */
-export function FoldedChapters({
-  first,
-  ...props
-}: Omit<Parameters<typeof Chapters>[0], "open" | "onOpen"> & {
-  first: number[];
-}) {
-  const [open, setOpen] = useState(() => new Set(first));
-  return <Chapters {...props} open={open} onOpen={setOpen} />;
 }

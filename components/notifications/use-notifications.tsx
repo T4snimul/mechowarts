@@ -14,10 +14,12 @@ import type { Note } from "@/lib/notifications/feed";
 import { ROLE_NEWS } from "@/lib/notifications/news";
 import { NOTIFICATION_EVENT } from "@/lib/pwa/client";
 import { recordAttendance } from "@/lib/schedule/attendance-action";
+import { useBeat } from "@/lib/use-beat";
 import { NoteAction, noteIcons, type NoteHandlers } from "./notification-item";
 
 const KEY = ["notifications"];
-const CHECK_EVERY = 60_000;
+// A push asks at once. This is for browsers without them.
+const CHECK_EVERY = 2 * 60_000;
 const SHOW_FOR = 8_000;
 // More than this at once becomes a single toast.
 const MOST_TOASTS = 2;
@@ -53,11 +55,12 @@ export function useNotifications({
   const query = useQuery({
     queryKey: KEY,
     queryFn: load,
-    refetchInterval: CHECK_EVERY,
-    refetchOnWindowFocus: "always",
+    // `useBeat` asks again, also when somebody comes back to the tab.
+    refetchOnWindowFocus: false,
     retry: 1,
   });
   const { data } = query;
+  useBeat(() => void query.refetch(), CHECK_EVERY);
   // What was cleared last. The menu offers to bring it back while it is open.
   const [cleared, setCleared] = useState<Note[]>([]);
 

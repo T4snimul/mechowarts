@@ -60,6 +60,7 @@ import {
 import { MOST_OTHERS } from "@/lib/challenges/rules";
 import { loadRead, markRead, useChatRead } from "@/lib/chat/read";
 import { addDays, todayInDhaka } from "@/lib/schedule/dates";
+import { inUse } from "@/lib/use-beat";
 
 type Snapshot = Awaited<ReturnType<typeof refreshChat>>;
 type Page = Pick<Snapshot, "messages" | "more">;
@@ -740,7 +741,11 @@ function Transcript({
       }
     }
     void refresh();
-    const timer = window.setInterval(refresh, 7000);
+    // Once a minute is enough for a conversation nobody has touched for a while.
+    let rounds = 0;
+    const timer = window.setInterval(() => {
+      if (inUse() || ++rounds % 9 === 0) void refresh();
+    }, 7000);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("focus", refresh);
     return () => {

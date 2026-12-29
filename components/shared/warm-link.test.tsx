@@ -49,3 +49,16 @@ it("does not wait for a finger or for the keyboard", () => {
   fireEvent.focus(link());
   expect(link().dataset.prefetch).toBe("true");
 });
+
+it("asks for nothing in a long list until somebody points at a row", () => {
+  render(
+    <WarmLink cold href="/dashboard">
+      Today
+    </WarmLink>,
+  );
+  expect(link().dataset.prefetch).toBe("false");
+  fireEvent.focus(link());
+  expect(link().dataset.prefetch).toBe("null");
+  fireEvent.blur(link());
+  expect(link().dataset.prefetch).toBe("false");
+});

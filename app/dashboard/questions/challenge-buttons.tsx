@@ -15,6 +15,7 @@ import {
 } from "@/lib/challenges/actions";
 import { challengeHref, CHALLENGES } from "@/lib/challenges/rules";
 import { testHref } from "@/lib/questions/marking";
+import { inUse } from "@/lib/use-beat";
 
 export function StartChallenge({ id }: { id: string }) {
   const router = useRouter();
@@ -118,7 +119,7 @@ export function KeepFresh({ often }: { often: boolean }) {
   useEffect(() => {
     // Without a connection, a refresh would replace the page with an error.
     const look = () => {
-      if (!document.hidden && navigator.onLine) router.refresh();
+      if (inUse() && navigator.onLine) router.refresh();
     };
     const timer = often ? setInterval(look, OFTEN_MS) : undefined;
     document.addEventListener("visibilitychange", look);

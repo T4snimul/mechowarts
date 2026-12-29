@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { inUse } from "@/lib/use-beat";
 import type { FocusPerson } from "./data";
 
 const EVERY = 20_000;
+/** While somebody studies and does not touch the page. */
+const QUIET = 2 * 60_000;
 const TICK = 5_000;
 
 /**
@@ -24,7 +27,8 @@ export function useFocusPeople(initial: FocusPerson[], serverNow: number) {
   useEffect(() => {
     let last = Date.now();
     function beat() {
-      if (document.hidden || Date.now() - last < EVERY / 2) return;
+      if (document.hidden) return;
+      if (Date.now() - last < (inUse() ? EVERY / 2 : QUIET)) return;
       last = Date.now();
       void look();
     }

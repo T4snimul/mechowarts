@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import WarmLink from "@/components/shared/warm-link";
 import { cn } from "@/lib/utils";
 
 /** One line in a list, which opens a side panel or a page. */
@@ -44,9 +44,9 @@ export default function ListRow({
   return (
     <li data-guide={guide}>
       {href ? (
-        <Link href={href} className={row + " hover:bg-muted"}>
+        <WarmLink cold href={href} className={row + " hover:bg-muted"}>
           {content}
-        </Link>
+        </WarmLink>
       ) : onOpen ? (
         <button
           type="button"

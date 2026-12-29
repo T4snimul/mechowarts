@@ -601,8 +601,11 @@ it("opens settings in place, searches teachers, and moves a weekly entry without
     screen.getByRole("link", { name: "View in Calendar" }).getAttribute("href"),
   ).toContain("view=day");
   await user.click(screen.getByLabelText("Second teacher"));
-  await user.type(screen.getByRole("searchbox"), "gue");
-  await user.click(screen.getByRole("button", { name: "Guest" }));
+  await user.type(
+    screen.getByRole("combobox", { name: "Search teachers" }),
+    "gue",
+  );
+  await user.click(screen.getByRole("option", { name: "Guest" }));
   expect(screen.getByLabelText("Switch in teaching week")).toBeTruthy();
   await user.keyboard("{Escape}");
   const dataTransfer = { setData: vi.fn() };

@@ -74,7 +74,7 @@ function CommandInput({
   return (
     <div
       data-slot="command-input-wrapper"
-      className="border-line bg-popover sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b px-4 in-data-[slot=dialog-content]:pr-14"
+      className="border-line bg-popover sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b px-4 in-data-[slot=dialog-content]:pr-14 in-data-[slot=popover-content]:h-12"
     >
       <SearchIcon
         aria-hidden

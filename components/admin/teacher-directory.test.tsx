@@ -28,7 +28,10 @@ it("searches the RUET profiles and deletes only an unused teacher", async () => 
   expect(screen.queryByRole("button", { name: "Delete teacher" })).toBeNull();
   await user.click(screen.getByLabelText("RUET profile"));
   await user.type(screen.getByLabelText("Search RUET profiles"), "sarkar ajay");
-  await user.click(screen.getByRole("button", { name: /Ajay Krishno Sarkar/ }));
+  // Enter chooses the person, and does not send the form.
+  await user.keyboard("{Enter}");
+  expect(updateTeacherProfileAction).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(screen.getByLabelText("RUET profile"));
   await user.click(screen.getByRole("button", { name: "Save" }));
   expect(updateTeacherProfileAction).toHaveBeenCalledWith(
     expect.objectContaining({

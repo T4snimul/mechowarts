@@ -1,6 +1,8 @@
+import { submissionKinds } from "@/lib/submissions/words";
 import { ownClasses } from "./attendance";
 import { groupsOverlap, type Half } from "./groups";
 import { calendarFinals, teachingWeekStarts } from "./calendar";
+import { submissionsHref } from "./machines";
 import { buildWeekEntries, entryTimes } from "./routine";
 import {
   addDays,
@@ -22,8 +24,10 @@ export type AgendaItem = {
   end: string;
   room: string;
   teachers: ShownTeacher[];
-  /** Its own page, for something that is not in the calendar. */
+  /** Its own page, for something that is not a class or an exam. */
   href?: string;
+  /** Something to hand in until `time`, not a thing that takes place then. */
+  due?: boolean;
 };
 
 export type Assessment = AgendaItem & {
@@ -53,8 +57,8 @@ const shown = (data: SemesterData | null) =>
     : null;
 
 /**
- * The tests and exams that one half of a series may see. Today and Google
- * Calendar both show this list.
+ * The tests, exams and deadlines that one half of a series may see. Today and
+ * Google Calendar both show this list.
  */
 export function assessments(
   data: SemesterData | null,
@@ -108,6 +112,23 @@ export function assessments(
         topics: t.topics,
       });
     }
+  for (const s of visible?.submissions ?? []) {
+    const its = course(s.courseId);
+    if (!its) continue;
+    list.push({
+      id: "submission:" + s.id,
+      date: s.dueDate,
+      time: s.dueTime,
+      end: "",
+      code: its.code,
+      title: s.title,
+      kind: submissionKinds[s.kind] + " due",
+      room: "",
+      teachers: [],
+      href: submissionsHref(its),
+      due: true,
+    });
+  }
   for (const e of classes)
     if (e.labFinal) list.push({ ...routineItem(e, data), date: e.date });
   return list;

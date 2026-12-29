@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import {
   addDays,
   DHAKA_TIME_ZONE,
+  formatTime12,
   minutesToTime,
   normalizeTime,
   timeToMinutes,
@@ -27,7 +28,7 @@ export type CalendarEvent = {
   location: string;
   start: Moment;
   end: Moment;
-  /** A vacation does not make anybody busy. */
+  /** A vacation or a deadline does not make anybody busy. */
   transparency?: "transparent";
   /** Only the app sees these. The hash tells if an event has changed. */
   extendedProperties: { private: { semester: string; hash: string } };
@@ -46,10 +47,13 @@ const boards: Record<string, string> = {
   "Lab final": "lab-finals",
   Viva: "lab-finals",
 };
-const linkTo = ({ kind, date }: Assessment) =>
-  boards[kind] ? EXAMS + boards[kind] : dayHref(date);
+const linkTo = ({ kind, date, href }: Assessment) =>
+  href ?? (boards[kind] ? EXAMS + boards[kind] : dayHref(date));
 
-function times({ date, time, end, kind }: Assessment) {
+/** A deadline is the end of a short event, so a reminder comes before it. */
+const DUE_MINUTES = 30;
+
+function times({ date, time, end, kind, due }: Assessment) {
   // Nobody has set the time of this test yet.
   if (kind === "Class test" && !end)
     return { start: { date }, end: { date: addDays(date, 1) } };
@@ -57,6 +61,11 @@ function times({ date, time, end, kind }: Assessment) {
     dateTime: `${date}T${normalizeTime(clock)}:00+06:00`,
     timeZone: DHAKA_TIME_ZONE,
   });
+  if (due)
+    return {
+      start: at(minutesToTime(timeToMinutes(time) - DUE_MINUTES)),
+      end: at(time),
+    };
   // Only the start of the viva is known.
   return {
     start: at(time),
@@ -80,8 +89,9 @@ const labels: Record<string, string> = {
 };
 
 /** Short, because a phone shows only the start: "CT: EEE 2287 MZH". */
-function nameOf({ kind, code, teachers }: Assessment) {
+function nameOf({ kind, code, title, teachers, due }: Assessment) {
   if (kind === "Viva") return kind;
+  if (due) return `Due: ${code} ${title}`;
   const who = kind === "Class" || kind === "Class test" ? teachers : [];
   return (
     (labels[kind] ?? "") +
@@ -92,14 +102,18 @@ function nameOf({ kind, code, teachers }: Assessment) {
 type Content = Omit<CalendarEvent, "extendedProperties">;
 
 function contentOf(item: Assessment): Content {
-  const { kind, changed } = item;
+  const { kind, changed, due } = item;
   const viva = kind === "Viva";
   return {
     status: "confirmed",
     summary: nameOf(item),
     description: describe(
       [
-        viva ? "Of all labs. Only the time it starts is known." : item.title,
+        viva
+          ? "Of all labs. Only the time it starts is known."
+          : due
+            ? `${kind} at ${formatTime12(item.time)}.`
+            : item.title,
         changed && changed[0].toUpperCase() + changed.slice(1),
         item.teachers.map((t) => t.teacherName).join(", "),
         item.topics && "Topics: " + item.topics,
@@ -108,6 +122,7 @@ function contentOf(item: Assessment): Content {
     ),
     location: item.room,
     ...times(item),
+    ...(due && { transparency: "transparent" as const }),
   };
 }
 

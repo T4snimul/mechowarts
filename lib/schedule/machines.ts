@@ -36,6 +36,10 @@ export function courseHref(course: Pick<Course, "type" | "code">) {
   );
 }
 
+/** The tab of a course with what to hand in. */
+export const submissionsHref = (course: Pick<Course, "type" | "code">) =>
+  courseHref(course) + "&tab=submissions";
+
 /**
  * A theory fills with the topics the student has learned. A sessional has no
  * topics of its own, so it fills with the lab classes the student attended.

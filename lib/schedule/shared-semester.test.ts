@@ -46,6 +46,7 @@ const SHARED = [
   "class_tests",
   "courses",
   "final_exams",
+  "submissions",
   "teacher_assignments",
   "weekly_meetings",
 ];

@@ -9,6 +9,7 @@ const tabs = {
   lessons: "Lessons",
   questions: "Questions",
   materials: "Materials",
+  submissions: "Submissions",
   syllabus: "Syllabus",
 };
 export type CourseTab = keyof typeof tabs;
@@ -41,6 +42,13 @@ export default function CourseTabs({
         : first);
 
   const bar = useRef<HTMLElement>(null);
+  // The open tab may be past the edge of a phone.
+  useLayoutEffect(() => {
+    const tab = bar.current?.querySelector<HTMLElement>("[aria-current]");
+    if (!bar.current || !tab) return;
+    bar.current.scrollLeft =
+      tab.offsetLeft - (bar.current.clientWidth - tab.offsetWidth) / 2;
+  }, [open]);
   const view = useRef<HTMLDivElement>(null);
   const before = useRef(open);
   /** How far each tab was scrolled, for the way back from a topic. */
@@ -73,7 +81,8 @@ export default function CourseTabs({
         ref={bar}
         aria-label="Parts of this course"
         // Over the space at the top of a page, so that it sticks to the edge.
-        className="bg-page border-line sticky -top-6 z-10 -mx-4.5 flex border-b px-4.5 lg:mx-0 lg:gap-6 lg:px-0"
+        // Five names are wider than a small phone, so there they scroll.
+        className="bg-page border-line sticky -top-6 z-10 -mx-4.5 flex [scrollbar-width:none] border-b px-4.5 max-lg:gap-4 max-lg:overflow-x-auto lg:mx-0 lg:gap-6 lg:px-0"
       >
         {names.map((name) => (
           <StayLink
@@ -81,7 +90,7 @@ export default function CourseTabs({
             href={href + "&tab=" + name}
             aria-current={name === open ? "page" : undefined}
             className={cn(
-              "-mb-px flex min-h-12 items-center border-b-2 text-base -outline-offset-2 max-lg:flex-1 max-lg:justify-center",
+              "flex min-h-12 items-center border-b-2 text-base -outline-offset-2 max-lg:flex-auto max-lg:justify-center lg:-mb-px",
               name === open
                 ? "border-action text-ink font-semibold"
                 : "text-muted-foreground hover:text-ink border-transparent",

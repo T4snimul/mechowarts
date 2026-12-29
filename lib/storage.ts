@@ -3,7 +3,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { AwsClient } from "aws4fetch";
 
 /**
- * Photos are files in a private bucket at Cloudflare R2, and the database only
+ * Photos and PDFs are files in a private bucket at Cloudflare R2, and the database only
  * keeps the facts about them. Nobody can look into the bucket: the app reads a
  * file for somebody, or gives them a link that stops working.
  */
@@ -56,13 +56,29 @@ async function ask(method: string, key: string, init: RequestInit = {}) {
   }
 }
 
-/** Keeps a file. A picture never changes under its key, so browsers keep it. */
-export async function saveFile(key: string, data: Buffer, type: string) {
+/** What RFC 8187 does not allow in a name, and `encodeURIComponent` leaves. */
+const headerName = (name: string) =>
+  encodeURIComponent(name).replace(
+    /['()*]/g,
+    (sign) => "%" + sign.charCodeAt(0).toString(16).toUpperCase(),
+  );
+
+/** Keeps a file. It never changes under its key, so browsers keep it. */
+export async function saveFile(
+  key: string,
+  data: Buffer,
+  type: string,
+  /** What it is called when somebody downloads it. */
+  name?: string,
+) {
   const { ok } = await ask("PUT", key, {
     body: new Uint8Array(data),
     headers: {
       "Content-Type": type,
       "Cache-Control": "private, max-age=31536000, immutable",
+      ...(name && {
+        "Content-Disposition": `inline; filename*=UTF-8''${headerName(name)}`,
+      }),
     },
   });
   if (!ok) throw new Error("The storage has no such bucket.");

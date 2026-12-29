@@ -42,6 +42,15 @@ it("keeps, opens and deletes files in the bucket, signed", async () => {
   }
 });
 
+it("gives a file the name it is downloaded with", async () => {
+  const { saveFile } = await load();
+  await saveFile("a", Buffer.from("x"), "application/pdf", "Lab (1) কাজ.pdf");
+  const headers = new Headers(answer.mock.calls[0][1].headers);
+  expect(headers.get("content-disposition")).toBe(
+    "inline; filename*=UTF-8''Lab%20%281%29%20%E0%A6%95%E0%A6%BE%E0%A6%9C.pdf",
+  );
+});
+
 it("tells a missing file from a storage that has a problem", async () => {
   const { deleteFiles, openFile, saveFile } = await load();
   answer.mockImplementation(async () => new Response("", { status: 404 }));

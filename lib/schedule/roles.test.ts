@@ -3,11 +3,13 @@ import {
   assignRoleAction,
   changeCourseBookAction,
   deleteLectureSlideAction,
+  deleteSubmissionAction,
   placeStudentAction,
   publishSectionAction,
   removeRoleAction,
   saveLectureSlideAction,
   saveScheduleAction,
+  saveSubmissionAction,
   setSlideCoverageAction,
   updateCourseAction,
   updateTopicsAction,
@@ -222,6 +224,16 @@ it("limits content managers to slides, books and topics in their series", async 
       section: "routine",
     } as Parameters<typeof publishSectionAction>[0]),
     saveScheduleAction({ ...target, edits: [] }),
+    saveSubmissionAction({
+      ...target,
+      kind: "assignment",
+      title: "Task",
+      details: "",
+      dueDate: "2027-01-05",
+      dueTime: "23:59",
+      removeFiles: [],
+    }),
+    deleteSubmissionAction({ ...target, id: "s" }),
   ]);
   for (const result of denied)
     expect(result.error).toMatch(/for your assigned series/);

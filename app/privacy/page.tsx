@@ -197,9 +197,10 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <strong>Cloudflare</strong> keeps the photos of the albums, the
-                pages of paid notes and the pictures in questions, in Asia. The
-                storage is closed to the public. A link to a photo in an album
-                stops working within two days.
+                pages of paid notes, the pictures in questions and the PDFs of
+                submissions, in Asia. The storage is closed to the public. A
+                link to a photo in an album or to a PDF stops working within two
+                days.
               </li>
               <li>
                 <strong>Vercel</strong> runs the site and counts visits to each

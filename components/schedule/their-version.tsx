@@ -5,7 +5,7 @@ export default function TheirVersion({
   url,
   details,
 }: {
-  kind: "book" | "slide";
+  kind: "book" | "slide" | "submission";
   title: string;
   url: string | null;
   details: (string | null | undefined)[];

@@ -12,6 +12,7 @@ import CourseDetails, {
   testOf,
   type CourseInfo,
 } from "./course-details";
+import WarmLink from "@/components/shared/warm-link";
 import { Button } from "@/components/ui/button";
 import {
   Fragment,
@@ -111,8 +112,35 @@ function ExamEntry({ exam }: { exam: CalendarExam }) {
   );
 }
 
+type CalendarDeadline = {
+  id: string;
+  code: string;
+  kind: string;
+  title: string;
+  date: string;
+  time: string;
+  href: string;
+};
+/** Dashed, as everything that is still to do. It opens the course. */
+function DeadlineEntry({ deadline }: { deadline: CalendarDeadline }) {
+  return (
+    <WarmLink
+      cold
+      href={deadline.href}
+      className="border-dash hover:bg-muted focus-visible:ring-primary block border-l-4 border-dashed px-2 py-1 text-sm outline-none ring-inset focus-visible:ring-2 max-lg:min-h-11"
+    >
+      <strong className="wrap-anywhere">{deadline.title}</strong>
+      <span className="block">
+        {deadline.code} · {deadline.kind}
+      </span>
+      <span className="block">Due {formatTime12(deadline.time)}</span>
+    </WarmLink>
+  );
+}
+
 export interface GridData {
   exams?: CalendarExam[];
+  deadlines?: CalendarDeadline[];
   weekStart: string;
   entries: RoutineGridEntry[];
   today?: string;
@@ -128,6 +156,7 @@ export default function RoutineGrid({
   date: anchor,
   weeks = [],
   exams = [],
+  deadlines = [],
   vacations = [],
   courseInfo = {},
   weekends = false,
@@ -322,10 +351,20 @@ export default function RoutineGrid({
       fallback={weeks.length ? "Week" : "Period"}
     />
   );
-  const examsOn = (date: string) =>
-    exams
+  /** The exams of a day, and what is due on it. */
+  const examsOn = (date: string) => [
+    ...exams
       .filter((exam) => exam.date === date)
-      .map((exam) => <ExamEntry key={exam.id} exam={exam} />);
+      .map((exam) => <ExamEntry key={exam.id} exam={exam} />),
+    ...deadlines
+      .filter((deadline) => deadline.date === date)
+      .map((deadline) => (
+        <DeadlineEntry key={deadline.id} deadline={deadline} />
+      )),
+  ];
+  const hasDeadlines = DAYS.some((day) =>
+    deadlines.some(({ date }) => date === addDays(weekStart, DAY_OFFSETS[day])),
+  );
   const hasExams = DAYS.some((day) =>
     exams.some((exam) => exam.date === addDays(weekStart, DAY_OFFSETS[day])),
   );
@@ -333,7 +372,7 @@ export default function RoutineGrid({
   const between = entries.filter(
     (entry) => !entry.firstPeriod && DAYS.includes(entry.day),
   );
-  const hasTop = hasExams || between.length > 0;
+  const hasTop = hasExams || hasDeadlines || between.length > 0;
   const firstRow = hasTop ? 3 : 2;
   const rowTemplate = [
     "minmax(40px,auto)",
@@ -635,7 +674,7 @@ export default function RoutineGrid({
             {hasTop && (
               <>
                 <div className="bg-card sticky left-0 z-20 border-r border-b p-2 text-sm font-semibold">
-                  {hasExams ? "Exams" : "Tests"}
+                  {hasExams ? "Exams" : between.length ? "Tests" : "Due"}
                 </div>
                 {DAYS.map((day) => (
                   <div

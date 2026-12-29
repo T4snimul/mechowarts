@@ -147,6 +147,24 @@ export interface PrivateMark {
   version: number;
 }
 
+export type SubmissionKind = "assignment" | "report" | "project" | "other";
+/** Something to hand in, as the calendar needs it. */
+export interface SubmissionView {
+  id: string;
+  courseId: string;
+  kind: SubmissionKind;
+  title: string;
+  dueDate: string;
+  /** Until when on that day, in 24 hours. */
+  dueTime: string;
+}
+/** The same on the page of its course, with everything that was added. */
+export interface CourseSubmission extends SubmissionView {
+  details: string | null;
+  files: { id: string; name: string; bytes: number }[];
+  version: number;
+}
+
 export type StudyStatus = "In progress" | "Done";
 
 export interface LectureSlideView {
@@ -186,6 +204,7 @@ export interface SemesterData {
   calendarChanges: CalendarChangeView[];
   classTests: ClassTestView[];
   finalExams: FinalExamView[];
+  submissions?: SubmissionView[];
   results: PrivateResultView[];
 }
 

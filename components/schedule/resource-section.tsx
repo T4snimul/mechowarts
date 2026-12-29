@@ -17,18 +17,23 @@ import {
 } from "@/components/ui/popover";
 import { driveDownloadUrl, drivePreviewUrl } from "@/lib/schedule/drive";
 type Kind = "book" | "slide";
+const headings = {
+  book: "Books",
+  slide: "Lecture slides",
+  submission: "Submissions",
+};
 export function ResourceSection({
   kind,
   count,
   onAdd,
   children,
 }: {
-  kind: Kind;
+  kind: keyof typeof headings;
   count: number;
   onAdd?: () => void;
   children: ReactNode;
 }) {
-  const heading = kind === "book" ? "Books" : "Lecture slides";
+  const heading = headings[kind];
   return (
     <section className="flex flex-col gap-3" aria-label={heading}>
       <div className="flex flex-wrap items-center justify-between gap-2">

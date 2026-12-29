@@ -1,3 +1,4 @@
+import { submissionKinds } from "@/lib/submissions/words";
 import { courseSessions, ownClasses } from "./attendance";
 import {
   matchesFilters,
@@ -6,8 +7,9 @@ import {
   type CalendarFilters,
   type CalendarView,
 } from "./calendar";
+import { addDays, dayNameForDate, isSchoolDay } from "./dates";
 import { alternatingLab, groupsOverlap, type Half } from "./groups";
-import { courseHref, courseTopics } from "./machines";
+import { courseHref, courseTopics, submissionsHref } from "./machines";
 import { buildWeekEntries, cancelledEntries } from "./routine";
 import type { SemesterData } from "./types";
 
@@ -37,12 +39,38 @@ export function calendarGrid(
 ) {
   const weeks = overviewWeeks(data, view, date);
   const teaching = teachingWeekStarts(data);
-  const all = (weeks.length ? weeks.map((w) => w.week) : [weekStart]).flatMap(
-    (start) => {
-      const entries = buildWeekEntries(start, data, teaching);
-      return [...entries, ...cancelledEntries(start, data, entries, teaching)];
-    },
-  );
+  const starts = weeks.length ? weeks.map((w) => w.week) : [weekStart];
+  const all = starts.flatMap((start) => {
+    const entries = buildWeekEntries(start, data, teaching);
+    return [...entries, ...cancelledEntries(start, data, entries, teaching)];
+  });
+  const place = {
+    series: data.semester.seriesCode,
+    level: data.semester.level,
+  };
+  const deadlines = (data.submissions ?? []).flatMap((submission) => {
+    const { id, courseId, kind, title, dueDate, dueTime } = submission;
+    const course = data.courses.find((c) => c.id === courseId);
+    if (
+      !course ||
+      !starts.some((week) => week <= dueDate && dueDate <= addDays(week, 6)) ||
+      (view === "day" && dueDate !== date) ||
+      (filters.kind && filters.kind !== "due") ||
+      (filters.course && course.id !== filters.course) ||
+      (filters.teacher &&
+        !course.teachers.some((t) => t.teacherName === filters.teacher))
+    )
+      return [];
+    return {
+      id,
+      code: course.code,
+      kind: submissionKinds[kind],
+      title,
+      date: dueDate,
+      time: dueTime,
+      href: submissionsHref(course) + "&" + new URLSearchParams(place),
+    };
+  });
   const personal = own && data.semester.routinePublishedAt ? own : null;
   // Attendance is about the classes of their own half, whoever is shown.
   const classes = personal ? ownClasses(data, personal) : [];
@@ -57,18 +85,16 @@ export function calendarGrid(
     view,
     date,
     weeks,
-    weekends: filters.weekends,
+    // Nobody misses a deadline because the weekend is hidden.
+    weekends:
+      filters.weekends ||
+      deadlines.some(({ date }) => !isSchoolDay(dayNameForDate(date))),
+    deadlines,
     courseInfo: Object.fromEntries(
       data.courses.map((c) => [
         c.id,
         {
-          href:
-            courseHref(c) +
-            "&" +
-            new URLSearchParams({
-              series: data.semester.seriesCode,
-              level: data.semester.level,
-            }),
+          href: courseHref(c) + "&" + new URLSearchParams(place),
           credits: c.credits,
           semesterId: personal && active ? data.semester.id : undefined,
           sessions: courseSessions(data, c.id, classes, time),

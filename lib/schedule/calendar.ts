@@ -69,6 +69,8 @@ export function overviewWeeks(
   );
   if (!month) {
     for (const exam of data.finalExams) starts.add(weekStartFor(exam.examDate));
+    for (const { dueDate } of data.submissions ?? [])
+      if (dueDate >= start) starts.add(weekStartFor(dueDate));
   }
   return [...starts]
     .sort()

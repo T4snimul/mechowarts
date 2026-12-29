@@ -196,6 +196,7 @@ export default function CalendarNavigation({
                 ["lab", "Labs"],
                 ["test", "Class tests"],
                 ["final", "Semester exams"],
+                ["due", "Deadlines"],
               ])}
               {field("Course", "course", filters.course, [
                 ["", "All courses"],

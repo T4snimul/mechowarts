@@ -124,7 +124,7 @@ export default async function ClassRoutinePage({
   const kind = value(params.kind) ?? "";
   const filters = {
     weekends: value(params.weekends) === "1",
-    kind: ["class", "lab", "test", "final"].includes(kind) ? kind : "",
+    kind: ["class", "lab", "test", "final", "due"].includes(kind) ? kind : "",
     course: courses.find((c) => c.id === value(params.course))?.id ?? "",
     teacher:
       teachers.find((t) => t.teacherName === value(params.teacher))
@@ -181,6 +181,7 @@ export default async function ClassRoutinePage({
       data.calendarChanges,
       data.classTests,
       data.finalExams,
+      data.submissions ?? [],
     ].some((rows) => rows.length);
   return (
     <WeekOptions

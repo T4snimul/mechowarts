@@ -38,6 +38,7 @@ const show = (questions: string | false = "All questions") => (
     lessons="All lessons"
     questions={questions}
     materials="All slides"
+    submissions="All submissions"
     syllabus="All topics"
   />
 );
@@ -56,6 +57,7 @@ it("opens the tab of the address, else the one that has the most to offer", () =
   expect(at("")).toBe("Lessons");
   expect(at("&tab=questions")).toBe("Questions");
   expect(at("&tab=materials")).toBe("Materials");
+  expect(at("&tab=submissions")).toBe("Submissions");
   expect(at("&tab=syllabus")).toBe("Syllabus");
   expect(at("&tab=toString")).toBe("Lessons");
 });

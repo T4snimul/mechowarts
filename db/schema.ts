@@ -436,6 +436,55 @@ export const courseBooks = pgTable(
   (table) => [index("course_books_course_idx").on(table.courseId)],
 );
 
+/**
+ * Something the students of a course hand in, and when. Its day is in the
+ * calendar, so a change of it raises the version of the semester.
+ */
+export const submissions = pgTable(
+  "submissions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    kind: text("kind", {
+      enum: ["assignment", "report", "project", "other"],
+    }).notNull(),
+    title: varchar("title", { length: 160 }).notNull(),
+    details: text("details"),
+    dueDate: date("due_date").notNull(),
+    dueTime: time("due_time").notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    index("submissions_course_due_idx").on(table.courseId, table.dueDate),
+    check(
+      "submissions_kind_check",
+      sql`${table.kind} in ('assignment','report','project','other')`,
+    ),
+  ],
+);
+
+/** The PDFs of a submission. The files are in the storage, by `submissionKey`. */
+export const submissionFiles = pgTable(
+  "submission_files",
+  {
+    id: uuid("id").primaryKey(),
+    submissionId: uuid("submission_id")
+      .notNull()
+      .references(() => submissions.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 160 }).notNull(),
+    bytes: integer("bytes").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("submission_files_submission_idx").on(table.submissionId),
+    check("submission_files_bytes_check", sql`${table.bytes} > 0`),
+  ],
+);
+
 export const lectureSlides = pgTable(
   "lecture_slides",
   {

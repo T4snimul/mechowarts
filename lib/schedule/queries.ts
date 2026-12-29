@@ -22,6 +22,8 @@ import {
   lectureSlides,
   privateSlideProgress,
   privateTopicProgress,
+  submissionFiles,
+  submissions,
   topicProgress,
 } from "@/db/schema";
 
@@ -40,6 +42,7 @@ import type {
   BusySlot,
   CalendarChangeAction,
   ClassTestState,
+  CourseSubmission,
   CourseType,
   SemesterData,
   SemesterOption,
@@ -256,40 +259,99 @@ export async function getLectureSlides(
   }));
 }
 
+/** What the students of a course hand in, the first deadline on top. */
+export async function getSubmissions(
+  courseIds: CourseIds,
+): Promise<CourseSubmission[]> {
+  const db = getScheduleDb();
+  const here = inArray(submissions.courseId, courseIds);
+  const [rows, files] = await Promise.all([
+    db
+      .select()
+      .from(submissions)
+      .where(here)
+      .orderBy(
+        asc(submissions.dueDate),
+        asc(submissions.dueTime),
+        asc(submissions.title),
+      ),
+    db
+      .select({
+        submissionId: submissionFiles.submissionId,
+        id: submissionFiles.id,
+        name: submissionFiles.name,
+        bytes: submissionFiles.bytes,
+      })
+      .from(submissionFiles)
+      .innerJoin(submissions, eq(submissions.id, submissionFiles.submissionId))
+      .where(here)
+      .orderBy(asc(submissionFiles.createdAt)),
+  ]);
+  return rows.map((row) => ({
+    ...mapSubmission(row),
+    details: row.details,
+    files: files
+      .filter(({ submissionId }) => submissionId === row.id)
+      .map(({ id, name, bytes }) => ({ id, name, bytes })),
+    version: row.version,
+  }));
+}
+
+const mapSubmission = (row: typeof submissions.$inferSelect) => ({
+  id: row.id,
+  courseId: row.courseId,
+  kind: row.kind,
+  title: row.title,
+  dueDate: row.dueDate,
+  dueTime: normalizeTime(row.dueTime) ?? "23:59",
+});
+
 /** What a whole series shares of a semester. Nothing in it is about one student. */
 async function readShared(semesterId: string) {
   const db = getScheduleDb();
   // Every query selects its courses with the same subquery, so the whole
   // semester loads in one round trip instead of three.
   const courseIds = semesterCourseIds(semesterId);
-  const [courseRows, teacherRows, meetingRows, changeRows, testRows, examRows] =
-    await Promise.all([
-      db
-        .select()
-        .from(courses)
-        .where(eq(courses.semesterId, semesterId))
-        .orderBy(asc(courses.code)),
-      getCourseTeachers(courseIds),
-      db
-        .select()
-        .from(weeklyMeetings)
-        .where(inArray(weeklyMeetings.courseId, courseIds)),
-      db
-        .select()
-        .from(calendarChanges)
-        .where(eq(calendarChanges.semesterId, semesterId))
-        .orderBy(desc(calendarChanges.createdAt)),
-      db
-        .select()
-        .from(classTests)
-        .where(inArray(classTests.courseId, courseIds))
-        .orderBy(asc(classTests.slotNumber)),
-      db
-        .select()
-        .from(finalExams)
-        .where(inArray(finalExams.courseId, courseIds))
-        .orderBy(asc(finalExams.examDate)),
-    ]);
+  const [
+    courseRows,
+    teacherRows,
+    meetingRows,
+    changeRows,
+    testRows,
+    examRows,
+    submissionRows,
+  ] = await Promise.all([
+    db
+      .select()
+      .from(courses)
+      .where(eq(courses.semesterId, semesterId))
+      .orderBy(asc(courses.code)),
+    getCourseTeachers(courseIds),
+    db
+      .select()
+      .from(weeklyMeetings)
+      .where(inArray(weeklyMeetings.courseId, courseIds)),
+    db
+      .select()
+      .from(calendarChanges)
+      .where(eq(calendarChanges.semesterId, semesterId))
+      .orderBy(desc(calendarChanges.createdAt)),
+    db
+      .select()
+      .from(classTests)
+      .where(inArray(classTests.courseId, courseIds))
+      .orderBy(asc(classTests.slotNumber)),
+    db
+      .select()
+      .from(finalExams)
+      .where(inArray(finalExams.courseId, courseIds))
+      .orderBy(asc(finalExams.examDate)),
+    db
+      .select()
+      .from(submissions)
+      .where(inArray(submissions.courseId, courseIds))
+      .orderBy(asc(submissions.dueDate), asc(submissions.dueTime)),
+  ]);
   return {
     courseRows,
     teacherRows,
@@ -297,6 +359,7 @@ async function readShared(semesterId: string) {
     changeRows,
     testRows,
     examRows,
+    submissionRows,
   };
 }
 
@@ -340,7 +403,15 @@ export async function loadSemesterData(
   const db = getScheduleDb();
   const courseIds = semesterCourseIds(semester.id);
   const [
-    { courseRows, teacherRows, meetingRows, changeRows, testRows, examRows },
+    {
+      courseRows,
+      teacherRows,
+      meetingRows,
+      changeRows,
+      testRows,
+      examRows,
+      submissionRows,
+    },
     assignments,
     slides,
     attendanceRows,
@@ -537,6 +608,7 @@ export async function loadSemesterData(
       syllabus: row.syllabus,
       version: row.version,
     })),
+    submissions: submissionRows.map(mapSubmission),
     attendance: attendanceRows,
     results: resultRows.map((row) => ({
       classTestId: row.classTestId,

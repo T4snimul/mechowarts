@@ -40,6 +40,7 @@ import {
   getLearnedTopics,
   getSemesterOptions,
   getLectureSlides,
+  getSubmissions,
   getTopicStudy,
   getClassProgress,
   loadSemesterData,
@@ -66,6 +67,7 @@ import LessonView from "@/components/lessons/lesson-view";
 import CourseLessons from "./course-lessons";
 import CourseQuestions from "./course-questions";
 import CourseStudy from "./course-study";
+import CourseSubmissions from "./course-submissions";
 import CourseTest from "./course-test";
 import CourseTabs from "./course-tabs";
 import ManageTopics from "./manage-topics";
@@ -148,6 +150,7 @@ export default async function CourseResourceView({
     progress,
     slides,
     books,
+    submissions,
     openedStudy,
     minutes,
     learnedTopics,
@@ -180,6 +183,7 @@ export default async function CourseResourceView({
           .where(inArray(courseBooks.courseId, opened))
           .orderBy(asc(courseBooks.title))
       : [],
+    opened ? getSubmissions(opened) : [],
     opened && personal ? getTopicStudy(opened, access.studentId) : undefined,
     opened && personal ? courseMinutes(access.studentId.slice(8), opened) : 0,
     own && type === "theory"
@@ -617,6 +621,16 @@ export default async function CourseResourceView({
               />
               <CourseBooks books={books} editor={editor} />
             </>
+          }
+          submissions={
+            "id" in c && (
+              <CourseSubmissions
+                submissions={submissions}
+                type={type}
+                editor={canEdit ? editor : undefined}
+                now={now.getTime()}
+              />
+            )
           }
           syllabus={
             topics.length ? (

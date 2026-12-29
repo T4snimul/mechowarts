@@ -38,7 +38,15 @@ import {
   courseBooks,
   lectureSlides,
   privateSlideProgress,
+  submissionFiles,
+  submissions,
 } from "@/db/schema";
+import { deleteFiles } from "@/lib/storage";
+import {
+  LONGEST_DETAILS,
+  submissionKey,
+  submissionKinds,
+} from "@/lib/submissions/words";
 import { rollPattern } from "@/lib/roll-credentials";
 import { approvedRoll, verifiedClerkStudent } from "@/lib/student-directory";
 import { notifySchedulePublished } from "@/lib/notifications/events";
@@ -49,7 +57,13 @@ import { tellSemester } from "@/lib/notifications/tell";
 import { canEditContent, type ScheduleAccess } from "./access";
 import { parseScoreToCents, roundedScoreCentsToNumeric } from "./average";
 import { seriesLabel } from "./config";
-import { normalizeTime, todayInDhaka } from "./dates";
+import {
+  addDays,
+  isDateString,
+  isTimeString,
+  normalizeTime,
+  todayInDhaka,
+} from "./dates";
 import { placeOf } from "./groups";
 import { timetableIssue } from "./timetable";
 import { moveCourseTopics, moveQuestionTopics } from "./move-topics";
@@ -81,6 +95,7 @@ import type {
   SemesterData,
   SemesterState,
   StudyStatus,
+  SubmissionKind,
 } from "./types";
 
 function requireAdmin(access: ScheduleAccess) {
@@ -357,6 +372,19 @@ async function getCourseForSemester(
   if (!course)
     throw new ActionError("That course was not found in this semester.");
   return course;
+}
+
+/** Where the PDFs of these courses are. Ask before their rows are gone. */
+async function submissionKeys(
+  tx: ScheduleTx,
+  courseIds: string[] | SQLWrapper,
+) {
+  const files = await tx
+    .select({ id: submissionFiles.id })
+    .from(submissionFiles)
+    .innerJoin(submissions, eq(submissions.id, submissionFiles.submissionId))
+    .where(inArray(submissions.courseId, courseIds));
+  return files.map(({ id }) => submissionKey(id));
 }
 
 async function getTeacherForCourse(
@@ -876,8 +904,10 @@ export async function deleteSemesterAction(input: {
         teacherAssignments,
       ])
         await tx.delete(table).where(inArray(table.courseId, own));
+      const files = await submissionKeys(tx, own);
       await tx.delete(courses).where(eq(courses.semesterId, id));
       await tx.delete(semesters).where(eq(semesters.id, id));
+      await deleteFiles(files);
     });
     return undefined;
   });
@@ -1252,9 +1282,11 @@ export async function deleteCourseAction(input: {
       await tx
         .delete(teacherAssignments)
         .where(eq(teacherAssignments.courseId, course.id));
+      const files = await submissionKeys(tx, [course.id]);
       await tx.delete(courses).where(eq(courses.id, course.id));
       await tell();
       await bumpSemesterVersion(tx, input.semesterId);
+      await deleteFiles(files);
     });
     return undefined;
   });
@@ -1598,6 +1630,140 @@ export async function saveScheduleAction(input: {
       return semester.version + 1;
     });
     return { version };
+  });
+}
+
+/* ─────────────────────────────── Submissions ─────────────────────────────── */
+
+/** Far enough for a semester that takes longer than planned. */
+const LATEST_DEADLINE_DAYS = 730;
+
+/**
+ * Adds something to hand in, or changes it. Its PDFs come after it, one by one,
+ * through `app/api/submissions`.
+ */
+export async function saveSubmissionAction(input: {
+  courseId: string;
+  semesterId: string;
+  seriesCode: string;
+  id?: string;
+  /** The version this person last saw. */
+  version?: number;
+  kind: SubmissionKind;
+  title: string;
+  details: string;
+  dueDate: string;
+  dueTime: string;
+  /** PDFs to take away. */
+  removeFiles: string[];
+}): Promise<ActionResult<{ id: string; version: number }>> {
+  return runAction(async (access) => {
+    requireEditor(access, input.seriesCode);
+    if (!Object.hasOwn(submissionKinds, input.kind))
+      throw new ActionError("Choose what students hand in.");
+    const { kind, dueDate, dueTime, removeFiles } = input;
+    const title = requireText(input.title, "Title", 160);
+    if (typeof dueDate !== "string" || !isDateString(dueDate))
+      throw new ActionError("Choose the day of the deadline.");
+    if (typeof dueTime !== "string" || !isTimeString(dueTime))
+      throw new ActionError("Choose the time of the deadline.");
+    if (
+      !Array.isArray(removeFiles) ||
+      removeFiles.some((id) => typeof id !== "string" || !uuid.test(id))
+    )
+      throw new ActionError("These PDFs could not be read.");
+    const fields = {
+      kind,
+      title,
+      details: optionalText(input.details, LONGEST_DETAILS),
+      dueDate,
+      dueTime,
+    };
+    return getScheduleDb().transaction(async (tx) => {
+      await lockSeries(tx, input.seriesCode);
+      const { firstTeachingDate: first } = await getSemesterForEdit(
+        tx,
+        input.semesterId,
+        input.seriesCode,
+        null,
+      );
+      if (dueDate < first || dueDate > addDays(first, LATEST_DEADLINE_DAYS))
+        throw new ActionError("This deadline is not in this semester.");
+      await getCourseForSemester(tx, input.courseId, input.semesterId);
+      // The calendar shows it, and keeps the semester until its version changes.
+      await bumpSemesterVersion(tx, input.semesterId);
+      if (!input.id) {
+        const [added] = await tx
+          .insert(submissions)
+          .values({ ...fields, courseId: input.courseId })
+          .returning({ id: submissions.id, version: submissions.version });
+        return added;
+      }
+      const its = and(
+        eq(submissions.id, input.id),
+        eq(submissions.courseId, input.courseId),
+      );
+      const [old] = await tx
+        .select({ version: submissions.version })
+        .from(submissions)
+        .where(its);
+      if (!old)
+        throw new ActionError("Somebody deleted this submission meanwhile.");
+      if (old.version !== input.version)
+        throw changedMeanwhile("Somebody changed this submission meanwhile.");
+      const [saved] = await tx
+        .update(submissions)
+        .set({ ...fields, version: old.version + 1, updatedAt: new Date() })
+        .where(its)
+        .returning({ id: submissions.id, version: submissions.version });
+      if (removeFiles.length) {
+        const gone = await tx
+          .delete(submissionFiles)
+          .where(
+            and(
+              eq(submissionFiles.submissionId, saved.id),
+              inArray(submissionFiles.id, removeFiles),
+            ),
+          )
+          .returning({ id: submissionFiles.id });
+        await deleteFiles(gone.map(({ id }) => submissionKey(id)));
+      }
+      return saved;
+    });
+  });
+}
+
+export async function deleteSubmissionAction(input: {
+  courseId: string;
+  semesterId: string;
+  seriesCode: string;
+  id: string;
+}): Promise<ActionResult> {
+  return runAction(async (access) => {
+    requireEditor(access, input.seriesCode);
+    await getScheduleDb().transaction(async (tx) => {
+      await lockSeries(tx, input.seriesCode);
+      await getSemesterForEdit(tx, input.semesterId, input.seriesCode, null);
+      await getCourseForSemester(tx, input.courseId, input.semesterId);
+      const files = await tx
+        .select({ id: submissionFiles.id })
+        .from(submissionFiles)
+        .where(eq(submissionFiles.submissionId, input.id));
+      const [gone] = await tx
+        .delete(submissions)
+        .where(
+          and(
+            eq(submissions.id, input.id),
+            eq(submissions.courseId, input.courseId),
+          ),
+        )
+        .returning({ id: submissions.id });
+      if (!gone)
+        throw new ActionError("Somebody already deleted this submission.");
+      await bumpSemesterVersion(tx, input.semesterId);
+      await deleteFiles(files.map(({ id }) => submissionKey(id)));
+    });
+    return undefined;
   });
 }
 

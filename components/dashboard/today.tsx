@@ -43,8 +43,9 @@ export default function Today({
 }) {
   return (
     <div className="@container mx-auto max-w-[70rem] text-base wrap-anywhere">
-      {/* What is urgent comes first, and how the semester goes comes last. */}
-      <div className="grid gap-10">
+      {/* What is urgent comes first. Wide screens put the focus days beside the
+          plan. Phones read down: plan, classes, lessons, focus days, machine. */}
+      <div className="grid gap-x-8 gap-y-10 @4xl:grid-cols-[minmax(0,1fr)_18rem]">
         <div data-guide="plan" className="flex min-w-0 flex-col gap-4">
           <PageHeader
             eyebrow={eyebrow}
@@ -87,7 +88,7 @@ export default function Today({
         </div>
         <div
           className={cn(
-            "grid items-start gap-x-8 gap-y-10",
+            "grid min-w-0 items-start gap-x-8 gap-y-10 @4xl:col-span-2 @4xl:row-start-2",
             lessons.length > 0 && "@4xl:grid-cols-2",
           )}
         >
@@ -143,18 +144,14 @@ export default function Today({
             </section>
           )}
         </div>
-        <section
-          aria-label="Your semester"
-          className={cn(
-            "grid items-start gap-x-8 gap-y-8",
-            machine && "@4xl:grid-cols-[minmax(0,1fr)_18rem]",
-          )}
-        >
-          <div className={machine ? "min-w-0 @4xl:order-last" : "max-w-sm"}>
-            <FocusDays days={days} />
+        <div className="min-w-0 @4xl:col-start-2 @4xl:row-start-1 @4xl:self-end">
+          <FocusDays days={days} />
+        </div>
+        {machine && (
+          <div className="min-w-0 @4xl:col-span-2 @4xl:row-start-3">
+            <MachineSheet machine={machine} />
           </div>
-          {machine && <MachineSheet machine={machine} />}
-        </section>
+        )}
       </div>
     </div>
   );

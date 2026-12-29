@@ -3,7 +3,7 @@
 import { useRef, useState, useSyncExternalStore, type DragEvent } from "react";
 import { CalendarPlus, ClipboardList, GraduationCap, Send } from "lucide-react";
 import Choice from "@/components/shared/choice";
-import { ToolbarActions } from "@/components/shared/toolbar";
+import { NoteActions, ToolbarActions } from "@/components/shared/toolbar";
 import {
   classTestIssue,
   chronologicalTests,
@@ -603,7 +603,6 @@ export default function ExamTableView({
               column.week,
               "From " + column.label + " · " + column.range,
             ])}
-            className="max-sm:max-w-50"
             onChange={(value) => {
               savePreference(examStartKey, value);
               toStart();
@@ -612,6 +611,9 @@ export default function ExamTableView({
           {!onView && (
             <Button
               variant="outline"
+              aria-label="Show next week"
+              title="Show next week"
+              className="max-2xl:w-11 max-2xl:px-0"
               onClick={() => {
                 const lastVisible = examWeeks.at(-1);
                 const next = lastVisible
@@ -621,40 +623,39 @@ export default function ExamTableView({
               }}
             >
               <CalendarPlus aria-hidden />
-              Show next week
+              <span className="max-2xl:hidden">Show next week</span>
             </Button>
           )}
         </ToolbarActions>
       )}
-      {testBoard && (
+      {testBoard && board && possibleWeeks.length > 1 && (
         <ToolbarActions>
-          {board && possibleWeeks.length > 1 && (
-            <Choice
-              label="Starting week"
-              value={firstWeek.week}
-              options={possibleWeeks.map((column) => [
-                column.week,
-                "From " +
-                  (column.number === null ? column.range : column.label),
-              ])}
-              onChange={(value) => {
-                setStartWeek(value);
-                toStart();
-              }}
-            />
-          )}
-          {!onView && !data.semester.testsPublishedAt && (
-            <Button
-              type="button"
-              disabled={action.pending || unsaved}
-              title={unsaved ? "Save your changes first" : undefined}
-              onClick={publishTests}
-            >
-              <Send aria-hidden />
-              Publish class tests
-            </Button>
-          )}
+          <Choice
+            label="Starting week"
+            value={firstWeek.week}
+            options={possibleWeeks.map((column) => [
+              column.week,
+              "From " + (column.number === null ? column.range : column.label),
+            ])}
+            onChange={(value) => {
+              setStartWeek(value);
+              toStart();
+            }}
+          />
         </ToolbarActions>
+      )}
+      {testBoard && !onView && !data.semester.testsPublishedAt && (
+        <NoteActions>
+          <Button
+            type="button"
+            disabled={action.pending || unsaved}
+            title={unsaved ? "Save your changes first" : undefined}
+            onClick={publishTests}
+          >
+            <Send aria-hidden />
+            Publish class tests
+          </Button>
+        </NoteActions>
       )}
       {!board && (
         <p className="text-muted-foreground text-sm">

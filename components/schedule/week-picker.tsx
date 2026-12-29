@@ -43,7 +43,7 @@ export default function WeekPicker({
   label: string;
   /** A second line under the label, such as "Week 6". */
   detail?: string;
-  /** Phones have no room for a Today button beside it, so it is inside. */
+  /** Only wide screens have room for a Today button beside it. */
   todayHref?: string;
 }) {
   const options = useContext(WeekContext);
@@ -123,7 +123,7 @@ function WeekChoices({
           <Button
             asChild
             variant="outline"
-            className="mt-2 self-start sm:hidden"
+            className="mt-2 self-start xl:hidden"
           >
             <Link href={todayHref} onClick={close}>
               Go to today

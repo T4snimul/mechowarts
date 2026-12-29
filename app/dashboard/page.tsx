@@ -53,6 +53,7 @@ export default async function DashboardPage() {
     data,
     access.ownGroup,
     today,
+    now,
   );
   const week = data
     ? teachingWeekStarts(data).indexOf(weekStartFor(today)) + 1

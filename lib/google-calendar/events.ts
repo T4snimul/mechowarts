@@ -17,6 +17,7 @@ import {
 import { shortName } from "@/lib/schedule/teachers";
 import type { SemesterData, Vacation } from "@/lib/schedule/types";
 import { siteUrl } from "@/lib/site";
+import { isDueDuring } from "@/lib/submissions/list";
 
 type Moment = { date: string } | { dateTime: string; timeZone: string };
 
@@ -88,25 +89,32 @@ const labels: Record<string, string> = {
   "Lab final": "Lab final: ",
 };
 
-/** Short, because a phone shows only the start: "CT: EEE 2287 MZH". */
-function nameOf({ kind, code, title, teachers, due }: Assessment) {
+/**
+ * Short, because a phone shows only the start: "CT: EEE 2287 MZH". What is due
+ * in a class comes after it: "EEE 2287 MZH + Assignment".
+ */
+function nameOf(
+  { kind, code, title, teachers, due }: Assessment,
+  work: Assessment[],
+) {
   if (kind === "Viva") return kind;
   if (due) return `Due: ${code} ${title}`;
   const who = kind === "Class" || kind === "Class test" ? teachers : [];
-  return (
+  return [
     (labels[kind] ?? "") +
-    [code, who.map(shortName).join(", ")].join(" ").trim()
-  );
+      [code, who.map(shortName).join(", ")].join(" ").trim(),
+    ...new Set(work.map((item) => item.due)),
+  ].join(" + ");
 }
 
 type Content = Omit<CalendarEvent, "extendedProperties">;
 
-function contentOf(item: Assessment): Content {
+function contentOf(item: Assessment, work: Assessment[]): Content {
   const { kind, changed, due } = item;
   const viva = kind === "Viva";
   return {
     status: "confirmed",
-    summary: nameOf(item),
+    summary: nameOf(item, work),
     description: describe(
       [
         viva
@@ -117,6 +125,9 @@ function contentOf(item: Assessment): Content {
         changed && changed[0].toUpperCase() + changed.slice(1),
         item.teachers.map((t) => t.teacherName).join(", "),
         item.topics && "Topics: " + item.topics,
+        ...work.map(
+          ({ title, time }) => `To submit by ${formatTime12(time)}: ${title}`,
+        ),
       ],
       linkTo(item),
     ),
@@ -152,8 +163,25 @@ export function calendarEvents(data: SemesterData, group: Half) {
   // Tests and exams first, so they are there when a sync stops halfway. A lab
   // final is among the classes too, with the same key.
   const items = new Map<string, Content>();
-  for (const item of [...assessments(data, group), ...classesOf(data, group)])
-    if (!items.has(item.id)) items.set(item.id, contentOf(item));
+  const list = [...assessments(data, group), ...classesOf(data, group)];
+  const work = list.filter(({ due }) => due);
+  /** What is due in a class of the same course is part of that class. */
+  const holds = (item: Assessment, due: Assessment) =>
+    !item.due &&
+    item.code === due.code &&
+    isDueDuring(due, { date: item.date, start: item.time, end: item.end });
+  for (const item of list)
+    if (
+      !items.has(item.id) &&
+      !(item.due && list.some((other) => holds(other, item)))
+    )
+      items.set(
+        item.id,
+        contentOf(
+          item,
+          work.filter((due) => holds(item, due)),
+        ),
+      );
   if (routinePublishedAt)
     for (const vacation of vacations ?? [])
       items.set("vacation:" + vacation.start, vacationContent(vacation));

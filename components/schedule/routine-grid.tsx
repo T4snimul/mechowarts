@@ -4,6 +4,7 @@ import {
   DialogContent,
   DialogTitle,
   DialogDescription,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import AttendanceButtons from "./attendance-buttons";
 import BulkAttendance from "./bulk-attendance";
@@ -12,6 +13,7 @@ import CourseDetails, {
   testOf,
   type CourseInfo,
 } from "./course-details";
+import { Check } from "lucide-react";
 import WarmLink from "@/components/shared/warm-link";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,18 +32,25 @@ import {
   DAY_OFFSETS as teachingOffsets,
   isSchoolDay,
   dayNameForDate,
+  formatDateLabel,
   formatShortDate,
   formatTime12,
   formatTimeRange,
   periodRangesOverlap,
 } from "@/lib/schedule/dates";
-import type { RoutineGridEntry, ScheduleDayName } from "@/lib/schedule/types";
+import type {
+  LabGroup,
+  RoutineGridEntry,
+  ScheduleDayName,
+  Submission,
+} from "@/lib/schedule/types";
 import type { Vacation } from "@/lib/schedule/types";
 import type { CalendarView } from "@/lib/schedule/calendar";
 import { groupsOverlap, labLabels } from "@/lib/schedule/groups";
 import { occurrenceId } from "@/lib/schedule/attendance";
 import { entryTimes } from "@/lib/schedule/routine";
 import { cn } from "@/lib/utils";
+import SubmissionDetails from "./submission-details";
 import TeacherNames from "./teacher-names";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import WeekPicker from "./week-picker";
@@ -101,40 +110,79 @@ type CalendarExam = {
   startTime: string;
   endTime: string;
   room: string | null;
-};
-function ExamEntry({ exam }: { exam: CalendarExam }) {
-  return (
-    <div className="border-ink bg-selected border-l-4 px-2 py-1 text-sm">
-      <strong>{exam.code} · Semester exam</strong>
-      <div>{formatTimeRange(exam.startTime, exam.endTime)}</div>
-      {exam.room && <div>{exam.room}</div>}
-    </div>
-  );
-}
-
-type CalendarDeadline = {
-  id: string;
-  code: string;
-  kind: string;
-  title: string;
-  date: string;
-  time: string;
   href: string;
 };
-/** Dashed, as everything that is still to do. It opens the course. */
-function DeadlineEntry({ deadline }: { deadline: CalendarDeadline }) {
+/** It opens the course. */
+function ExamEntry({ exam }: { exam: CalendarExam }) {
   return (
     <WarmLink
       cold
-      href={deadline.href}
-      className="border-dash hover:bg-muted focus-visible:ring-primary block border-l-4 border-dashed px-2 py-1 text-sm outline-none ring-inset focus-visible:ring-2 max-lg:min-h-11"
+      href={exam.href}
+      className="border-ink bg-selected hover:ring-primary/40 focus-visible:ring-primary block border-l-4 px-2 py-1 text-sm outline-none ring-inset hover:ring-1 focus-visible:ring-2 max-lg:min-h-11"
     >
-      <strong className="wrap-anywhere">{deadline.title}</strong>
+      <strong>{exam.code} · Semester exam</strong>
       <span className="block">
-        {deadline.code} · {deadline.kind}
+        {formatTimeRange(exam.startTime, exam.endTime)}
       </span>
-      <span className="block">Due {formatTime12(deadline.time)}</span>
+      {exam.room && <span className="block">{exam.room}</span>}
     </WarmLink>
+  );
+}
+
+type CalendarDeadline = Pick<
+  Submission,
+  "key" | "title" | "details" | "files" | "mark"
+> & {
+  code: string;
+  /** "Assignment" */
+  kind: string;
+  date: string;
+  time: string;
+  group?: LabGroup | null;
+  /** The classes it is due in, by their key. Those show it themselves. */
+  on: string[];
+  href: string;
+};
+
+/** "Assignment", as "CT" is on a class test. Handed in, it is only an outline. */
+function DueChip({ due: { kind, mark } }: { due: CalendarDeadline }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1 rounded-xs border px-1 text-sm font-semibold",
+        mark?.submitted
+          ? "border-current"
+          : "bg-ink text-sheet border-transparent",
+      )}
+    >
+      {mark?.submitted && (
+        <Check aria-label="Submitted:" role="img" className="size-3.5" />
+      )}
+      {kind}
+    </span>
+  );
+}
+
+/** Dashed, as everything that is still to do. It opens what to hand in. */
+function DeadlineEntry({
+  deadline,
+  onOpen,
+}: {
+  deadline: CalendarDeadline;
+  onOpen: (pressed: HTMLElement) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={(event) => onOpen(event.currentTarget)}
+      className="border-dash hover:bg-muted focus-visible:ring-primary block w-full border-l-4 border-dashed px-2 py-1 text-left text-sm outline-none ring-inset focus-visible:ring-2 max-lg:min-h-11"
+    >
+      <strong className="block wrap-anywhere">{deadline.title}</strong>
+      <DueChip due={deadline} />
+      <span className="block">
+        {deadline.code} · Due {formatTime12(deadline.time)}
+      </span>
+    </button>
   );
 }
 
@@ -176,7 +224,13 @@ export default function RoutineGrid({
   onRestore?: (entry: RoutineGridEntry) => void;
 }) {
   const [detail, setDetail] = useState<RoutineGridEntry | null>(null);
+  /** The opened deadline that is in no class, by its key. */
+  const [opened, setOpened] = useState<string>();
   const from = useRef<HTMLElement>(null);
+  const dueOn = (entry: RoutineGridEntry) =>
+    deadlines.filter(({ on }) => on.includes(entry.key));
+  const loose = deadlines.filter(({ on }) => !on.length);
+  const openDeadline = deadlines.find(({ key }) => key === opened);
   const visibleDays: (keyof typeof DAY_OFFSETS)[] = weekends
     ? [...schoolDays, "Thu", "Fri"]
     : schoolDays;
@@ -188,7 +242,13 @@ export default function RoutineGrid({
     vacations.find((v) => v.start <= date && date <= v.end);
   const openEntry = (entry: RoutineGridEntry, pressed: HTMLElement) => {
     from.current = pressed;
-    if (onEdit && !entry.cancelled && !courseInfo[entry.courseId]?.semesterId)
+    // Whoever edits goes straight to the form, unless there is more to see.
+    if (
+      onEdit &&
+      !entry.cancelled &&
+      !courseInfo[entry.courseId]?.semesterId &&
+      !dueOn(entry).length
+    )
       onEdit(entry, pressed);
     else setDetail(entry);
   };
@@ -356,14 +416,21 @@ export default function RoutineGrid({
     ...exams
       .filter((exam) => exam.date === date)
       .map((exam) => <ExamEntry key={exam.id} exam={exam} />),
-    ...deadlines
+    ...loose
       .filter((deadline) => deadline.date === date)
       .map((deadline) => (
-        <DeadlineEntry key={deadline.id} deadline={deadline} />
+        <DeadlineEntry
+          key={deadline.key}
+          deadline={deadline}
+          onOpen={(pressed) => {
+            from.current = pressed;
+            setOpened(deadline.key);
+          }}
+        />
       )),
   ];
   const hasDeadlines = DAYS.some((day) =>
-    deadlines.some(({ date }) => date === addDays(weekStart, DAY_OFFSETS[day])),
+    loose.some(({ date }) => date === addDays(weekStart, DAY_OFFSETS[day])),
   );
   const hasExams = DAYS.some((day) =>
     exams.some((exam) => exam.date === addDays(weekStart, DAY_OFFSETS[day])),
@@ -387,6 +454,7 @@ export default function RoutineGrid({
   /** One box of the grid. `place` is where it goes, unless it has no period. */
   function renderEntry(entry: RoutineGridEntry, place?: CSSProperties) {
     const { cancelled } = entry;
+    const due = dueOn(entry);
     const half = parallel.includes(entry);
     const roomy = half || entry.periodCount > 1 || view === "day";
     const { start, end } = entryTimes(entry);
@@ -423,7 +491,8 @@ export default function RoutineGrid({
                 ? ", cancelled"
                 : entry.changed
                   ? ", " + entry.changed
-                  : "")
+                  : "") +
+            due.map(({ title }) => `, ${title} due`).join("")
           }
           className="hover:ring-primary/40 focus-visible:ring-primary absolute inset-0 z-10 cursor-pointer outline-none ring-inset group-[[draggable=true]]:cursor-grab hover:ring-1 focus-visible:ring-2"
           onClick={(e) => openEntry(entry, e.currentTarget)}
@@ -445,7 +514,9 @@ export default function RoutineGrid({
                 "min-w-0 font-semibold",
                 roomy
                   ? "line-clamp-3 wrap-anywhere hyphens-auto"
-                  : "line-clamp-2",
+                  : due.length
+                    ? "line-clamp-1"
+                    : "line-clamp-2",
                 cancelled && "line-through",
               )}
             >
@@ -461,6 +532,13 @@ export default function RoutineGrid({
               </strong>
             )}
           </div>
+          {due.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {due.map((deadline) => (
+                <DueChip key={deadline.key} due={deadline} />
+              ))}
+            </div>
+          )}
           {cancelled && (
             <strong>
               {entry.movedTo ? "Moved to " + entry.movedTo : "Cancelled"}
@@ -596,6 +674,12 @@ export default function RoutineGrid({
                             ) : (
                               <>
                                 {item.courseCode} {creditLabel(item)}
+                                {dueOn(item).map((deadline) => (
+                                  <Fragment key={deadline.key}>
+                                    {" "}
+                                    <DueChip due={deadline} />
+                                  </Fragment>
+                                ))}
                                 {item.changed && (
                                   <span className="block text-sm">
                                     {item.changed}
@@ -854,6 +938,18 @@ export default function RoutineGrid({
                   <p className="break-words">{detail.topics}</p>
                 )}
             </div>
+            {dueOn(detail).map((deadline) => (
+              <section
+                key={deadline.key}
+                className="border-line space-y-2 border-t pt-4"
+              >
+                <h3 className="text-section wrap-anywhere">{deadline.title}</h3>
+                <p className="text-muted-foreground text-sm">
+                  {deadline.kind} · Due {formatTime12(deadline.time)}
+                </p>
+                <SubmissionDetails submission={deadline} />
+              </section>
+            ))}
             {today && courseInfo[detail.courseId] && (
               <CourseDetails
                 entry={detail}
@@ -869,6 +965,46 @@ export default function RoutineGrid({
                 }
               />
             )}
+          </DialogContent>
+        </Dialog>
+      )}
+      {openDeadline && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setOpened(undefined);
+          }}
+        >
+          <DialogContent
+            className="gap-4 sm:max-w-lg"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              from.current?.focus();
+            }}
+          >
+            <div className="space-y-1 pr-9">
+              <DialogTitle className="wrap-anywhere">
+                {openDeadline.title}
+              </DialogTitle>
+              <DialogDescription>
+                {[
+                  openDeadline.code,
+                  openDeadline.kind,
+                  openDeadline.group && labLabels[openDeadline.group],
+                  `Due ${formatDateLabel(openDeadline.date)}, ${formatTime12(openDeadline.time)}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </DialogDescription>
+            </div>
+            <SubmissionDetails submission={openDeadline} />
+            <DialogFooter>
+              <Button asChild variant="outline" className="max-sm:w-full">
+                <WarmLink cold href={openDeadline.href}>
+                  Open the course
+                </WarmLink>
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       )}

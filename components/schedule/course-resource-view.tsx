@@ -24,6 +24,7 @@ import {
 import {
   attendanceStats,
   courseSessions,
+  everyEntry,
   labsAttended,
   ownClasses,
 } from "@/lib/schedule/attendance";
@@ -33,6 +34,7 @@ import { marksIssue, testDate } from "@/lib/schedule/class-tests";
 import { teachingWeekStarts } from "@/lib/schedule/calendar";
 import { getDashboardAccess } from "@/lib/schedule/dashboard-access";
 import { todayInDhaka } from "@/lib/schedule/dates";
+import { labLabels } from "@/lib/schedule/groups";
 import { counted } from "@/lib/schedule/names";
 import { visibleTests } from "@/lib/schedule/overview";
 import { upcomingTests } from "@/lib/schedule/today";
@@ -41,7 +43,6 @@ import {
   getLearnedTopics,
   getSemesterOptions,
   getLectureSlides,
-  getSubmissions,
   getTopicStudy,
   getClassProgress,
   loadSemesterData,
@@ -62,13 +63,16 @@ import {
   studyPlan,
   testLessons,
 } from "@/lib/lessons/study-plan";
+import { submissionsOf } from "@/lib/submissions/list";
+import type { SemesterData } from "@/lib/schedule/types";
 import { courseQuestions } from "@/lib/questions/practice";
 import AgainRows from "@/components/lessons/again-rows";
 import LessonView from "@/components/lessons/lesson-view";
+import { courseEntries } from "./course-entries";
 import CourseLessons from "./course-lessons";
 import CourseQuestions from "./course-questions";
 import CourseStudy from "./course-study";
-import CourseSubmissions from "./course-submissions";
+import CourseSubmissions, { type ClassTime } from "./course-submissions";
 import CourseTest from "./course-test";
 import CourseTabs from "./course-tabs";
 import ManageTopics from "./manage-topics";
@@ -90,6 +94,18 @@ export type CourseParams = {
   /** A slide to open the course at. The tabs read the rest of the address. */
   slide?: string;
 };
+
+/** Every class with its periods, so that a deadline can be in one of them. */
+const classTimes = (data: SemesterData): ClassTime[] =>
+  everyEntry(data).map((entry) => ({
+    date: entry.date,
+    firstPeriod: entry.firstPeriod,
+    periodCount: entry.periodCount,
+    name:
+      (entry.kind === "test" ? "CT: " : "") +
+      entry.courseCode +
+      (entry.labGroup ? ` (${labLabels[entry.labGroup]})` : ""),
+  }));
 
 /** A longer list of slides starts with its chapters closed. */
 const FEW_SLIDES = 12;
@@ -151,7 +167,6 @@ export default async function CourseResourceView({
     progress,
     slides,
     books,
-    submissions,
     openedStudy,
     minutes,
     learnedTopics,
@@ -185,7 +200,6 @@ export default async function CourseResourceView({
           .where(inArray(courseBooks.courseId, opened))
           .orderBy(asc(courseBooks.title))
       : [],
-    opened ? getSubmissions(opened) : [],
     opened && personal ? getTopicStudy(opened, access.studentId) : undefined,
     opened && personal ? courseMinutes(access.studentId.slice(8), opened) : 0,
     own && type === "theory"
@@ -195,10 +209,8 @@ export default async function CourseResourceView({
     own && (type === "lab" || course)
       ? loadSemesterData(own, access.studentId, true)
       : null,
-    // Whoever edits a semester that is not their own still needs its weeks.
-    !own && here && opened && canEdit && here.state !== "archived"
-      ? loadSemesterData(here, null, true)
-      : null,
+    // What to hand in, for whoever does not study in this semester now.
+    !own && here && opened ? loadSemesterData(here, null, true) : null,
     // What is finished of the lessons. An open lesson loads its own.
     course && !lessonId && hasLessons ? loadSteps(viewer) : undefined,
     course && !lessonId && hasLessons ? dueLessons(rollOf(viewer)) : [],
@@ -467,7 +479,18 @@ export default async function CourseResourceView({
       encodeURIComponent(c.code) +
       (chosen ? "&test=" + chosen.test.id : "");
     const editor = editorFor(c);
-    const planned = canEdit && editor ? (data ?? timetable) : null;
+    const runs = canEdit ? editor : undefined;
+    const semesterData = data ?? timetable;
+    const planned = runs ? semesterData : null;
+    const submissions =
+      semesterData && "id" in c
+        ? submissionsOf(semesterData, {
+            // Whoever runs the series sees the work of both halves.
+            group: personal && !runs ? viewer.ownGroup : null,
+            own: own ? viewer.ownGroup : null,
+            now,
+          }).filter(({ courseId }) => courseId === c.id)
+        : [];
     const assigned = "teachers" in c ? c.teachers : [];
     const courseSlides =
       "id" in c ? slides.filter((s) => s.courseId === c.id) : [];
@@ -490,6 +513,7 @@ export default async function CourseResourceView({
     const whole = studyPlan(c.code, chapters, courseSlides, done, study);
     // What a class test needs comes before the rest of the course.
     const plan = { ...whole, next: forTest.next ?? whole.next };
+    const shelves = lessonShelves(c.code, chapters, done);
     const focus = "/dashboard/pomodoro?course=" + localIds[0];
     const calendar =
       here && "id" in c
@@ -517,20 +541,22 @@ export default async function CourseResourceView({
     );
     return (
       <>
-        <div className="flex flex-col gap-4">
-          <Link href={base} className="section-link w-fit">
-            <ArrowLeft aria-hidden className="size-4" />
-            All {plural} in {selected}
-          </Link>
+        {/* Short, so that the tabs are in sight when the page opens. */}
+        <div className="flex flex-col gap-3">
           <PageHeader
-            eyebrow={[
-              c.code,
-              type === "lab" ? "Sessional" : "Theory",
-              credits(c.credits),
-              c.contact,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            eyebrow={
+              <span className="flex flex-wrap items-center gap-x-4">
+                <Link href={base} className="section-link">
+                  <ArrowLeft aria-hidden className="size-4" />
+                  All {plural} in {selected}
+                </Link>
+                <span>
+                  {[c.code, credits(c.credits), c.contact]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
+            }
             title={c.title}
             actions={
               (own || editors) && (
@@ -554,16 +580,10 @@ export default async function CourseResourceView({
               )
             }
           />
-          <TeacherNames teachers={assigned} empty="" className="text-base" />
-          {"id" in c && renderOwnLine(c.id, calendar, !!labs)}
-          {!!labs?.total && (
-            <Meter
-              label="Labs you were at"
-              done={labs.done}
-              total={labs.total}
-              things="labs"
-            />
-          )}
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+            <TeacherNames teachers={assigned} empty="" className="text-base" />
+            {"id" in c && renderOwnLine(c.id, calendar, labs)}
+          </div>
           {data && upcoming && (
             <CourseTest
               data={data}
@@ -585,10 +605,23 @@ export default async function CourseResourceView({
                 ? "materials"
                 : "syllabus"
           }
+          entries={courseEntries({
+            course: c.code,
+            href: page,
+            shelves,
+            questions,
+            slides: courseSlides,
+            books,
+            teachers: assigned,
+            submissions,
+            chapters,
+            now: now.getTime(),
+          })}
+          bank={questions?.rows.length ? c.code : undefined}
           lessons={
             <CourseLessons
               course={c.code}
-              shelves={lessonShelves(c.code, chapters, done)}
+              shelves={shelves}
               next={plan.next}
               forTest={forTest.ids}
               href={page}
@@ -635,7 +668,8 @@ export default async function CourseResourceView({
                 submissions={submissions}
                 type={type}
                 weeks={planned ? teachingWeekStarts(planned) : undefined}
-                editor={canEdit ? editor : undefined}
+                classes={planned ? classTimes(planned) : undefined}
+                editor={runs}
                 now={now.getTime()}
               />
             )
@@ -699,7 +733,11 @@ export default async function CourseResourceView({
    * What the student keeps about this course, each where it is changed. A
    * sessional has its attendance in the bar below.
    */
-  function renderOwnLine(id: string, calendar: string, lab: boolean) {
+  function renderOwnLine(
+    id: string,
+    calendar: string,
+    labs: ReturnType<typeof counts>["labs"],
+  ) {
     if (!data)
       return (
         calendar && (
@@ -730,13 +768,15 @@ export default async function CourseResourceView({
     return (
       <p className="flex flex-wrap gap-x-4 text-base tabular-nums">
         <Link href={calendar} className="section-link">
-          {lab || !recorded ? (
-            "See its classes"
-          ) : (
+          {labs?.total || (!labs && recorded) ? (
             <span>
               <span className="sr-only">You were at </span>
-              {attended} of {counted(recorded, "class", "classes")}
+              {labs
+                ? `${labs.done} of ${counted(labs.total, "lab")}`
+                : `${attended} of ${counted(recorded, "class", "classes")}`}
             </span>
+          ) : (
+            "See its classes"
           )}
         </Link>
         {over.length > 0 && (

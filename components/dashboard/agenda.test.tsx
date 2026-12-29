@@ -94,6 +94,27 @@ it("opens an evening event on its own page, next to the classes of tomorrow", ()
   ]);
 });
 
+it("opens the course of a class, today and on the next day", () => {
+  vi.setSystemTime(at("12:00"));
+  render(
+    <Agenda
+      today={today}
+      items={[{ ...item("ME 1", "09:00", "10:00"), course: "/courses/1" }]}
+      next={{
+        date: "2026-12-26",
+        items: [{ ...item("ME 3", "08:00", "08:50"), course: "/courses/3" }],
+      }}
+      serverNow={at("12:00")}
+      until={utcMilliseconds("2026-12-25", "00:00")}
+      calendar="/calendar?week="
+      empty="Nothing today."
+    />,
+  );
+  expect(
+    screen.getAllByRole("link").map((link) => link.getAttribute("href")),
+  ).toEqual(["/courses/1", "/courses/3"]);
+});
+
 it("reloads a page left open overnight", () => {
   vi.setSystemTime(at("23:59"));
   agenda(at("23:59"));

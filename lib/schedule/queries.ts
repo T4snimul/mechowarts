@@ -14,6 +14,7 @@ import {
   attendance,
   privateResults,
   privateFinalResults,
+  privateSubmissions,
   teachers,
   semesters,
   series,
@@ -42,7 +43,6 @@ import type {
   BusySlot,
   CalendarChangeAction,
   ClassTestState,
-  CourseSubmission,
   CourseType,
   SemesterData,
   SemesterOption,
@@ -259,53 +259,6 @@ export async function getLectureSlides(
   }));
 }
 
-/** What the students of a course hand in, the first deadline on top. */
-export async function getSubmissions(
-  courseIds: CourseIds,
-): Promise<CourseSubmission[]> {
-  const db = getScheduleDb();
-  const here = inArray(submissions.courseId, courseIds);
-  const [rows, files] = await Promise.all([
-    db
-      .select()
-      .from(submissions)
-      .where(here)
-      .orderBy(
-        asc(submissions.dueDate),
-        asc(submissions.dueTime),
-        asc(submissions.title),
-      ),
-    db
-      .select({
-        submissionId: submissionFiles.submissionId,
-        id: submissionFiles.id,
-        name: submissionFiles.name,
-        bytes: submissionFiles.bytes,
-      })
-      .from(submissionFiles)
-      .innerJoin(submissions, eq(submissions.id, submissionFiles.submissionId))
-      .where(here)
-      .orderBy(asc(submissionFiles.createdAt)),
-  ]);
-  return rows.map((row) => ({
-    ...mapSubmission(row),
-    details: row.details,
-    files: files
-      .filter(({ submissionId }) => submissionId === row.id)
-      .map(({ id, name, bytes }) => ({ id, name, bytes })),
-    version: row.version,
-  }));
-}
-
-const mapSubmission = (row: typeof submissions.$inferSelect) => ({
-  id: row.id,
-  courseId: row.courseId,
-  kind: row.kind,
-  title: row.title,
-  dueDate: row.dueDate,
-  dueTime: normalizeTime(row.dueTime) ?? "23:59",
-});
-
 /** What a whole series shares of a semester. Nothing in it is about one student. */
 async function readShared(semesterId: string) {
   const db = getScheduleDb();
@@ -320,6 +273,7 @@ async function readShared(semesterId: string) {
     testRows,
     examRows,
     submissionRows,
+    fileRows,
   ] = await Promise.all([
     db
       .select()
@@ -349,8 +303,18 @@ async function readShared(semesterId: string) {
     db
       .select()
       .from(submissions)
+      .where(inArray(submissions.courseId, courseIds)),
+    db
+      .select({
+        submissionId: submissionFiles.submissionId,
+        id: submissionFiles.id,
+        name: submissionFiles.name,
+        bytes: submissionFiles.bytes,
+      })
+      .from(submissionFiles)
+      .innerJoin(submissions, eq(submissions.id, submissionFiles.submissionId))
       .where(inArray(submissions.courseId, courseIds))
-      .orderBy(asc(submissions.dueDate), asc(submissions.dueTime)),
+      .orderBy(asc(submissionFiles.createdAt)),
   ]);
   return {
     courseRows,
@@ -360,6 +324,7 @@ async function readShared(semesterId: string) {
     testRows,
     examRows,
     submissionRows,
+    fileRows,
   };
 }
 
@@ -411,10 +376,12 @@ export async function loadSemesterData(
       testRows,
       examRows,
       submissionRows,
+      fileRows,
     },
     assignments,
     slides,
     attendanceRows,
+    submittedRows,
     finalMarks,
     resultRows,
   ] = await Promise.all([
@@ -441,6 +408,17 @@ export async function loadSemesterData(
             and(
               eq(attendance.userId, resultsUserId),
               inArray(attendance.courseId, courseIds),
+            ),
+          )
+      : [],
+    routineOnly && resultsUserId
+      ? db
+          .select({ item: privateSubmissions.item })
+          .from(privateSubmissions)
+          .where(
+            and(
+              eq(privateSubmissions.userId, resultsUserId),
+              inArray(privateSubmissions.courseId, courseIds),
             ),
           )
       : [],
@@ -608,7 +586,24 @@ export async function loadSemesterData(
       syllabus: row.syllabus,
       version: row.version,
     })),
-    submissions: submissionRows.map(mapSubmission),
+    submissions: submissionRows.map((row) => ({
+      id: row.id,
+      courseId: row.courseId,
+      kind: row.kind,
+      title: row.title,
+      details: row.details,
+      files: fileRows
+        .filter(({ submissionId }) => submissionId === row.id)
+        .map(({ id, name, bytes }) => ({ id, name, bytes })),
+      dueDate: row.dueDate,
+      dueTime: normalizeTime(row.dueTime) ?? "23:59",
+      lab: row.lab,
+      labGroup: row.labGroup,
+      atNextLab: row.atNextLab,
+      removed: row.removed,
+      version: row.version,
+    })),
+    submitted: submittedRows.map(({ item }) => item),
     attendance: attendanceRows,
     results: resultRows.map((row) => ({
       classTestId: row.classTestId,

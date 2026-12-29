@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { NoteActionsSlot } from "@/components/shared/toolbar";
 import type { SemesterOption } from "@/lib/schedule/types";
 
 const link = "underline underline-offset-2";
@@ -48,10 +49,13 @@ export default function SemesterNote({
   const { state, seriesCode: series } = semester;
   const exams = "/dashboard/schedule/exam-schedule";
   const line = (title: string, text: ReactNode) => (
-    <p className="border-line bg-selected border-b px-4.5 py-2.5 text-sm lg:px-7.5">
-      {title && <span className="font-semibold">{title}</span>}{" "}
-      <span className="text-muted-foreground">{text}</span>
-    </p>
+    <div className="border-line bg-selected flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4.5 py-2.5 text-sm lg:px-7.5">
+      <p>
+        {title && <span className="font-semibold">{title}</span>}{" "}
+        <span className="text-muted-foreground">{text}</span>
+      </p>
+      <NoteActionsSlot />
+    </div>
   );
 
   if (state === "archived")

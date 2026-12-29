@@ -40,6 +40,7 @@ const TABLES_BY_KEY = {
   private_topic_progress: "user_id",
   private_slide_progress: "user_id",
   private_attendance: "user_id",
+  private_submissions: "user_id",
   private_results: "clerk_user_id",
   private_final_results: "clerk_user_id",
 };

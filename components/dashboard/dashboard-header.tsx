@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, MessageSquare } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Menu,
+  MessageSquare,
+  SlidersHorizontal,
+} from "lucide-react";
 import NotificationMenu from "@/components/notifications/notification-menu";
 import PersonAvatar from "@/components/schedule/teacher-avatar";
 import { TopBarToolsSlot } from "@/components/shared/toolbar";
@@ -24,8 +30,9 @@ import QuickSwitches, { type QuickProps } from "./quick-switches";
  * others under More, then chat and notifications. Phones keep the pages in a menu under the page's name, and
  * open Profile, the student's numbers and the quick switches from their picture.
  * The sidebar holds them on desktop.
- * Only the search and filters of the People pages join them. Other tools
- * belong in their page.
+ * The search and filters of the People pages join them. A full width page, such
+ * as the calendar, has a `Toolbar` instead, which takes the place of the pages.
+ * One button switches between the two, so there is never a second bar.
  */
 export default function DashboardHeader({
   place,
@@ -55,6 +62,8 @@ export default function DashboardHeader({
   onNavigate: (href: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  // It stays as the student left it while they move between pages.
+  const [toolsFirst, setToolsFirst] = useState(true);
   const [more, setMore] = useState(false);
   const [yours, setYours] = useState(false);
   const chat = place?.href === "/dashboard/chat";
@@ -79,6 +88,7 @@ export default function DashboardHeader({
     onNavigate(href);
   };
   const name = place?.label ?? "Mechowarts";
+  const title = tab?.label ?? name;
 
   const links = (list: Tab[], inMenu: boolean) =>
     list.map((item) => {
@@ -130,8 +140,12 @@ export default function DashboardHeader({
     });
 
   return (
-    <header className="border-line bg-sheet workspace-bar relative z-40 flex shrink-0 items-center gap-1 border-b px-4.5 lg:gap-4 lg:px-7.5">
-      <div className="flex min-w-0 flex-1 self-stretch">
+    <header
+      // `theme.css` hides the other side, if the page has any tools.
+      data-side={toolsFirst && !navigating ? "tools" : "pages"}
+      className="border-line bg-sheet workspace-bar relative z-40 flex shrink-0 items-center gap-1 border-b px-4.5 lg:gap-4 lg:px-7.5"
+    >
+      <div className="bar-pages flex min-w-0 flex-1 self-stretch">
         {many ? (
           <>
             <nav
@@ -175,10 +189,10 @@ export default function DashboardHeader({
               <PopoverTrigger asChild>
                 <button
                   type="button"
-                  aria-label={(tab?.label ?? name) + ", " + name + " pages"}
+                  aria-label={title + ", " + name + " pages"}
                   className="text-section text-ink -ml-2 flex min-h-11 min-w-0 items-center gap-1 self-center rounded-lg pl-2 lg:hidden"
                 >
-                  <span className="truncate">{tab?.label ?? name}</span>
+                  <span className="truncate">{title}</span>
                   <ChevronDown
                     aria-hidden
                     className={cn(
@@ -206,7 +220,10 @@ export default function DashboardHeader({
       <TopBarToolsSlot hidden={navigating} />
       <div
         hidden={guest}
-        className={cn("flex shrink-0 items-center lg:gap-1", guest && "hidden")}
+        className={cn(
+          "bar-account flex shrink-0 items-center md:order-1 lg:gap-1",
+          guest && "hidden",
+        )}
       >
         <Button
           asChild
@@ -274,6 +291,26 @@ export default function DashboardHeader({
           </PopoverContent>
         </Popover>
       </div>
+      {/* Last on phones, where the rest steps aside for the tools, so that it
+          stays under the thumb. */}
+      <Button
+        type="button"
+        variant="outline"
+        hidden={navigating}
+        aria-label={
+          toolsFirst ? title + ", show all pages" : "Tools for " + title
+        }
+        title={toolsFirst ? "Show all pages" : "Show the tools"}
+        className="bar-switch relative max-sm:w-11 max-sm:px-0"
+        onClick={() => setToolsFirst(!toolsFirst)}
+      >
+        {toolsFirst ? <Menu aria-hidden /> : <SlidersHorizontal aria-hidden />}
+        <span className="max-sm:hidden">{toolsFirst ? title : "Tools"}</span>
+        <span
+          aria-hidden
+          className="bar-unread bg-action ring-sheet absolute -top-1 -right-1 size-3 rounded-full ring-2"
+        />
+      </Button>
     </header>
   );
 }

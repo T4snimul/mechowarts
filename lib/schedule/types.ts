@@ -148,21 +148,45 @@ export interface PrivateMark {
 }
 
 export type SubmissionKind = "assignment" | "report" | "project" | "other";
-/** Something to hand in, as the calendar needs it. */
-export interface SubmissionView {
+/** Something to hand in, as somebody saved it. Show what `submissionsOf` gives. */
+export interface SavedSubmission {
   id: string;
   courseId: string;
   kind: SubmissionKind;
   title: string;
+  details: string | null;
+  files: { id: string; name: string; bytes: number }[];
   dueDate: string;
   /** Until when on that day, in 24 hours. */
   dueTime: string;
-}
-/** The same on the page of its course, with everything that was added. */
-export interface CourseSubmission extends SubmissionView {
-  details: string | null;
-  files: { id: string; name: string; bytes: number }[];
+  /** The lab it is the report of, by its `occurrenceId`. */
+  lab?: string | null;
+  /** The half it is for. Empty is everyone. */
+  labGroup?: LabGroup | null;
+  /** The deadline is the next lab, wherever that is now. */
+  atNextLab?: boolean;
+  /** Somebody deleted the report of this lab. */
+  removed?: boolean;
   version: number;
+}
+/** What a student says about their own work, and what it is about. */
+export interface SubmittedMark {
+  semesterId: string;
+  courseId: string;
+  item: string;
+  submitted: boolean;
+}
+/** Something to hand in, as everyone sees it. */
+export interface Submission extends Omit<
+  SavedSubmission,
+  "id" | "atNextLab" | "removed"
+> {
+  /** Missing for the report of a lab while nobody has changed it. */
+  id?: string;
+  /** Always there, and always the same. */
+  key: string;
+  /** Only for work of the student's own half, in the semester they are in. */
+  mark?: SubmittedMark;
 }
 
 export type StudyStatus = "In progress" | "Done";
@@ -204,7 +228,9 @@ export interface SemesterData {
   calendarChanges: CalendarChangeView[];
   classTests: ClassTestView[];
   finalExams: FinalExamView[];
-  submissions?: SubmissionView[];
+  submissions?: SavedSubmission[];
+  /** What this student handed in: the `item` of each. */
+  submitted?: string[];
   results: PrivateResultView[];
 }
 

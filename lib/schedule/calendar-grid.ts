@@ -1,3 +1,4 @@
+import { isDueDuring, submissionsOf } from "@/lib/submissions/list";
 import { submissionKinds } from "@/lib/submissions/words";
 import { courseSessions, ownClasses } from "./attendance";
 import {
@@ -10,7 +11,7 @@ import {
 import { addDays, dayNameForDate, isSchoolDay } from "./dates";
 import { alternatingLab, groupsOverlap, type Half } from "./groups";
 import { courseHref, courseTopics, submissionsHref } from "./machines";
-import { buildWeekEntries, cancelledEntries } from "./routine";
+import { buildWeekEntries, cancelledEntries, entryTimes } from "./routine";
 import type { SemesterData } from "./types";
 
 /** What somebody looks at in the calendar. */
@@ -48,33 +49,63 @@ export function calendarGrid(
     series: data.semester.seriesCode,
     level: data.semester.level,
   };
-  const deadlines = (data.submissions ?? []).flatMap((submission) => {
-    const { id, courseId, kind, title, dueDate, dueTime } = submission;
+  const personal = own && data.semester.routinePublishedAt ? own : null;
+  const time = new Date(now);
+  const entries = all.filter(
+    (e) =>
+      matchesFilters(e, filters) &&
+      groupsOverlap(group, e.labGroup) &&
+      (view !== "day" || e.date === date),
+  );
+  const deadlines = submissionsOf(data, {
+    group,
+    now: time,
+    own: personal,
+  }).flatMap((submission) => {
+    const { courseId, kind, dueDate, dueTime, labGroup } = submission;
     const course = data.courses.find((c) => c.id === courseId);
+    /** The class it is due in, if the course has one at that time. */
+    const on = entries
+      .filter((e) => {
+        const { start, end } = entryTimes(e);
+        return (
+          !e.cancelled &&
+          e.courseId === courseId &&
+          groupsOverlap(labGroup, e.labGroup) &&
+          isDueDuring(
+            { date: dueDate, time: dueTime },
+            { date: e.date, start, end },
+          )
+        );
+      })
+      .map((e) => e.key);
     if (
       !course ||
       !starts.some((week) => week <= dueDate && dueDate <= addDays(week, 6)) ||
       (view === "day" && dueDate !== date) ||
-      (filters.kind && filters.kind !== "due") ||
+      (filters.kind && filters.kind !== "due" && !on.length) ||
       (filters.course && course.id !== filters.course) ||
       (filters.teacher &&
         !course.teachers.some((t) => t.teacherName === filters.teacher))
     )
       return [];
     return {
-      id,
+      key: submission.key,
       code: course.code,
       kind: submissionKinds[kind],
-      title,
+      title: submission.title,
+      details: submission.details,
+      files: submission.files,
       date: dueDate,
       time: dueTime,
+      group: labGroup,
+      mark: submission.mark,
+      on,
       href: submissionsHref(course) + "&" + new URLSearchParams(place),
     };
   });
-  const personal = own && data.semester.routinePublishedAt ? own : null;
   // Attendance is about the classes of their own half, whoever is shown.
   const classes = personal ? ownClasses(data, personal) : [];
-  const time = new Date(now);
   const active = data.semester.state === "active";
   const marks = new Map(
     data.results.map((result) => [result.classTestId, result]),
@@ -166,6 +197,7 @@ export function calendarGrid(
         {
           id: exam.id,
           code: course.code,
+          href: courseHref(course) + "&" + new URLSearchParams(place),
           date: exam.examDate,
           startTime: exam.startTime,
           endTime: exam.endTime,
@@ -174,12 +206,7 @@ export function calendarGrid(
       ];
     }),
     vacations: data.semester.vacations ?? [],
-    entries: all.filter(
-      (e) =>
-        matchesFilters(e, filters) &&
-        groupsOverlap(group, e.labGroup) &&
-        (view !== "day" || e.date === date),
-    ),
+    entries,
   };
   return {
     grid,

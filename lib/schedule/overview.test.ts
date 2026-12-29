@@ -66,7 +66,13 @@ describe("overview agenda", () => {
   it("gives each class its start and end time", () => {
     const { agenda } = overview(data(), "first", "2026-12-12");
     expect(agenda).toMatchObject([
-      { code: "MTE 2205", kind: "Class", time: "08:50", end: "10:30" },
+      {
+        code: "MTE 2205",
+        kind: "Class",
+        time: "08:50",
+        end: "10:30",
+        course: "/dashboard/theories?course=MTE%202205",
+      },
     ]);
   });
 
@@ -80,7 +86,13 @@ describe("overview agenda", () => {
   it("lists a class test held outside the teaching week, once", () => {
     const thursday = overview(data([test]), "first", "2026-12-17");
     expect(thursday.agenda).toMatchObject([
-      { kind: "Class test", time: "10:00", end: "10:45", title: "Sensors" },
+      {
+        kind: "Class test",
+        time: "10:00",
+        end: "10:45",
+        title: "Sensors",
+        course: "/dashboard/theories?course=MTE%202205&test=ct",
+      },
     ]);
     const saturday = overview(
       data([
@@ -96,7 +108,13 @@ describe("overview agenda", () => {
       "first",
       "2026-12-12",
     );
-    expect(saturday.agenda.map((e) => e.kind)).toEqual(["Class test"]);
+    expect(saturday.agenda).toMatchObject([
+      {
+        kind: "Class test",
+        course: "/dashboard/theories?course=MTE%202205&test=ct",
+      },
+    ]);
+    expect(saturday.agenda).toHaveLength(1);
   });
 
   it("has nothing to show before the routine is published", () => {

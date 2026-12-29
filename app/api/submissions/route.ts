@@ -52,12 +52,16 @@ export async function POST(request: Request) {
 
     const db = getScheduleDb();
     const [place] = await db
-      .select({ series: semesters.seriesCode })
+      .select({ series: semesters.seriesCode, semesterId: semesters.id })
       .from(submissions)
       .innerJoin(courses, eq(courses.id, submissions.courseId))
       .innerJoin(semesters, eq(semesters.id, courses.semesterId))
       .where(
-        and(eq(submissions.id, submissionId), ne(semesters.state, "archived")),
+        and(
+          eq(submissions.id, submissionId),
+          eq(submissions.removed, false),
+          ne(semesters.state, "archived"),
+        ),
       );
     if (!place)
       return refuse(404, "Somebody deleted this submission meanwhile.");
@@ -97,6 +101,11 @@ export async function POST(request: Request) {
         await tx
           .insert(submissionFiles)
           .values({ id, submissionId, name, bytes: data.length });
+        // The opened calendar shows it, and keeps the semester until then.
+        await tx
+          .update(semesters)
+          .set({ version: sql`${semesters.version} + 1` })
+          .where(eq(semesters.id, place.semesterId));
       });
       if (full) return refuse(409, full);
       added = true;

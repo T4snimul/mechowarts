@@ -1,8 +1,9 @@
 import { submissionKinds } from "@/lib/submissions/words";
-import { ownClasses } from "./attendance";
+import { submissionsOf } from "@/lib/submissions/list";
+import { everyEntry, ownClasses } from "./attendance";
 import { groupsOverlap, type Half } from "./groups";
 import { calendarFinals, teachingWeekStarts } from "./calendar";
-import { submissionsHref } from "./machines";
+import { courseHref, submissionsHref } from "./machines";
 import { buildWeekEntries, entryTimes } from "./routine";
 import {
   addDays,
@@ -10,7 +11,6 @@ import {
   weekStartFor,
   periodStartTime,
 } from "./dates";
-import { semesterDays } from "./semester-rules";
 import { namedTeachers, type ShownTeacher } from "./teachers";
 import type { RoutineGridEntry, SemesterData } from "./types";
 
@@ -26,8 +26,10 @@ export type AgendaItem = {
   teachers: ShownTeacher[];
   /** Its own page, for something that is not a class or an exam. */
   href?: string;
-  /** Something to hand in until `time`, not a thing that takes place then. */
-  due?: boolean;
+  /** The page of its course. A viva is about all of them, so it has none. */
+  course?: string;
+  /** What to hand in until `time`, such as "Assignment". Nothing takes place. */
+  due?: string;
 };
 
 export type Assessment = AgendaItem & {
@@ -41,6 +43,15 @@ export type Assessment = AgendaItem & {
 const LOOK_AHEAD_DAYS = 14;
 
 const routineKinds = { class: "Class", lab: "Lab", test: "Class test" };
+
+const courseOf = (data: SemesterData, id: string) =>
+  data.courses.find((c) => c.id === id);
+
+/** The page of a course, about one of its class tests if there is one. */
+function coursePage(data: SemesterData, id: string, test?: string) {
+  const course = courseOf(data, id);
+  return course && courseHref(course) + (test ? "&test=" + test : "");
+}
 
 /** The class tests a student may see. */
 export function visibleTests(data: SemesterData) {
@@ -58,16 +69,18 @@ const shown = (data: SemesterData | null) =>
 
 /**
  * The tests, exams and deadlines that one half of a series may see. Today and
- * Google Calendar both show this list.
+ * Google Calendar both show this list. What a student handed in is not in it.
  */
 export function assessments(
   data: SemesterData | null,
   group: Half,
   visible = shown(data),
   classes = visible ? ownClasses(visible, group) : [],
+  /** Without it, also the reports of labs that are still to come. */
+  now?: Date,
 ): Assessment[] {
   if (!data) return [];
-  const course = (id: string) => data.courses.find((c) => c.id === id);
+  const course = (id: string) => courseOf(data, id);
   const list: Assessment[] = calendarFinals(data, false).map((e) => ({
     id: e.id,
     date: e.examDate,
@@ -79,6 +92,7 @@ export function assessments(
     room: e.room ?? "",
     teachers: course(e.courseId)?.teachers ?? [],
     topics: e.syllabus,
+    course: coursePage(data, e.courseId),
   }));
   const viva = visible?.semester.labFinals?.viva;
   if (viva)
@@ -110,23 +124,28 @@ export function assessments(
             (teacher) => teacher.id === t.teacherAssignmentId,
           ) ?? [],
         topics: t.topics,
+        course: coursePage(data, t.courseId, t.id),
       });
     }
-  for (const s of visible?.submissions ?? []) {
+  const work = visible
+    ? submissionsOf(visible, { group, now, own: group })
+    : [];
+  for (const s of work) {
     const its = course(s.courseId);
-    if (!its) continue;
+    if (!its || s.mark?.submitted) continue;
+    const due = submissionKinds[s.kind];
     list.push({
-      id: "submission:" + s.id,
+      id: "submission:" + s.key,
       date: s.dueDate,
       time: s.dueTime,
       end: "",
       code: its.code,
       title: s.title,
-      kind: submissionKinds[s.kind] + " due",
+      kind: due + " due",
       room: "",
       teachers: [],
       href: submissionsHref(its),
-      due: true,
+      due,
     });
   }
   for (const e of classes)
@@ -141,18 +160,13 @@ export function assessments(
 export function classesOf(data: SemesterData, group: Half): Assessment[] {
   const visible = shown(data);
   if (!visible) return [];
-  const teaching = teachingWeekStarts(visible);
-  const { min, max } = semesterDays(visible);
-  const list: Assessment[] = [];
-  for (let week = weekStartFor(min); week <= max; week = addDays(week, 7))
-    for (const e of buildWeekEntries(week, visible, teaching))
-      if (e.kind !== "test" && groupsOverlap(group, e.labGroup))
-        list.push({
-          ...routineItem(e, visible),
-          date: e.date,
-          changed: e.changed,
-        });
-  return list;
+  return everyEntry(visible)
+    .filter((e) => e.kind !== "test" && groupsOverlap(group, e.labGroup))
+    .map((e) => ({
+      ...routineItem(e, visible),
+      date: e.date,
+      changed: e.changed,
+    }));
 }
 
 function routineItem(e: RoutineGridEntry, data: SemesterData): AgendaItem {
@@ -167,7 +181,12 @@ function routineItem(e: RoutineGridEntry, data: SemesterData): AgendaItem {
     room: e.room,
     teachers: namedTeachers(
       e.teacherNames,
-      data.courses.find((c) => c.id === e.courseId)?.teachers,
+      courseOf(data, e.courseId)?.teachers,
+    ),
+    course: coursePage(
+      data,
+      e.courseId,
+      e.kind === "test" ? e.key.replace(/^test:/, "") : undefined,
     ),
   };
 }
@@ -176,10 +195,11 @@ export function overview(
   data: SemesterData | null,
   group: Half,
   today: string,
+  now = new Date(),
 ) {
   const visible = shown(data);
   const classes = visible ? ownClasses(visible, group) : [];
-  const exams = assessments(data, group, visible, classes);
+  const exams = assessments(data, group, visible, classes, now);
 
   const teaching = visible ? teachingWeekStarts(visible) : [];
   const weeks = new Map<string, RoutineGridEntry[]>();

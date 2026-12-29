@@ -255,7 +255,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: ".page-toolbar",
       title: "Move through the semester",
-      text: "Change the week, the view, or filter to one course.",
+      text: "Change the week, the view, or filter to one course. The button at the end brings back the other pages.",
     },
     {
       target: '[data-guide="attendance"]',

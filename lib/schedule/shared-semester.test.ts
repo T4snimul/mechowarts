@@ -46,6 +46,7 @@ const SHARED = [
   "class_tests",
   "courses",
   "final_exams",
+  "submission_files",
   "submissions",
   "teacher_assignments",
   "weekly_meetings",
@@ -60,10 +61,19 @@ it("reads what a series shares once, and what is personal every time", async () 
   const one = semester();
   await loadSemesterData(one, "student:2408901", true);
   expect(reads()).toEqual(
-    [...SHARED, "private_attendance", "private_results"].sort(),
+    [
+      ...SHARED,
+      "private_attendance",
+      "private_results",
+      "private_submissions",
+    ].sort(),
   );
   await loadSemesterData(one, "student:2408905", true);
-  expect(reads()).toEqual(["private_attendance", "private_results"]);
+  expect(reads()).toEqual([
+    "private_attendance",
+    "private_results",
+    "private_submissions",
+  ]);
 });
 
 it("reads it again for a new version, and not for an older one", async () => {

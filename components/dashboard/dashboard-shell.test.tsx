@@ -377,27 +377,58 @@ it.each(["Courses", "Practice", "People", /^Profile/])(
   },
 );
 
-it("collects a page's own tools in that page, never in the top bar", () => {
-  const { container } = render(
-    shell({
-      children: (
-        <>
-          <Toolbar>
-            <button>Pick a week</button>
-          </Toolbar>
-          <ToolbarActions>
-            <button>Add entry</button>
-          </ToolbarActions>
-        </>
-      ),
-    }),
+it("has one bar, where a button switches between the tools and the pages", async () => {
+  const user = userEvent.setup();
+  const children = (
+    <>
+      <Toolbar>
+        <button>Pick a week</button>
+      </Toolbar>
+      <ToolbarActions>
+        <button>Add entry</button>
+      </ToolbarActions>
+    </>
   );
-  const toolbar = container.querySelector<HTMLElement>("main .page-toolbar")!;
+  const { container, rerender } = render(shell({ children }));
+  expect(container.querySelector("main .page-toolbar")).toBeNull();
+  const header = screen.getByRole("banner");
+  const bar = within(header);
+  const toolbar = header.querySelector<HTMLElement>(".page-toolbar")!;
   expect(within(toolbar).getByText("Pick a week")).toBeTruthy();
   expect(within(toolbar).getByText("Add entry")).toBeTruthy();
-  expect(
-    within(screen.getByRole("banner")).queryByText("Add entry"),
-  ).toBeNull();
+
+  // What a page is opened for comes first.
+  expect(header.dataset.side).toBe("tools");
+  await user.click(
+    bar.getByRole("button", { name: "Calendar, show all pages" }),
+  );
+  expect(header.dataset.side).toBe("pages");
+  // It stays on the pages while the student looks around.
+  route.path = "/dashboard/schedule/exam-schedule";
+  route.query = "board=test";
+  rerender(shell({ children }));
+  expect(header.dataset.side).toBe("pages");
+  await user.click(bar.getByRole("button", { name: "Tools for Class tests" }));
+  expect(header.dataset.side).toBe("tools");
+});
+
+it("shows the pages while the next page is loading", async () => {
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  navigate.mockReturnValueOnce(pending);
+  render(shell());
+  const header = screen.getByRole("banner");
+  await userEvent
+    .setup()
+    .click(tabs().getByRole("link", { name: "Class tests" }));
+  expect(header.dataset.side).toBe("pages");
+  await act(async () => {
+    finish();
+    await pending;
+  });
+  expect(header.dataset.side).toBe("tools");
 });
 
 it("keeps the pages of a place in a menu under its name on phones", async () => {
@@ -432,7 +463,7 @@ it("shows the admin pages only to people who can manage something", () => {
   const bar = () => within(screen.getByRole("banner"));
   expect(bar().getByText("Profile")).toBeTruthy();
   expect(bar().queryByRole("navigation")).toBeNull();
-  expect(bar().queryByRole("button", { name: /pages/ })).toBeNull();
+  expect(bar().queryByRole("button", { name: /Profile pages/ })).toBeNull();
   const tabs = () =>
     within(bar().getByRole("navigation", { name: "Profile pages" }))
       .getAllByRole("link")

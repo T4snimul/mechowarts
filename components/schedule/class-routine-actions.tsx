@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { Check, Plus, Send } from "lucide-react";
-import { ToolbarActions } from "@/components/shared/toolbar";
+import { NoteActions, ToolbarActions } from "@/components/shared/toolbar";
 import { Button } from "@/components/ui/button";
 import { publishSectionAction } from "@/lib/schedule/actions";
 import { calendarFinals } from "@/lib/schedule/calendar";
@@ -64,13 +64,7 @@ export default function ClassRoutineActions({
   }
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <ToolbarActions>
-        {published && (
-          <p role="status" className="flex items-center gap-1.5 text-sm">
-            <Check aria-hidden className="text-action size-4" />
-            Published
-          </p>
-        )}
+      <NoteActions>
         {!semester.routinePublishedAt && !published && (
           <Button
             variant="outline"
@@ -93,16 +87,27 @@ export default function ClassRoutineActions({
             Publish timetable
           </Button>
         )}
+      </NoteActions>
+      <ToolbarActions>
+        {published && (
+          <p
+            role="status"
+            className="flex items-center gap-1.5 text-sm max-xl:sr-only"
+          >
+            <Check aria-hidden className="text-action size-4" />
+            Published
+          </p>
+        )}
         <Button
           aria-label="Add entry"
-          className="max-sm:w-11 max-sm:px-0"
+          className="max-xl:w-11 max-xl:px-0"
           onClick={() => {
             const day = dayNameForDate(grid.date);
             setEditor({ day: isSchoolDay(day) ? day : undefined });
           }}
         >
           <Plus aria-hidden />
-          <span className="max-sm:hidden">Add entry</span>
+          <span className="max-xl:hidden">Add entry</span>
         </Button>
       </ToolbarActions>
       <ActionError error={edit.error ?? action.error} />
@@ -129,6 +134,9 @@ export default function ClassRoutineActions({
         <RoutineEntryDialog
           data={data}
           initial={editor}
+          courseHref={
+            editor.entry && grid.courseInfo[editor.entry.courseId]?.href
+          }
           weekStart={
             editor.entry ? weekStartFor(editor.entry.date) : grid.weekStart
           }

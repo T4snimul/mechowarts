@@ -57,11 +57,14 @@ export default function Agenda({
   const upNext = timed.find((e) => e.start > now);
   const over = timed.filter(({ done }) => done);
   const folded = over.length >= FOLD;
+  // Only what belongs to no single course opens its day in the calendar.
+  const pageOf = (item: AgendaItem, date: string) =>
+    item.href ?? item.course ?? calendar + date + "&view=day";
   const row = ({ item, start, done, live }: (typeof timed)[number]) => (
     <AgendaRow
       key={item.id}
       item={item}
-      href={item.href ?? calendar + today + "&view=day"}
+      href={pageOf(item, today)}
       done={done}
       status={
         live
@@ -109,7 +112,7 @@ export default function Agenda({
             <AgendaRow
               key={item.id}
               item={item}
-              href={calendar + next.date + "&view=day"}
+              href={pageOf(item, next.date)}
             />
           ))}
         </div>

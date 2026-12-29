@@ -38,10 +38,12 @@ import {
   courseBooks,
   lectureSlides,
   privateSlideProgress,
+  privateSubmissions,
   submissionFiles,
   submissions,
 } from "@/db/schema";
 import { deleteFiles } from "@/lib/storage";
+import { isReportOf, labReports } from "@/lib/submissions/list";
 import {
   LONGEST_DETAILS,
   submissionKey,
@@ -90,6 +92,7 @@ import type {
   CalendarChangeAction,
   ClassTestState,
   CourseType,
+  LabGroup,
   Placement,
   RoleAssignment,
   SemesterData,
@@ -1638,6 +1641,35 @@ export async function saveScheduleAction(input: {
 /** Far enough for a semester that takes longer than planned. */
 const LATEST_DEADLINE_DAYS = 730;
 
+/** The report of a lab that nobody has changed yet, so it has no row. */
+type UnsavedReport = { lab: string; labGroup: LabGroup | null };
+
+/** The same report as the timetable has it, if no row took its place. */
+async function findReport(
+  tx: ScheduleTx,
+  semesterId: string,
+  courseId: string,
+  { lab, labGroup }: UnsavedReport,
+) {
+  const its = { courseId, lab, labGroup };
+  const report = labReports(await loadSemesterDataFromTx(tx, semesterId)).find(
+    (report) => isReportOf(its, report),
+  );
+  if (!report)
+    throw new ActionError("This lab is not in the timetable any more.");
+  const rows = await tx
+    .select({
+      courseId: submissions.courseId,
+      lab: submissions.lab,
+      labGroup: submissions.labGroup,
+    })
+    .from(submissions)
+    .where(and(eq(submissions.courseId, courseId), eq(submissions.lab, lab)));
+  if (rows.some((row) => isReportOf(row, report)))
+    throw changedMeanwhile("Somebody changed this submission meanwhile.");
+  return report;
+}
+
 /**
  * Adds something to hand in, or changes it. Its PDFs come after it, one by one,
  * through `app/api/submissions`.
@@ -1649,6 +1681,8 @@ export async function saveSubmissionAction(input: {
   id?: string;
   /** The version this person last saw. */
   version?: number;
+  /** Instead of an id, for a report that gets its row now. */
+  report?: UnsavedReport;
   kind: SubmissionKind;
   title: string;
   details: string;
@@ -1692,10 +1726,29 @@ export async function saveSubmissionAction(input: {
       await getCourseForSemester(tx, input.courseId, input.semesterId);
       // The calendar shows it, and keeps the semester until its version changes.
       await bumpSemesterVersion(tx, input.semesterId);
+      /** Whether the deadline is still the next lab, and goes where that goes. */
+      const isNextLab = (report?: { dueDate: string; dueTime: string }) =>
+        report?.dueDate === dueDate && report.dueTime === dueTime;
       if (!input.id) {
+        const report =
+          input.report &&
+          (await findReport(
+            tx,
+            input.semesterId,
+            input.courseId,
+            input.report,
+          ));
         const [added] = await tx
           .insert(submissions)
-          .values({ ...fields, courseId: input.courseId })
+          .values({
+            ...fields,
+            courseId: input.courseId,
+            ...(report && {
+              lab: report.lab,
+              labGroup: report.labGroup,
+              atNextLab: isNextLab(report),
+            }),
+          })
           .returning({ id: submissions.id, version: submissions.version });
         return added;
       }
@@ -1703,17 +1756,26 @@ export async function saveSubmissionAction(input: {
         eq(submissions.id, input.id),
         eq(submissions.courseId, input.courseId),
       );
-      const [old] = await tx
-        .select({ version: submissions.version })
-        .from(submissions)
-        .where(its);
-      if (!old)
+      const [old] = await tx.select().from(submissions).where(its);
+      if (!old || old.removed)
         throw new ActionError("Somebody deleted this submission meanwhile.");
       if (old.version !== input.version)
         throw changedMeanwhile("Somebody changed this submission meanwhile.");
+      const atNextLab =
+        !!old.lab &&
+        isNextLab(
+          labReports(await loadSemesterDataFromTx(tx, input.semesterId)).find(
+            (report) => isReportOf(old, report),
+          ),
+        );
       const [saved] = await tx
         .update(submissions)
-        .set({ ...fields, version: old.version + 1, updatedAt: new Date() })
+        .set({
+          ...fields,
+          atNextLab,
+          version: old.version + 1,
+          updatedAt: new Date(),
+        })
         .where(its)
         .returning({ id: submissions.id, version: submissions.version });
       if (removeFiles.length) {
@@ -1737,30 +1799,67 @@ export async function deleteSubmissionAction(input: {
   courseId: string;
   semesterId: string;
   seriesCode: string;
-  id: string;
+  id?: string;
+  /** Instead of an id, for a report without a row. */
+  report?: UnsavedReport;
 }): Promise<ActionResult> {
   return runAction(async (access) => {
     requireEditor(access, input.seriesCode);
+    const { id, report, courseId, semesterId } = input;
     await getScheduleDb().transaction(async (tx) => {
       await lockSeries(tx, input.seriesCode);
-      await getSemesterForEdit(tx, input.semesterId, input.seriesCode, null);
-      await getCourseForSemester(tx, input.courseId, input.semesterId);
-      const files = await tx
-        .select({ id: submissionFiles.id })
-        .from(submissionFiles)
-        .where(eq(submissionFiles.submissionId, input.id));
-      const [gone] = await tx
-        .delete(submissions)
-        .where(
-          and(
-            eq(submissions.id, input.id),
-            eq(submissions.courseId, input.courseId),
-          ),
-        )
-        .returning({ id: submissions.id });
-      if (!gone)
+      await getSemesterForEdit(tx, semesterId, input.seriesCode, null);
+      await getCourseForSemester(tx, courseId, semesterId);
+      await bumpSemesterVersion(tx, semesterId);
+      if (!id) {
+        if (!report) throw new ActionError("Choose a submission.");
+        const { kind, title, dueDate, dueTime, lab, labGroup } =
+          await findReport(tx, semesterId, courseId, report);
+        // The timetable still has the lab, so a row keeps its report away.
+        await tx.insert(submissions).values({
+          courseId,
+          kind,
+          title,
+          dueDate,
+          dueTime,
+          lab,
+          labGroup,
+          removed: true,
+        });
+        return;
+      }
+      const its = and(
+        eq(submissions.id, id),
+        eq(submissions.courseId, courseId),
+      );
+      const [old] = await tx.select().from(submissions).where(its);
+      if (!old || old.removed)
         throw new ActionError("Somebody already deleted this submission.");
-      await bumpSemesterVersion(tx, input.semesterId);
+      const files = await tx
+        .delete(submissionFiles)
+        .where(eq(submissionFiles.submissionId, id))
+        .returning({ id: submissionFiles.id });
+      if (old.lab)
+        await tx
+          .update(submissions)
+          .set({
+            removed: true,
+            details: null,
+            version: old.version + 1,
+            updatedAt: new Date(),
+          })
+          .where(its);
+      else {
+        await tx.delete(submissions).where(its);
+        await tx
+          .delete(privateSubmissions)
+          .where(
+            and(
+              eq(privateSubmissions.courseId, courseId),
+              eq(privateSubmissions.item, id),
+            ),
+          );
+      }
       await deleteFiles(files.map(({ id }) => submissionKey(id)));
     });
     return undefined;

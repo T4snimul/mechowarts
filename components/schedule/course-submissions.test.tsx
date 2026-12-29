@@ -7,12 +7,20 @@ import {
   saveSubmissionAction,
 } from "@/lib/schedule/actions";
 import { choose } from "@/test/choose";
-import type { CourseSubmission } from "@/lib/schedule/types";
+import type { Submission } from "@/lib/schedule/types";
 import { MOST_PDF_BYTES } from "@/lib/submissions/words";
+import { markSubmittedAction } from "@/lib/submissions/mark-action";
 import CourseSubmissions from "./course-submissions";
 
 const refresh = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+const address = vi.hoisted(() => ({ query: "" }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh }),
+  useSearchParams: () => new URLSearchParams(address.query),
+}));
+vi.mock("@/lib/submissions/mark-action", () => ({
+  markSubmittedAction: vi.fn(),
+}));
 vi.mock("@/lib/schedule/actions", () => ({
   deleteSubmissionAction: vi.fn(),
   saveSubmissionAction: vi.fn(),
@@ -35,8 +43,9 @@ afterEach(() => {
 
 const editor = { courseId: "course", semesterId: "semester", seriesCode: "24" };
 const now = Date.parse("2027-01-04T12:00:00+06:00");
-const one: CourseSubmission = {
+const one: Submission = {
   id: "one",
+  key: "one",
   courseId: "course",
   kind: "assignment",
   title: "Motor sizing",
@@ -46,9 +55,15 @@ const one: CourseSubmission = {
   files: [{ id: "f1", name: "Task.pdf", bytes: 300_000 }],
   version: 2,
 };
-const old = { ...one, id: "old", title: "First task", dueDate: "2027-01-02" };
+const old = {
+  ...one,
+  id: "old",
+  key: "old",
+  title: "First task",
+  dueDate: "2027-01-02",
+};
 const show = (
-  submissions: CourseSubmission[],
+  submissions: Submission[],
   runs = false,
   type: "theory" | "lab" = "theory",
 ) => (
@@ -56,6 +71,10 @@ const show = (
     submissions={submissions}
     type={type}
     weeks={["2026-12-26", "2027-01-02", "2027-01-16"]}
+    classes={[
+      { date: "2027-01-05", firstPeriod: 1, periodCount: 3, name: "MTE 2206" },
+      { date: "2027-01-05", firstPeriod: 4, periodCount: 1, name: "MTE 2205" },
+    ]}
     editor={runs ? editor : undefined}
     now={now}
   />
@@ -204,4 +223,105 @@ it("changes one, takes a PDF away, and deletes it after asking", async () => {
       id: "one",
     }),
   );
+});
+
+it("unfolds the deadlines that are over for a link to one of them", () => {
+  const folded = () => !document.querySelector("details")!.open;
+  render(show([one, old]));
+  expect(folded()).toBe(true);
+  cleanup();
+  address.query = "submission=old";
+  render(show([one, old]));
+  address.query = "";
+  expect(folded()).toBe(false);
+});
+
+it("takes the time from a period, and says what class is in it", async () => {
+  const user = userEvent.setup();
+  render(show([], true));
+  await user.click(screen.getByRole("button", { name: "Add submission" }));
+  const period = screen.getByRole<HTMLButtonElement>("combobox", {
+    name: "Period",
+  });
+  const time = screen.getByLabelText<HTMLInputElement>("Time");
+  expect(period.disabled).toBe(true);
+  await user.type(screen.getByLabelText("Date"), "2027-01-05");
+  expect(period.textContent).toBe("Not at the start of a period");
+  await choose(period, "P2, 8:50 AM · MTE 2206");
+  expect(time.value).toBe("08:50");
+  await choose(period, "P4, 10:50 AM · MTE 2205");
+  expect(time.value).toBe("10:50");
+  // Another day has other classes, and the clock can still say any time.
+  await user.clear(screen.getByLabelText("Date"));
+  await user.type(screen.getByLabelText("Date"), "2027-01-06");
+  expect(period.textContent).toBe("P4, 10:50 AM · No class");
+  await user.clear(time);
+  await user.type(time, "17:00");
+  expect(period.textContent).toBe("Not at the start of a period");
+});
+
+const report: Submission = {
+  key: "weekly:m:2027-01-02/2027-01-02/first",
+  courseId: "course",
+  kind: "report",
+  title: "Exp 1 Report",
+  details: null,
+  files: [],
+  dueDate: "2027-01-09",
+  dueTime: "08:00",
+  lab: "weekly:m:2027-01-02/2027-01-02",
+  labGroup: "first",
+  version: 0,
+};
+
+it("changes and deletes the report of a lab that has no row yet", async () => {
+  const user = userEvent.setup();
+  render(show([report], true, "lab"));
+  const { lab, labGroup } = report;
+  expect(screen.getByText(/Lab report · 1st 30 · Due/)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Edit Exp 1 Report" }));
+  await user.click(screen.getByRole("button", { name: "Save submission" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  const sent = vi.mocked(saveSubmissionAction).mock.lastCall![0];
+  expect(sent).toMatchObject({ report: { lab, labGroup }, dueTime: "08:00" });
+  expect(sent.id).toBeUndefined();
+
+  await user.click(screen.getByRole("button", { name: "Delete Exp 1 Report" }));
+  await user.click(screen.getByRole("button", { name: "Delete submission" }));
+  await waitFor(() =>
+    expect(deleteSubmissionAction).toHaveBeenCalledWith({
+      ...editor,
+      report: { lab, labGroup },
+    }),
+  );
+});
+
+it("lets a student say that they handed it in", async () => {
+  const user = userEvent.setup();
+  const mark = {
+    semesterId: "semester",
+    courseId: "course",
+    item: "one",
+    submitted: false,
+  };
+  vi.mocked(markSubmittedAction).mockResolvedValueOnce({ ok: true });
+  render(show([{ ...one, mark }]));
+  expect(screen.getByRole("status").textContent).toBe("Not submitted yet");
+  await user.click(
+    screen.getByRole("button", { name: "Mark Motor sizing as submitted" }),
+  );
+  expect(markSubmittedAction).toHaveBeenCalledWith({
+    ...mark,
+    submitted: true,
+  });
+  expect(screen.getByRole("status").textContent).toBe("You submitted it");
+  // The mark goes back when it could not be saved.
+  vi.mocked(markSubmittedAction).mockResolvedValueOnce({
+    ok: false,
+    error: "This semester is not open.",
+  });
+  await user.click(
+    screen.getByRole("button", { name: "Mark Motor sizing as not submitted" }),
+  );
+  expect((await screen.findByRole("alert")).textContent).toMatch(/not open/);
 });

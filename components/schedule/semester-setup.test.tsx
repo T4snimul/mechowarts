@@ -27,6 +27,9 @@ import type { CalendarShown } from "@/lib/schedule/calendar-grid";
 import type { SemesterData } from "@/lib/schedule/types";
 import { updateCourseAction, addTeacherAction } from "@/lib/schedule/actions";
 
+vi.mock("@/lib/submissions/mark-action", () => ({
+  markSubmittedAction: vi.fn(),
+}));
 vi.mock("@/lib/schedule/attendance-action", () => ({
   recordAttendance: vi.fn(),
 }));
@@ -178,6 +181,9 @@ it("opens the selected weekly meeting on right-click with its existing details",
   expect(screen.getByDisplayValue("R-404")).toBeTruthy();
   expect(screen.getByLabelText("Teacher").textContent).toContain("FRB");
   expect(screen.getByLabelText("Second teacher").textContent).toContain("MMA");
+  expect(
+    screen.getByRole("link", { name: "Open the course" }).getAttribute("href"),
+  ).toBe("/dashboard/theories?course=MTE%202205&series=24&level=2-2");
 });
 it("opens an empty period at the selected day and time", async () => {
   render(<ClassRoutineActions data={editable} shown={shown} />);

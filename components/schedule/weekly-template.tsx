@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { ToolbarActions } from "@/components/shared/toolbar";
+import { NoteActions } from "@/components/shared/toolbar";
 import { Button } from "@/components/ui/button";
 import { CourseSlot } from "./empty-slot";
 import { routineEntryStyle } from "./routine-entry-style";
@@ -133,7 +133,7 @@ export default function WeeklyTemplate({
   return (
     <>
       {editable && !data.semester.routinePublishedAt && (
-        <ToolbarActions>
+        <NoteActions>
           <Button
             disabled={action.pending || unsaved}
             title={unsaved ? "Save your changes first" : undefined}
@@ -142,7 +142,7 @@ export default function WeeklyTemplate({
             <Send aria-hidden />
             Publish timetable
           </Button>
-        </ToolbarActions>
+        </NoteActions>
       )}
       <ActionError error={edit.error ?? action.error} />
       {list ? (

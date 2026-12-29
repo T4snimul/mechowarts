@@ -1,6 +1,7 @@
-import { utcMilliseconds } from "./dates";
+import { addDays, utcMilliseconds, weekStartFor } from "./dates";
 import { groupsOverlap, type Half } from "./groups";
 import { teachingWeekStarts, buildWeekEntries, entryTimes } from "./routine";
+import { semesterDays } from "./semester-rules";
 import type { RoutineGridEntry, SemesterData } from "./types";
 
 export function semesterClasses(data: SemesterData) {
@@ -14,6 +15,19 @@ export function semesterClasses(data: SemesterData) {
   return weeks
     .flatMap((week) => buildWeekEntries(week, visible, weeks))
     .filter((entry) => entry.kind !== "test");
+}
+
+/**
+ * Every class, lab and test, also the ones added for a day after the teaching
+ * weeks. Leave the tests out of `data` that may not show.
+ */
+export function everyEntry(data: SemesterData) {
+  const teaching = teachingWeekStarts(data);
+  const { min, max } = semesterDays(data);
+  const entries: RoutineGridEntry[] = [];
+  for (let week = weekStartFor(min); week <= max; week = addDays(week, 7))
+    entries.push(...buildWeekEntries(week, data, teaching));
+  return entries;
 }
 
 /** Every class of the semester for the half a student is in. */

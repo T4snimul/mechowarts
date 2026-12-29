@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useMemo, useState, useRef, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { ChevronRight, List, Table2 } from "lucide-react";
+import { ChevronRight, List, Sigma, Table2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ToolbarActions } from "@/components/shared/toolbar";
 import {
@@ -252,8 +252,15 @@ function Board({
           {averages && !list && (
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline" data-guide="averages">
-                  My averages
+                <Button
+                  variant="outline"
+                  data-guide="averages"
+                  aria-label="My averages"
+                  title="My averages"
+                  className="max-sm:w-11 max-sm:px-0"
+                >
+                  <Sigma aria-hidden className="sm:hidden" />
+                  <span className="max-sm:hidden">My averages</span>
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -267,19 +274,15 @@ function Board({
           <Button
             variant="outline"
             data-guide="view"
+            aria-label={list ? "Show grid" : "Show list"}
+            title={list ? "Show grid" : "Show list"}
+            className="max-xl:w-11 max-xl:px-0"
             onClick={() => setList(!list)}
           >
-            {list ? (
-              <>
-                <Table2 data-icon="inline-start" />
-                Show grid
-              </>
-            ) : (
-              <>
-                <List data-icon="inline-start" />
-                Show list
-              </>
-            )}
+            {list ? <Table2 aria-hidden /> : <List aria-hidden />}
+            <span className="max-xl:hidden">
+              {list ? "Show grid" : "Show list"}
+            </span>
           </Button>
         </ToolbarActions>
       )}

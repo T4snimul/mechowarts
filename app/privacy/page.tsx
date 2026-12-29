@@ -75,9 +75,9 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <strong>Your studies:</strong> the attendance, marks and grades
-                you enter, the topics and slides you tick, your focus sessions,
-                lessons, answers and tests, and the XP, leagues and badges that
-                come from them.
+                you enter, the topics, slides and submissions you tick, your
+                focus sessions, lessons, answers and tests, and the XP, leagues
+                and badges that come from them.
               </li>
               <li>
                 <strong>What you choose to add:</strong> blood group, school,
@@ -110,9 +110,9 @@ export default function PrivacyPage() {
           <Section title="Who can see it">
             <Points>
               <li>
-                <strong>Only you:</strong> your attendance, marks, grades and
-                CGPA. The app does not show them to classmates, representatives,
-                teachers or the administrator.
+                <strong>Only you:</strong> your attendance, marks, grades, CGPA
+                and what you mark as submitted. The app does not show them to
+                classmates, representatives, teachers or the administrator.
               </li>
               <li>
                 <strong>Whoever you choose:</strong> each detail on your profile

@@ -36,24 +36,26 @@ export default function CourseTest({
   return (
     <section
       aria-label="Next class test"
-      className="bg-warning-surface flex flex-col gap-1 rounded-lg px-4 py-3"
+      className="bg-warning-surface flex flex-col rounded-lg px-4 py-2"
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-6">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <h2 className="text-section">
           {course.type === "lab" ? "Lab quiz " : "Class test "}
           {started ? "now, since " : formatDayPhrase(today, date)}
           {time && (started ? "" : " at ") + formatTime12(time)}
         </h2>
-        <CalendarEntryLink data={data} entry={test} />
-      </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <span>{room || "Room not set"}</span>
-        <TeacherNames
-          empty=""
-          teachers={course.teachers.filter(
-            ({ id }) => id === test.teacherAssignmentId,
-          )}
-        />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <span>{room || "Room not set"}</span>
+          <TeacherNames
+            empty=""
+            teachers={course.teachers.filter(
+              ({ id }) => id === test.teacherAssignmentId,
+            )}
+          />
+        </div>
+        <div className="sm:ml-auto">
+          <CalendarEntryLink data={data} entry={test} />
+        </div>
       </div>
       {total ? (
         <details className="group">

@@ -62,9 +62,8 @@ export default function CurriculumEditor({
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline">
+        <Button variant="ghost" size="icon" title={label} aria-label={label}>
           <Icon aria-hidden />
-          {label}
         </Button>
       </DialogTrigger>
       {saved && (

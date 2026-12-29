@@ -12,7 +12,9 @@ import { POST } from "./route";
 const ID = "0a5f2c3e-1111-4222-8333-444455556666";
 const state = vi.hoisted(() => ({
   /** The semester that the submission or the PDF belongs to. */
-  place: [] as { series: string; state?: string }[],
+  place: [] as { series: string; state?: string; semesterId?: string }[],
+  /** Raises the version of the semester. */
+  raise: vi.fn(),
   used: { bytes: 0, here: 0 },
   values: vi.fn(),
 }));
@@ -56,6 +58,7 @@ vi.mock("@/db", () => {
       from: () => Object.assign(Promise.resolve([state.used]), place),
     }),
     insert: () => ({ values: state.values }),
+    update: () => ({ set: () => ({ where: state.raise }) }),
     transaction: (run: (tx: unknown) => unknown) => run(db),
   };
   return { getScheduleDb: () => db };
@@ -90,7 +93,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("GUEST_DEMO", "");
   as(["24"]);
-  state.place = [{ series: "24", state: "active" }];
+  state.place = [{ series: "24", state: "active", semesterId: "s" }];
   state.used = { bytes: 0, here: 0 };
   storage.on = true;
   storage.files.clear();
@@ -106,6 +109,8 @@ it("keeps a PDF in the storage, and only facts in the database", async () => {
     bytes: 13,
   });
   expect([...storage.files]).toEqual([["submissions/" + row.id, "Task 1.pdf"]]);
+  // The calendar shows the PDF too.
+  expect(state.raise).toHaveBeenCalledOnce();
 });
 
 it("takes them only from whoever runs the series", async () => {

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ChevronDown,
   FileText,
@@ -36,13 +36,15 @@ import {
   formatDateLabel,
   formatShortDate,
   formatTime12,
+  periodStartTime,
   startsIn,
   utcMilliseconds,
   weekStartFor,
 } from "@/lib/schedule/dates";
+import { labLabels } from "@/lib/schedule/groups";
 import type {
-  CourseSubmission,
   CourseType,
+  Submission,
   SubmissionKind,
 } from "@/lib/schedule/types";
 import {
@@ -50,19 +52,30 @@ import {
   LONGEST_DETAILS,
   MOST_PDF_BYTES,
   MOST_PDFS,
-  submissionFileHref,
   submissionKinds,
   UPLOAD_HEADER,
 } from "@/lib/submissions/words";
 import { cn } from "@/lib/utils";
 import ActionError from "./action-error";
 import { ResourceSection } from "./resource-section";
+import SubmissionDetails from "./submission-details";
 import TheirVersion from "./their-version";
 import { useScheduleAction } from "./use-schedule-action";
 
 type Editor = { courseId: string; semesterId: string; seriesCode: string };
+/** When a class is, and what the choice of a period calls it. */
+export type ClassTime = {
+  date: string;
+  firstPeriod: number;
+  periodCount: number;
+  name: string;
+};
 
-const dueLabel = ({ dueDate, dueTime }: CourseSubmission) =>
+/** What tells the server which one it is. A report may have no id yet. */
+const target = ({ id, lab, labGroup }: Submission) =>
+  !id && lab ? { report: { lab, labGroup: labGroup ?? null } } : { id };
+
+const dueLabel = ({ dueDate, dueTime }: Submission) =>
   `${formatDateLabel(dueDate)}, ${formatTime12(dueTime)}`;
 
 /** What the students of a course hand in, and until when. */
@@ -70,62 +83,54 @@ export default function CourseSubmissions({
   submissions,
   type,
   weeks = [],
+  classes = [],
   editor,
   now,
 }: {
-  submissions: CourseSubmission[];
+  submissions: Submission[];
   type: CourseType;
   /** The first day of each teaching week, for the editor. */
   weeks?: string[];
+  /** Every class of the semester, for the editor. */
+  classes?: ClassTime[];
   /** Only for whoever runs the series. */
   editor?: Editor;
   /** In milliseconds, from the server. */
   now: number;
 }) {
-  const [editing, setEditing] = useState<CourseSubmission | "new" | null>(null);
+  const [editing, setEditing] = useState<Submission | "new" | null>(null);
   const action = useScheduleAction();
-  const end = ({ dueDate, dueTime }: CourseSubmission) =>
+  /** The one a link leads to. */
+  const wanted = useSearchParams().get("submission");
+  useEffect(() => {
+    if (wanted)
+      document
+        .getElementById("submission-" + wanted)
+        ?.scrollIntoView?.({ block: "center" });
+  }, [wanted]);
+  const end = ({ dueDate, dueTime }: Submission) =>
     utcMilliseconds(dueDate, dueTime);
   const ahead = submissions.filter((submission) => end(submission) > now);
   const over = submissions.filter((submission) => end(submission) <= now);
-  const row = (submission: CourseSubmission) => {
-    const { id, kind, title, dueDate, details, files } = submission;
+  const row = (submission: Submission) => {
+    const { key, id = key, kind, title, dueDate, labGroup } = submission;
     const at = end(submission);
     const left = startsIn(now, { date: dueDate, startMs: at, endMs: at });
     return (
-      <li key={id} className="flex items-start gap-x-4 py-4">
+      <li
+        key={key}
+        id={"submission-" + id}
+        className="flex items-start gap-x-4 py-4"
+      >
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <h3 className="text-base font-semibold wrap-anywhere">{title}</h3>
           <p className="text-muted-foreground text-sm tabular-nums">
-            {submissionKinds[kind]} · {left ? "Due" : "Was due"}{" "}
-            {dueLabel(submission)}
+            {submissionKinds[kind]}
+            {editor && labGroup && ` · ${labLabels[labGroup]}`} ·{" "}
+            {left ? "Due" : "Was due"} {dueLabel(submission)}
             {left && <span className="text-ink font-semibold"> · {left}</span>}
           </p>
-          {details && (
-            <p className="max-w-prose text-base wrap-anywhere whitespace-pre-line">
-              {details}
-            </p>
-          )}
-          {files.length > 0 && (
-            <ul aria-label={"PDFs of " + title}>
-              {files.map((file) => (
-                <li key={file.id}>
-                  <a
-                    href={submissionFileHref(file.id)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-action flex w-fit items-center gap-2 py-1 text-base hover:underline max-lg:min-h-11"
-                  >
-                    <FileText aria-hidden className="size-4 shrink-0" />
-                    <span className="min-w-0 wrap-anywhere">{file.name}</span>
-                    <span className="text-muted-foreground shrink-0 text-sm tabular-nums">
-                      {fileSize(file.bytes)}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
+          <SubmissionDetails submission={submission} />
         </div>
         {editor && (
           <div className="text-muted-foreground flex shrink-0">
@@ -147,7 +152,9 @@ export default function CourseSubmissions({
               description={`“${title}” and its PDFs will be deleted for everyone, also from the calendar.`}
               confirm="Delete submission"
               onConfirm={() =>
-                void action.run(() => deleteSubmissionAction({ ...editor, id }))
+                void action.run(() =>
+                  deleteSubmissionAction({ ...editor, ...target(submission) }),
+                )
               }
             >
               <Button
@@ -166,7 +173,7 @@ export default function CourseSubmissions({
       </li>
     );
   };
-  const list = (some: CourseSubmission[]) => (
+  const list = (some: Submission[]) => (
     <ul className="border-line divide-line divide-y border-y">
       {some.map(row)}
     </ul>
@@ -197,7 +204,7 @@ export default function CourseSubmissions({
         </p>
       )}
       {over.length > 0 && (
-        <details className="group">
+        <details className="group" open={over.some(({ id }) => id === wanted)}>
           <summary className="text-muted-foreground hover:text-ink flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-base [&::-webkit-details-marker]:hidden">
             {over.length === 1
               ? "1 deadline is over"
@@ -216,6 +223,7 @@ export default function CourseSubmissions({
           submission={editing === "new" ? undefined : editing}
           submissions={submissions}
           weeks={weeks}
+          classes={classes}
           kind={type === "lab" ? "report" : "assignment"}
           close={() => setEditing(null)}
         />
@@ -235,18 +243,26 @@ const DAYS = [
   ["Fri", "Friday"],
 ] as const;
 
+const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
 /**
- * The day of a deadline, by its teaching week or by its date. Each changes the
- * other, and only the date is saved.
+ * When a submission is due. Its day is a teaching week and a day, or a date, and
+ * its time a period or the clock. Each changes the other, and only the date and
+ * the time are saved.
  */
-function DeadlineDay({
+function Deadline({
   weeks,
-  defaultValue,
+  classes,
+  dueDate,
+  dueTime,
 }: {
   weeks: string[];
-  defaultValue: string;
+  classes: ClassTime[];
+  dueDate: string;
+  dueTime: string;
 }) {
-  const [date, setDate] = useState(defaultValue);
+  const [date, setDate] = useState(dueDate);
+  const [time, setTime] = useState(dueTime);
   /** A week or day that waits for the other one. */
   const [picked, setPicked] = useState({ week: "", day: "" });
   const start = date ? weekStartFor(date) : picked.week;
@@ -257,8 +273,19 @@ function DeadlineDay({
     const offset = DAYS.findIndex(([name]) => name === day);
     if (start && offset >= 0) setDate(addDays(start, offset));
   }
+  const classIn = (period: number) =>
+    classes
+      .filter(
+        (one) =>
+          one.date === date &&
+          one.firstPeriod <= period &&
+          period < one.firstPeriod + one.periodCount,
+      )
+      .map(({ name }) => name)
+      .join(", ") || "No class";
   return (
-    <>
+    <fieldset className="grid gap-3 sm:grid-cols-2">
+      <legend className="mb-3 text-base font-semibold">Deadline</legend>
       <div className="grid min-w-0 gap-1.5">
         <Label htmlFor="submission-week">Week</Label>
         <Choice
@@ -300,7 +327,40 @@ function DeadlineDay({
           }}
         />
       </div>
-    </>
+      <div className="grid min-w-0 gap-1.5">
+        <Label htmlFor="submission-time">Time</Label>
+        <Input
+          id="submission-time"
+          name="dueTime"
+          type="time"
+          required
+          value={time}
+          onChange={(event) => setTime(event.target.value)}
+        />
+      </div>
+      <div className="grid min-w-0 gap-1.5 sm:col-span-2">
+        <Label htmlFor="submission-period">Period</Label>
+        <Choice
+          id="submission-period"
+          label="Period"
+          className="w-full"
+          disabled={!date}
+          placeholder={date ? "Not at the start of a period" : "Choose a day"}
+          value={time}
+          options={PERIODS.map((period) => {
+            const start = periodStartTime(period);
+            return [
+              start,
+              `P${period}, ${formatTime12(start)} · ${classIn(period)}`,
+            ];
+          })}
+          onChange={setTime}
+        />
+        <p className="text-muted-foreground text-sm">
+          In a class of this course, the calendar shows it on that class.
+        </p>
+      </div>
+    </fieldset>
   );
 }
 
@@ -309,14 +369,16 @@ function SubmissionEditor({
   submission,
   submissions,
   weeks,
+  classes,
   kind,
   close,
 }: {
   editor: Editor;
-  submission?: CourseSubmission;
+  submission?: Submission;
   /** As the page has them now. Somebody else may have changed this one. */
-  submissions: CourseSubmission[];
+  submissions: Submission[];
   weeks: string[];
+  classes: ClassTime[];
   /** What a new one is, most of the time. */
   kind: SubmissionKind;
   close: () => void;
@@ -327,16 +389,22 @@ function SubmissionEditor({
   /** What this form knows as saved. A new one is, once only a PDF failed. */
   const [known, setKnown] = useState<
     { id: string; version: number } | undefined
-  >(submission);
+  >(
+    submission?.id
+      ? { id: submission.id, version: submission.version }
+      : undefined,
+  );
   /** The version that the last save knew. */
   const [sent, setSent] = useState<number>();
   const [removed, setRemoved] = useState<string[]>([]);
   const [added, setAdded] = useState<File[]>([]);
   const [refused, setRefused] = useState<string[]>([]);
   const [sending, setSending] = useState("");
-  const latest = submissions.find(({ id }) => id === known?.id);
+  const latest = submissions.find(({ id, key }) =>
+    known ? id === known.id : key === submission?.key,
+  );
   const theirs =
-    known && latest && latest.version > known.version ? latest : undefined;
+    latest?.id && latest.version > (known?.version ?? 0) ? latest : undefined;
   const kept = (latest ?? submission)?.files.filter(
     ({ id }) => !removed.includes(id),
   );
@@ -366,7 +434,11 @@ function SubmissionEditor({
     const get = (name: string) => String(form.get(name) ?? "");
     const result = await saveSubmissionAction({
       ...editor,
-      ...(known && { id: known.id, version }),
+      ...(known
+        ? { id: known.id, version }
+        : latest?.id
+          ? { id: latest.id, version }
+          : submission && target(submission)),
       kind: get("kind") as SubmissionKind,
       title: get("title"),
       details: get("details"),
@@ -450,23 +522,12 @@ function SubmissionEditor({
               )}
             />
           </div>
-          <fieldset className="grid gap-3 sm:grid-cols-2">
-            <legend className="mb-3 text-base font-semibold">Deadline</legend>
-            <DeadlineDay
-              weeks={weeks}
-              defaultValue={submission?.dueDate ?? ""}
-            />
-            <div className="grid min-w-0 gap-1.5">
-              <Label htmlFor="submission-time">Time</Label>
-              <Input
-                id="submission-time"
-                name="dueTime"
-                type="time"
-                required
-                defaultValue={submission?.dueTime ?? "23:59"}
-              />
-            </div>
-          </fieldset>
+          <Deadline
+            weeks={weeks}
+            classes={classes}
+            dueDate={submission?.dueDate ?? ""}
+            dueTime={submission?.dueTime ?? "23:59"}
+          />
           <div className="grid gap-1.5">
             <Label htmlFor="submission-details">Details (optional)</Label>
             <Textarea

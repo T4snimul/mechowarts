@@ -20,6 +20,9 @@ import type { RoutineGridEntry } from "@/lib/schedule/types";
 
 const push = vi.fn();
 vi.mock("@/lib/schedule/actions", () => ({ savePrivateResultAction: vi.fn() }));
+vi.mock("@/lib/submissions/mark-action", () => ({
+  markSubmittedAction: vi.fn(),
+}));
 vi.mock("@/lib/schedule/attendance-action", () => ({
   recordAttendance: vi.fn(),
   recordAttendanceBatch: vi.fn(),
@@ -423,11 +426,16 @@ it.each(["day", "week", "month", "semester"] as const)(
             startTime: "14:00",
             endTime: "17:00",
             room: "Hall 1",
+            href: "/dashboard/theories?course=MTE%202101",
           },
         ]}
       />,
     );
-    expect(screen.getByText("MTE 2101 · Semester exam")).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: /^MTE 2101 · Semester exam/ })
+        .getAttribute("href"),
+    ).toBe("/dashboard/theories?course=MTE%202101");
     expect(screen.getByText("2:00 PM – 5:00 PM")).toBeTruthy();
     expect(screen.getByText("Hall 1")).toBeTruthy();
   },

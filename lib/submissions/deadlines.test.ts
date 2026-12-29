@@ -41,8 +41,11 @@ const data = (dueDate: string, dueTime = "23:59"): SemesterData => ({
       courseId: "theory",
       kind: "assignment",
       title: "Motor sizing",
+      details: "On paper.",
+      files: [],
       dueDate,
       dueTime,
+      version: 1,
     },
   ],
   results: [],
@@ -62,12 +65,21 @@ it("puts a deadline in the calendar, with a way to its course", () => {
   const { grid } = calendarGrid(data("2026-12-14"), shown);
   expect(grid.deadlines).toEqual([
     {
-      id: "s1",
+      key: "s1",
       code: "MTE 2205",
       kind: "Assignment",
       title: "Motor sizing",
+      details: "On paper.",
+      files: [],
       date: "2026-12-14",
       time: "23:59",
+      mark: {
+        semesterId: "semester",
+        courseId: "theory",
+        item: "s1",
+        submitted: false,
+      },
+      on: [],
       href: HREF + "&series=24&level=2-2",
     },
   ]);
@@ -96,7 +108,12 @@ it("is on Today on its day, and says so when nothing comes before", () => {
   const source = data("2026-12-14");
   const { agenda, next } = overview(source, "first", "2026-12-14");
   expect(agenda).toMatchObject([
-    { kind: "Assignment due", title: "Motor sizing", href: HREF, due: true },
+    {
+      kind: "Assignment due",
+      title: "Motor sizing",
+      href: HREF,
+      due: "Assignment",
+    },
   ]);
   const plan = planToday({
     data: source,

@@ -141,11 +141,11 @@ export default function CalendarNavigation({
       }}
     />
   );
-  // One row on phones: the view is with the filters there, and Today is in
-  // the dialog of the week.
+  // One row at every size. Without room, the view and the semester are with the
+  // filters, and Today is in the dialog of the week.
   return (
     <Toolbar>
-      <div className="flex min-w-0 items-center gap-1 max-sm:min-w-44 max-sm:flex-1 max-sm:gap-0">
+      <div className="flex min-w-0 items-center gap-1 max-sm:flex-1 max-sm:gap-0">
         {view !== "semester" && arrow("Previous", -1)}
         <WeekPicker
           week={week}
@@ -154,24 +154,26 @@ export default function CalendarNavigation({
           todayHref={todayHref}
         />
         {view !== "semester" && arrow("Next", 1)}
-        <Button asChild variant="outline" className="ml-1 max-sm:hidden">
+        <Button asChild variant="outline" className="ml-1 max-xl:hidden">
           <Link href={todayHref}>Today</Link>
         </Button>
       </div>
       {viewChoice("max-sm:hidden")}
-      {several && <div className="hidden gap-2 lg:flex">{pickers()}</div>}
+      {several && (
+        <div className="hidden min-w-0 gap-2 2xl:flex">{pickers()}</div>
+      )}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            className="max-sm:min-w-11 max-sm:gap-1 max-sm:px-2"
+            className="max-xl:min-w-11 max-xl:gap-1 max-xl:px-2"
           >
             <ListFilter aria-hidden />
             <span className="sr-only sm:hidden">View and filters</span>
-            <span className="max-sm:hidden">Filters</span>
+            <span className="max-xl:sr-only max-sm:hidden">Filters</span>
             {active > 0 && (
               <span>
-                <span className="max-sm:hidden">· </span>
+                <span className="max-xl:hidden">· </span>
                 {active}
               </span>
             )}
@@ -205,7 +207,7 @@ export default function CalendarNavigation({
               </div>
               <h2 className="text-section">Filters</h2>
               {several && (
-                <div className="grid gap-1 lg:hidden">
+                <div className="grid gap-1 2xl:hidden">
                   <span className="text-sm">
                     {options.length > 1 ? "Series and semester" : "Semester"}
                   </span>

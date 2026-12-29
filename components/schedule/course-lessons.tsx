@@ -9,7 +9,7 @@ import { lessonsOf } from "@/lib/lessons/lessons";
 import type { Shelf, StudyLesson } from "@/lib/lessons/study-plan";
 import type { TopicStudy } from "@/lib/schedule/topics";
 import { cn } from "@/lib/utils";
-import LessonFinder from "./lesson-finder";
+import LessonGroups from "./lesson-groups";
 import Meter from "./meter";
 
 /** So few lessons are all open, whatever chapter they are in. */
@@ -92,17 +92,12 @@ export default function CourseLessons({
         )}
       </div>
       {children}
-      <LessonFinder
+      <LessonGroups
         shelves={shelves.map(({ title, lessons }) => ({
           title,
           progress: `${finished(lessons)} of ${lessons.length} done`,
           lessons: lessons.map((lesson) => ({
             id: lesson.id,
-            text: [
-              lesson.title,
-              title,
-              ...lesson.topics.map(({ text }) => text),
-            ].join(" "),
             card: card(lesson),
           })),
         }))}

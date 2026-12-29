@@ -4,8 +4,7 @@ import { locate } from "@/components/dashboard/places";
 import ExamActions from "@/components/schedule/exam-actions";
 import NoSemester from "@/components/schedule/no-semester";
 import SemesterNote from "@/components/schedule/semester-note";
-import Toolbar from "@/components/shared/toolbar";
-import SchedulePickers from "@/components/schedule/schedule-pickers";
+import BoardToolbar from "@/components/schedule/board-toolbar";
 import { buildExamViewNow } from "@/lib/schedule/exam";
 import { getSchedulePageContext, isArchived } from "@/lib/schedule/page-data";
 
@@ -60,19 +59,12 @@ export default async function ExamSchedulePage({ searchParams }: Props) {
   if (!seriesOptions.length) return empty;
 
   const toolbar = (
-    <Toolbar>
-      <SchedulePickers
-        seriesOptions={seriesOptions}
-        selectedSeries={selectedSeries}
-        semesterOptions={semesterOptions}
-        selectedSemesterId={selectedSemester?.id}
-      />
-      {data && seriesOptions.length < 2 && semesterOptions.length < 2 && (
-        <p className="text-muted-foreground text-sm">
-          {selectedSeries} Series · Semester {data.semester.level}
-        </p>
-      )}
-    </Toolbar>
+    <BoardToolbar
+      series={selectedSeries}
+      options={seriesOptions}
+      semesters={semesterOptions}
+      semester={data?.semester ?? selectedSemester ?? undefined}
+    />
   );
 
   if (!data || !selectedSemester)

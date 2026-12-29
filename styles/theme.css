@@ -361,10 +361,6 @@
     height: var(--bar-height);
     padding-top: env(safe-area-inset-top, 0px);
   }
-  /* Hide the row when a page has no tools for this student. */
-  .page-toolbar:not(:has(button, a, input, p)) {
-    display: none;
-  }
   /* The semester machine: a blueprint, the one panel with its own colour. */
   .blueprint {
     --page: #12414c;
@@ -403,6 +399,32 @@
     text-underline-offset: 0.2em;
   }
 }
+/* The top bar shows the pages of a place or the tools of its page. Without tools
+   for this student there is nothing to switch to. Outside the layers, because
+   it has to win from the utilities. */
+.workspace-bar {
+  &:not(:has(.page-toolbar :is(button, a, input))) .bar-switch,
+  &:not(:has(.page-toolbar :is(button, a, input)))
+    .bar-tools:has(.page-toolbar),
+  &[data-side="pages"] .bar-tools:has(.page-toolbar),
+  &[data-side="tools"]:has(.page-toolbar :is(button, a, input)) .bar-pages,
+  .bar-unread {
+    display: none;
+  }
+  @media (max-width: 39.99rem) {
+    &[data-side="tools"]:has(.page-toolbar :is(button, a, input)) {
+      padding-inline: 0.5rem;
+    }
+  }
+  @media (max-width: 47.99rem) {
+    &[data-side="tools"]:has(.page-toolbar :is(button, a, input)) .bar-account {
+      display: none;
+    }
+    &[data-side="tools"]:has([data-unread]) .bar-unread {
+      display: block;
+    }
+  }
+}
 [data-slot="popover-content"],
 [data-slot="select-content"],
 [data-slot="sheet-content"],
@@ -426,7 +448,7 @@
   outline-offset: 2px;
 }
 @media (pointer: coarse), (max-width: 48rem) {
-  :where(main, [role="dialog"])
+  :where(main, .page-toolbar, [role="dialog"])
     :is(
       [data-slot="button"]:not([data-size^="icon"]),
       [data-slot="input"],

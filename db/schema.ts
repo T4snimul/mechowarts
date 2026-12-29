@@ -454,6 +454,17 @@ export const submissions = pgTable(
     details: text("details"),
     dueDate: date("due_date").notNull(),
     dueTime: time("due_time").notNull(),
+    /**
+     * The lab this is the report of, by its `occurrenceId`. The app makes those
+     * reports itself, and one is only saved here once somebody changed it.
+     */
+    lab: text("lab"),
+    /** The half it is for. Empty is everyone. */
+    labGroup: labGroup("lab_group"),
+    /** The deadline is still the next lab, also when that lab moves. */
+    atNextLab: boolean("at_next_lab").default(false).notNull(),
+    /** Somebody deleted the report of this lab, so it may not come back. */
+    removed: boolean("removed").default(false).notNull(),
     ...timestamps,
   },
   (table) => [
@@ -635,6 +646,22 @@ export const attendance = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.courseId, table.occurrence] }),
+  ],
+);
+
+/** What a student says they handed in. No row means not yet. */
+export const privateSubmissions = pgTable(
+  "private_submissions",
+  {
+    userId: text("user_id").notNull(),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    /** The id of a submission, or the lab that a report is about. */
+    item: text("item").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.courseId, table.item] }),
   ],
 );
 

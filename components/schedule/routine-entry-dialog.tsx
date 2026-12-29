@@ -6,6 +6,7 @@ import CancelTest from "./cancel-test";
 
 import { useState } from "react";
 import Link from "next/link";
+import { BookOpen } from "lucide-react";
 
 import Choice from "@/components/shared/choice";
 import { Button } from "@/components/ui/button";
@@ -100,6 +101,8 @@ type Props = {
     from?: HTMLElement | null;
   };
   weeklyOnly?: boolean;
+  /** The page of the course of the entry. */
+  courseHref?: string;
   weekStart: string;
   close: () => void;
 };
@@ -157,6 +160,15 @@ export default function RoutineEntryDialog(props: Props) {
           </DialogDescription>
           {props.weeklyOnly && entry && (
             <CalendarEntryLink data={props.data} entry={entry} />
+          )}
+          {props.courseHref && (
+            <Link
+              className="text-primary inline-flex w-fit items-center gap-1.5 py-1 text-sm font-medium underline underline-offset-4 max-lg:min-h-11"
+              href={props.courseHref}
+            >
+              <BookOpen aria-hidden className="size-4" />
+              Open the course
+            </Link>
           )}
         </DialogHeader>
         {!entry && !props.initial.courseId && !props.initial.vacation && (

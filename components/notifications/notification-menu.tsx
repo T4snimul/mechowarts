@@ -97,6 +97,7 @@ function Menu({ onNavigate }: { onNavigate: (href: string) => void }) {
             {!!unread.length && (
               <span
                 aria-hidden
+                data-unread
                 className="bg-action text-on-action ring-sheet absolute top-0.5 right-0.5 grid h-5 min-w-5 place-items-center rounded-full px-1 text-sm leading-none font-semibold tabular-nums ring-2"
               >
                 {unread.length > 9 ? "9+" : unread.length}

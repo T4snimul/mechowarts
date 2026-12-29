@@ -29,6 +29,7 @@ import { awardBadges, badgeNews } from "@/lib/badges/data";
 import { settleChallenges } from "@/lib/challenges/settle";
 import { championshipNews } from "@/lib/championship/data";
 import { settleDue } from "@/lib/championship/settle";
+import { donationsToCheck } from "@/lib/donations/data";
 import { GROUP, threadFor } from "@/lib/chat/model";
 import { inbox, myGroups } from "@/lib/chat/queries";
 import type { ScheduleAccess } from "@/lib/schedule/access";
@@ -117,17 +118,27 @@ async function loadNews(access: ScheduleAccess, roll: string): Promise<News> {
     await awardBadges(roll);
   }
   const since = daysAgo(KEEP_DAYS.progress);
-  const [told, roles, championship, league, badges, lessons, reports, waiting] =
-    await Promise.all([
-      loadTold(access, roll),
-      loadRoles(roll),
-      championshipNews(access, since),
-      loadLeagueMove(roll, since),
-      badgeNews(roll, since),
-      loadLessons(roll),
-      countReports(access, daysAgo(KEEP_DAYS.work)),
-      loadWaiting(access),
-    ]);
+  const [
+    told,
+    roles,
+    championship,
+    league,
+    badges,
+    lessons,
+    reports,
+    waiting,
+    donations,
+  ] = await Promise.all([
+    loadTold(access, roll),
+    loadRoles(roll),
+    championshipNews(access, since),
+    loadLeagueMove(roll, since),
+    badgeNews(roll, since),
+    loadLessons(roll),
+    countReports(access, daysAgo(KEEP_DAYS.work)),
+    loadWaiting(access),
+    access.isAdmin ? donationsToCheck() : undefined,
+  ]);
   return {
     told,
     roles,
@@ -137,6 +148,7 @@ async function loadNews(access: ScheduleAccess, roll: string): Promise<News> {
     lessons,
     reports,
     waiting,
+    donations,
   };
 }
 

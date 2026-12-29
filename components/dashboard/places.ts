@@ -132,6 +132,11 @@ export const places: Place[] = [
         href: "/dashboard/family/memories",
         more: "The photos of your series",
       },
+      {
+        label: "Donate",
+        href: "/dashboard/donate",
+        more: "What the app costs, and how to help",
+      },
     ],
   },
 ];

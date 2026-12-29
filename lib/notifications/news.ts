@@ -1,5 +1,6 @@
 import { badges, type BadgeId } from "@/lib/badges/list";
 import { CHAMPIONSHIP, fridayHref, MINUTES } from "@/lib/championship/rules";
+import { DONATE } from "@/lib/donations/rules";
 import { ordinal, tierName } from "@/lib/leagues/rules";
 import { addDays, todayInDhaka, utcMilliseconds } from "@/lib/schedule/dates";
 import { groupsOverlap, type Half } from "@/lib/schedule/groups";
@@ -46,6 +47,8 @@ export type News = {
   }[];
   /** Open reports of the courses this person looks after. */
   reports?: { code: string; course: string; count: number; at: number }[];
+  /** Payments the administrator has to look for in bKash. */
+  donations?: { count: number; at: number };
   /** Students who wait until this person approves them, newest first. */
   waiting?: { roll: string; name: string; at: number }[];
 };
@@ -79,6 +82,7 @@ const toldLabels: Record<string, string> = {
   note: "See notes",
   role: "See profile",
   challenge: "See challenge",
+  donation: "Open Donate",
 };
 /** What is gone has no panel to open, only the board it was on. */
 const boardLabels: Record<string, string> = {
@@ -90,6 +94,7 @@ const toldKinds: Record<string, Draft["kind"]> = {
   note: "note",
   role: "work",
   challenge: "progress",
+  donation: "donation",
 };
 
 function toldNotes({ told = [] }: News, group: Half, now: number): Draft[] {
@@ -218,7 +223,7 @@ function lessonNotes({ lessons = [] }: News): Draft[] {
 }
 
 function workNotes(
-  { roles = [], reports = [], waiting = [] }: News,
+  { roles = [], reports = [], waiting = [], donations }: News,
   now: number,
 ): Draft[] {
   const [newest] = waiting;
@@ -251,6 +256,19 @@ function workNotes(
       at,
       action: open("Check"),
     })),
+    ...(donations?.count
+      ? [
+          {
+            key: "donations:" + donations.at,
+            kind: "donation" as const,
+            title: counted(donations.count, "donation") + " to check",
+            body: "No bKash message with the same transaction ID and amount arrived.",
+            href: DONATE + "#work",
+            at: donations.at,
+            action: open("Check"),
+          },
+        ]
+      : []),
     ...(newest
       ? [
           {

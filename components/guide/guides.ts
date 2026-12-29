@@ -383,6 +383,23 @@ export const guides: Record<string, GuideStep[]> = {
       text: "You see them all while admin editing is on. Students only see the album of their own series.",
     },
   ],
+  Donate: [
+    {
+      target: '[data-guide="services"]',
+      title: "What the app runs on",
+      text: "How full each free limit is, read from the services themselves, and what the next step would cost.",
+    },
+    {
+      target: '[data-guide="donate"]',
+      title: "Any amount gives you a vote",
+      text: "Send it with bKash and write the transaction ID here. Then choose what we upgrade first.",
+    },
+    {
+      target: '[data-guide="donation-work"]',
+      title: "Only you see this part",
+      text: "The setup guide, and donations that no bKash message has confirmed.",
+    },
+  ],
   "My profile": [
     {
       target: '[data-guide="audience"]',
@@ -482,6 +499,7 @@ const hints: Record<string, string[]> = {
     "Tap a person to see how to reach them.",
     "Search a company on the Alumni map to find a graduate who works there.",
     "Your series has its own album in Memories. Only your series can see it.",
+    "Donate, under More in People, shows what the app costs to run.",
   ],
   Chat: ["Make a group for your lab team or project."],
   Profile: [

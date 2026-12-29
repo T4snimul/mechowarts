@@ -1,0 +1,181 @@
+import "server-only";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  exists,
+  isNotNull,
+  lt,
+  max,
+  sql,
+} from "drizzle-orm";
+import { getScheduleDb } from "@/db";
+import {
+  bkashMessages,
+  donationCosts,
+  donations,
+  donationSettings,
+  donationVotes,
+} from "@/db/schema";
+import type { ScheduleAccess } from "@/lib/schedule/access";
+import { studentDirectory } from "@/lib/student-directory";
+
+const verified = eq(donations.state, "verified");
+
+/** Somebody gave something, and it arrived. */
+export const isDonor = async (roll: string) =>
+  (await getScheduleDb().$count(
+    donations,
+    and(eq(donations.roll, roll), verified),
+  )) > 0;
+
+export async function loadDonations(access: ScheduleAccess) {
+  const db = getScheduleDb();
+  const roll = access.studentId.slice("student:".length);
+  const [settings, donors, own, votes, costs, { people }] = await Promise.all([
+    loadSettings(),
+    db
+      .select({
+        roll: donations.roll,
+        amount: sql<number>`sum(${donations.amount})::int`,
+        // What they chose last counts for all of it.
+        hidden: sql<boolean>`(array_agg(${donations.hidden} order by ${donations.createdAt} desc))[1]`,
+      })
+      .from(donations)
+      .where(verified)
+      .groupBy(donations.roll)
+      .orderBy(desc(max(donations.createdAt))),
+    db
+      .select({
+        id: donations.id,
+        amount: donations.amount,
+        trxId: donations.trxId,
+        state: donations.state,
+        at: donations.createdAt,
+      })
+      .from(donations)
+      .where(eq(donations.roll, roll))
+      .orderBy(desc(donations.createdAt))
+      .limit(20),
+    db
+      .select({ roll: donationVotes.roll, upgrade: donationVotes.upgrade })
+      .from(donationVotes)
+      // Money that turns out not to have arrived takes its vote with it.
+      .where(
+        exists(
+          db
+            .select({ id: donations.id })
+            .from(donations)
+            .where(and(eq(donations.roll, donationVotes.roll), verified)),
+        ),
+      ),
+    db.select().from(donationCosts).orderBy(desc(donationCosts.createdAt)),
+    studentDirectory(),
+  ]);
+  const names = new Map(people.map((person) => [person.roll, person.name]));
+  const given = donors.reduce((sum, { amount }) => sum + amount, 0);
+  const tally: Partial<Record<string, number>> = {};
+  for (const { upgrade } of votes) tally[upgrade] = (tally[upgrade] ?? 0) + 1;
+  return {
+    number: settings?.number ?? null,
+    given,
+    left: given - costs.reduce((sum, { amount }) => sum + amount, 0),
+    /** Without the amounts, so nobody is measured by them. */
+    donors: donors
+      .filter(({ hidden }) => !hidden)
+      .map((donor) => names.get(donor.roll) ?? donor.roll),
+    unnamed: donors.filter(({ hidden }) => hidden).length,
+    own,
+    donor: donors.some((donor) => donor.roll === roll),
+    votes: tally,
+    vote: votes.find((vote) => vote.roll === roll)?.upgrade,
+    costs,
+  };
+}
+export type Donations = Awaited<ReturnType<typeof loadDonations>>;
+
+async function loadSettings() {
+  const [row] = await getScheduleDb().select().from(donationSettings);
+  return row;
+}
+
+/** What only the administrator sees: payments to check and how it is set up. */
+export async function loadDonationWork() {
+  const db = getScheduleDb();
+  const [settings, waiting, decided, messages, { people }] = await Promise.all([
+    loadSettings(),
+    db
+      .select({
+        id: donations.id,
+        roll: donations.roll,
+        amount: donations.amount,
+        trxId: donations.trxId,
+        at: donations.createdAt,
+        poisha: bkashMessages.poisha,
+      })
+      .from(donations)
+      .leftJoin(bkashMessages, eq(bkashMessages.trxId, donations.trxId))
+      .where(eq(donations.state, "waiting"))
+      .orderBy(donations.createdAt)
+      .limit(100),
+    db
+      .select({
+        id: donations.id,
+        roll: donations.roll,
+        amount: donations.amount,
+        trxId: donations.trxId,
+        state: donations.state,
+        at: donations.decidedAt,
+      })
+      .from(donations)
+      .where(isNotNull(donations.decidedBy))
+      .orderBy(desc(donations.decidedAt))
+      .limit(10),
+    // Money that arrived and that nobody has written down.
+    db
+      .select({
+        trxId: bkashMessages.trxId,
+        poisha: bkashMessages.poisha,
+        phone: bkashMessages.phone,
+        at: bkashMessages.createdAt,
+      })
+      .from(bkashMessages)
+      .where(
+        sql`not exists (select 1 from ${donations} d where d.trx_id = ${bkashMessages.trxId} and d.state <> 'refused')`,
+      )
+      .orderBy(desc(bkashMessages.createdAt))
+      .limit(20),
+    studentDirectory(),
+  ]);
+  const names = new Map(people.map(({ roll, name }) => [roll, name]));
+  const named = <T extends { roll: string }>(row: T) => ({
+    ...row,
+    name: names.get(row.roll) ?? row.roll,
+  });
+  return {
+    number: settings?.number ?? "",
+    secretEnd: settings?.secretEnd ?? null,
+    heardAt: settings?.heardAt ?? null,
+    waiting: waiting.map(named),
+    decided: decided.map(named),
+    messages,
+  };
+}
+export type DonationWork = Awaited<ReturnType<typeof loadDonationWork>>;
+
+/** The message often comes a moment after the student, so give it some time. */
+const PATIENCE = 5 * 60_000;
+
+export async function donationsToCheck() {
+  const [row] = await getScheduleDb()
+    .select({ count: count(), at: max(donations.createdAt) })
+    .from(donations)
+    .where(
+      and(
+        eq(donations.state, "waiting"),
+        lt(donations.createdAt, new Date(Date.now() - PATIENCE)),
+      ),
+    );
+  return { count: row.count, at: row.at?.getTime() ?? 0 };
+}

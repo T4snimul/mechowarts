@@ -1549,3 +1549,94 @@ export const googleCalendarPeople = pgTable(
     check("google_people_roll_format", sql`${t.roll} ~ '^[0-9]{2}08[0-9]{3}$'`),
   ],
 );
+
+export const donationState = pgEnum("donation_state", [
+  "waiting",
+  "verified",
+  "refused",
+]);
+
+/**
+ * Money a student gave for the services the app runs on. It counts once a bKash
+ * message or the administrator proves it.
+ */
+export const donations = pgTable(
+  "donations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    roll: varchar("roll", { length: 7 }).notNull(),
+    /** Whole taka. */
+    amount: integer("amount").notNull(),
+    trxId: varchar("trx_id", { length: 12 }).notNull(),
+    /** Thanked without a name. */
+    hidden: boolean("hidden").default(false).notNull(),
+    state: donationState("state").default("waiting").notNull(),
+    /** The administrator who decided. Empty when a bKash message did. */
+    decidedBy: varchar("decided_by", { length: 7 }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    // A payment counts once. One that was refused may be sent again.
+    uniqueIndex("donations_trx_idx")
+      .on(t.trxId)
+      .where(sql`${t.state} <> 'refused'`),
+    index("donations_roll_idx").on(t.roll),
+    check("donation_amount", sql`${t.amount} between 1 and 100000`),
+  ],
+);
+
+/**
+ * What a bKash message said about money that arrived. The message itself is
+ * never kept, because it also has the balance of the account in it.
+ */
+export const bkashMessages = pgTable("bkash_messages", {
+  trxId: varchar("trx_id", { length: 12 }).primaryKey(),
+  /** A hundredth of a taka, so that nothing is rounded. */
+  poisha: integer("poisha").notNull(),
+  /** The last four digits of the number it came from. */
+  phone: varchar("phone", { length: 4 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+/** The upgrade a donor wants first. */
+export const donationVotes = pgTable("donation_votes", {
+  roll: varchar("roll", { length: 7 }).primaryKey(),
+  upgrade: varchar("upgrade", { length: 20 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+/** What the donations paid for. */
+export const donationCosts = pgTable(
+  "donation_costs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    upgrade: varchar("upgrade", { length: 20 }).notNull(),
+    amount: integer("amount").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [check("donation_cost_amount", sql`${t.amount} > 0`)],
+);
+
+/** Where to send the money, and how the phone proves who it is. One row. */
+export const donationSettings = pgTable(
+  "donation_settings",
+  {
+    id: integer("id").default(1).primaryKey(),
+    /** The bKash number. Donations are closed without it. */
+    number: varchar("number", { length: 11 }),
+    /** Only a scrambled copy, and its last letters to recognise it by. */
+    secretHash: varchar("secret_hash", { length: 64 }),
+    secretEnd: varchar("secret_end", { length: 4 }),
+    heardAt: timestamp("heard_at", { withTimezone: true }),
+  },
+  (t) => [check("donation_settings_one", sql`${t.id} = 1`)],
+);

@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   CalendarDays,
   FileText,
+  HandCoins,
   LoaderCircle,
   MessageSquare,
   NotebookText,
@@ -35,6 +36,7 @@ export const noteIcons = {
   lesson: RotateCcw,
   progress: Trophy,
   work: ClipboardCheck,
+  donation: HandCoins,
 };
 
 const clock = new Intl.DateTimeFormat("en-US", {

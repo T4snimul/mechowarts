@@ -91,6 +91,13 @@ export default function PrivacyPage() {
                 money does not pass through us.
               </li>
               <li>
+                <strong>If you donate:</strong> the amount, the bKash
+                transaction ID and your vote. A phone of the administrator tells
+                the app when money arrives. From that message we keep the
+                amount, the transaction ID and the last four digits of the
+                number it came from.
+              </li>
+              <li>
                 <strong>What keeps the app working:</strong> when you were last
                 online, and the address of your browser if you turn on
                 notifications. To stop people guessing passwords and names, we
@@ -126,8 +133,9 @@ export default function PrivacyPage() {
               <li>
                 <strong>Every signed-in student:</strong> your name, roll number
                 and photo, if you are online, your place in the department
-                league, the notes you publish, and your workplace on the alumni
-                map if you are on it.
+                league, the notes you publish, your workplace on the alumni map
+                if you are on it, and that you donated, unless you choose to
+                stay unnamed. Only the administrator sees the amount.
               </li>
               <li>
                 <strong>Anyone:</strong> whoever types your roll number on the

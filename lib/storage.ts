@@ -78,6 +78,27 @@ export async function deleteFiles(keys: string[]) {
   await Promise.all(keys.map((key) => ask("DELETE", key)));
 }
 
+/** How many bytes all files have together. */
+export async function storageSize() {
+  let bytes = 0;
+  for (let next = ""; ;) {
+    const page = await (
+      await ask(
+        "GET",
+        "?list-type=2" +
+          (next && "&continuation-token=" + encodeURIComponent(next)),
+      )
+    ).text();
+    for (const [, size] of page.matchAll(/<Size>(\d+)<\/Size>/g))
+      bytes += Number(size);
+    next =
+      /<NextContinuationToken>([^<]+)</
+        .exec(page)?.[1]
+        .replaceAll("&amp;", "&") ?? "";
+    if (!next) return bytes;
+  }
+}
+
 const DAY = 24 * 60 * 60;
 
 /**

@@ -1,4 +1,5 @@
-export type PushNotificationKind = "chat" | "schedule" | "test" | "challenge";
+export type PushNotificationKind =
+  "chat" | "schedule" | "test" | "challenge" | "donation";
 
 export interface PushNotificationPayload {
   title: string;

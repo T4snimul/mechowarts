@@ -20,6 +20,7 @@ _These are recommendations to keep your build orderly. You can skip anything tha
 | 7   | Focus together                                  | Slice 6 | in-progress |
 | 8   | Challenges                                      | Slice 7 | in-progress |
 | 9   | Class calendar in Google Calendar               | Slice 8 | in-progress |
+| 10  | Donations                                       | Slice 9 | in-progress |
 
 ## Slice 1: Schedule
 
@@ -169,6 +170,20 @@ A student adds a Google address and sees the calendar of their half in Google Ca
 - [ ] Test it: `/test Class calendar in Google Calendar`
       Spec [0010](../specs/0010-google-calendar/index.md)
       Code [lib/google-calendar](../../lib/google-calendar)
+
+## Slice 9: Paying for it
+
+### 10. Donations · in-progress
+
+Students see what the app runs on and how full each free limit is, give money with bKash, and vote for what is upgraded first.
+**Done when:** A donation with a matching bKash message is verified by itself, every other one waits for the administrator on the same page, and donors can vote.
+
+- [x] Design it (spec): Donations
+- [x] Build it: `/develop Donations`
+- [ ] Verify it: `/check verify Donations`
+- [x] Test it: `/test Donations`
+      Spec [0011](../specs/0011-donations/index.md)
+      Code [app/dashboard/donate](../../app/dashboard/donate)
 
 ## Legend
 

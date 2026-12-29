@@ -302,6 +302,13 @@
       "when": 1798537983389,
       "tag": "0042_google_calendar",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798540909520,
+      "tag": "0043_donations",
+      "breakpoints": true
     }
   ]
 }

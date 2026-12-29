@@ -91,7 +91,7 @@ Five places, with the same names everywhere. A sidebar on desktop and a bar at t
 | Courses  | Theories, Sessionals, Notes, Report cover and All semesters, with a page for each course and note |
 | Practice | The focus timer, the question bank with its lessons, the weekly championship, leagues and stats   |
 | Calendar | The class routine and all exams                                                                   |
-| People   | Students, teachers, staff, alumni on their map, and the albums of Memories                        |
+| People   | Students, teachers, staff, alumni on their map, the albums of Memories, and Donate                |
 
 Profile is not in the list, because your own picture opens it. It holds your details and settings, and the admin pages for people who run a series. Content managers get only Questions there. On desktop your picture, name and email or roll number are at the foot of the sidebar, below your stats and the quick switches. On phones your picture is at the right end of the top bar with your level on it, and a tap shows the rest and the way to Profile.
 
@@ -125,6 +125,7 @@ Profile is not in the list, because your own picture opens it. It holds your det
 - **Topic row:** a square mark, the name, and one line of detail. Finished shows brass with a tick. Unfinished is dashed. The next topic has a teal name.
 - **Teacher:** wherever a teacher is named, show their picture in a small circle before the name. Use `TeacherNames`, or `teacherOptions` inside a `Choice`. It is the full name, and only a narrow grid shows the letters of the timetable, such as "FRB". Without a picture the circle shows a person or their initials.
 - **Person card:** `PersonCard`, with the picture, name and one short line. Nothing else goes on the card. Tapping it opens a side panel with `PersonDetails` and the buttons.
+- **Donate:** the title says how far it is to the next upgrade, with one bar. Below, each service has its limits on the left and what an upgrade costs and gives on the right. A limit is a grey bar, and red with a word beside it from 80%. The administrator's part is at the end, folded except for what has to be checked.
 - **Filters:** `FilterPills` for a few groups that each show a count.
 - **Map of workplaces:** a flat world on squared paper, with `steel` land and Bangladesh in `selected`. Thin brass lines lead from RUET to each pin and grow once. A pin is a round picture, a city and a count. The list beside it always has the same people. One finger moves the page, two fingers move the map, and the wheel only zooms with Ctrl.
 - **Focus timer:** one dial with sixty marks that go out as time passes, the time in large figures, and one round button. Everything else on the page stays quiet. Who else is focusing stands beside the dial, and on phones as small faces inside it that open the list. Those who end together with the student are "With you".

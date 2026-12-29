@@ -39,6 +39,7 @@ export const KEEP_DAYS = {
   lesson: 7,
   progress: 14,
   work: 30,
+  donation: 30,
 };
 
 /** What a student can do without leaving the notification. */
@@ -149,7 +150,7 @@ export function buildFeed({
 
 /** What a newcomer needs too, although it was in the list before they were. */
 const stillAhead = ({ key, kind }: Draft) =>
-  kind === "work" || /^(test-soon|championship):/.test(key);
+  kind === "work" || /^(test-soon|championship|donations):/.test(key);
 
 function classNotes(data: SemesterData, group: Half, now: number): Draft[] {
   const today = todayInDhaka(new Date(now));

@@ -148,7 +148,7 @@ it("counts unread notifications and filters the list to them", async () => {
   const user = open();
   await user.click(await bell("Notifications, 1 unread"));
   expect(rows()).toHaveLength(2);
-  await user.click(screen.getByRole("button", { name: "Unread (1)" }));
+  await user.click(screen.getByRole("tab", { name: "Unread (1)" }));
   expect(rows()).toHaveLength(1);
 
   await user.click(screen.getByRole("button", { name: "Mark all as read" }));
@@ -157,7 +157,9 @@ it("counts unread notifications and filters the list to them", async () => {
     state: "read",
   });
   expect(screen.getByText("You have read everything")).toBeTruthy();
-  await user.click(screen.getByRole("button", { name: "All" }));
+  // The arrow keys go from one to the other.
+  screen.getByRole("tab", { name: "Unread (0)" }).focus();
+  await user.keyboard("{ArrowLeft}");
   expect(rows()).toHaveLength(2);
 });
 

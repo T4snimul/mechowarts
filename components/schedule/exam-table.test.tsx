@@ -542,7 +542,7 @@ it("shows a single weekly template with parallel labs across their periods", asy
   );
   const dialog = within(screen.getByRole("dialog"));
   expect(dialog.queryByLabelText("Repeat")).toBeNull();
-  expect(dialog.queryByRole("button", { name: "Vacation" })).toBeNull();
+  expect(dialog.queryByRole("tab")).toBeNull();
   expect(dialog.getByLabelText("Day").textContent).toContain("Wed");
   expect(dialog.getByLabelText("Start period").textContent).toContain("P4");
 });

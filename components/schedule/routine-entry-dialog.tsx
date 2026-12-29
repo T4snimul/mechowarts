@@ -26,6 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   DAY_OFFSETS,
   addDays,
@@ -86,6 +87,12 @@ import { useScheduleEdit } from "./use-schedule-draft";
 const PERIOD_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 type Template = "class" | "lab" | "test";
+const templateNames = {
+  class: "Class",
+  test: "Class test",
+  lab: typeNames.lab,
+  vacation: "Vacation",
+};
 type Props = {
   data: SemesterData;
   initial: {
@@ -120,6 +127,12 @@ export default function RoutineEntryDialog(props: Props) {
             ? "lab"
             : "class")),
   );
+  const fields =
+    template === "vacation" ? (
+      <VacationFields {...props} />
+    ) : (
+      <EntryFields {...props} key={template} template={template} />
+    );
   return (
     <Dialog
       open
@@ -171,40 +184,32 @@ export default function RoutineEntryDialog(props: Props) {
             </Link>
           )}
         </DialogHeader>
-        {!entry && !props.initial.courseId && !props.initial.vacation && (
-          <div
-            className={
-              props.weeklyOnly
-                ? "border-line grid grid-cols-2 gap-1 rounded-lg border p-1"
-                : "border-line grid grid-cols-2 gap-1 rounded-lg border p-1 sm:grid-cols-4"
-            }
+        {!entry && !props.initial.courseId && !props.initial.vacation ? (
+          <Tabs
+            value={template}
+            onValueChange={(next) => setTemplate(next as typeof template)}
           >
-            {(props.weeklyOnly
-              ? (["class", "lab"] as const)
-              : (["class", "test", "lab", "vacation"] as const)
-            ).map((t) => (
-              <Button
-                key={t}
-                size="sm"
-                aria-pressed={template === t}
-                variant={template === t ? "default" : "ghost"}
-                onClick={() => setTemplate(t)}
-              >
-                {t === "class"
-                  ? "Class"
-                  : t === "test"
-                    ? "Class test"
-                    : t === "lab"
-                      ? typeNames.lab
-                      : "Vacation"}
-              </Button>
-            ))}
-          </div>
-        )}
-        {template === "vacation" ? (
-          <VacationFields {...props} />
+            <TabsList
+              aria-label="What to add"
+              // All four fit on a small phone.
+              className="max-sm:group-data-horizontal/tabs:gap-4"
+            >
+              {(props.weeklyOnly
+                ? (["class", "lab"] as const)
+                : (["class", "test", "lab", "vacation"] as const)
+              ).map((t) => (
+                <TabsTrigger key={t} value={t}>
+                  {templateNames[t]}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {/* The fields come right after it, so it needs no stop of its own. */}
+            <TabsContent value={template} tabIndex={-1}>
+              {fields}
+            </TabsContent>
+          </Tabs>
         ) : (
-          <EntryFields {...props} key={template} template={template} />
+          fields
         )}
       </DialogContent>
     </Dialog>

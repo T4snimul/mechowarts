@@ -210,11 +210,11 @@ it("shows an individual entry to a student without editing controls", async () =
 it("switches templates and confirms an exam at the selected period", async () => {
   render(<ClassRoutineActions data={editable} shown={shown} />);
   fireEvent.click(screen.getByRole("button", { name: "Add entry" }));
-  fireEvent.click(screen.getByRole("button", { name: "Sessional" }));
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Sessional" }));
   expect(
     screen.getByRole("combobox", { name: "Periods" }).textContent,
   ).toContain("3");
-  fireEvent.click(screen.getByRole("button", { name: "Class test" }));
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Class test" }));
   fireEvent.click(screen.getByRole("button", { name: "Confirm test" }));
   expect(lastEdit()).toMatchObject({
     type: "saveTest",

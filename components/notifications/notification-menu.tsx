@@ -19,8 +19,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Note } from "@/lib/notifications/feed";
-import { cn } from "@/lib/utils";
 import NotificationItem from "./notification-item";
 import NotificationSettings from "./notification-settings";
 import { useNotifications } from "./use-notifications";
@@ -149,8 +149,12 @@ function Menu({ onNavigate }: { onNavigate: (href: string) => void }) {
 
   function renderList() {
     return (
-      <>
-        <div className="border-line shrink-0 border-b px-4 pt-3 pb-2">
+      <Tabs
+        value={unreadOnly ? "unread" : "all"}
+        onValueChange={(show) => setUnreadOnly(show === "unread")}
+        className="min-h-0 flex-1 gap-0"
+      >
+        <div className="border-line shrink-0 border-b px-4 pt-3">
           <div className="flex min-h-10 items-center justify-between gap-2">
             <PopoverTitle>Notifications</PopoverTitle>
             {!!listed.length && (
@@ -165,24 +169,11 @@ function Menu({ onNavigate }: { onNavigate: (href: string) => void }) {
             )}
           </div>
           <div className="flex items-center justify-between gap-2">
-            <div role="group" aria-label="Show" className="-ml-2 flex">
-              {([false, true] as const).map((only) => (
-                <Button
-                  key={String(only)}
-                  variant="ghost"
-                  size="xs"
-                  aria-pressed={unreadOnly === only}
-                  className={cn(
-                    unreadOnly === only
-                      ? "bg-selected text-action hover:bg-selected hover:text-action font-semibold"
-                      : "text-muted-foreground",
-                  )}
-                  onClick={() => setUnreadOnly(only)}
-                >
-                  {only ? `Unread (${unread.length})` : "All"}
-                </Button>
-              ))}
-            </div>
+            {/* Its line is the one below the whole heading. */}
+            <TabsList aria-label="Show" className="-mb-px border-b-0">
+              <TabsTrigger value="all">All</TabsTrigger>
+              <TabsTrigger value="unread">Unread ({unread.length})</TabsTrigger>
+            </TabsList>
             {!!unread.length && (
               <Button
                 variant="ghost"
@@ -195,7 +186,10 @@ function Menu({ onNavigate }: { onNavigate: (href: string) => void }) {
             )}
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <TabsContent
+          value={unreadOnly ? "unread" : "all"}
+          className="min-h-0 overflow-y-auto overscroll-contain rounded-none -outline-offset-2"
+        >
           {listed.length ? (
             <ul className="divide-line divide-y">
               {listed.map((note) => (
@@ -246,7 +240,7 @@ function Menu({ onNavigate }: { onNavigate: (href: string) => void }) {
               )}
             </div>
           )}
-        </div>
+        </TabsContent>
         {/* Below the list, so that nothing moves under the pointer. */}
         <div role="status" className="shrink-0">
           {!!cleared.length && (
@@ -280,7 +274,7 @@ function Menu({ onNavigate }: { onNavigate: (href: string) => void }) {
             className="text-muted-foreground size-4 shrink-0"
           />
         </button>
-      </>
+      </Tabs>
     );
   }
 

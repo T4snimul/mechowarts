@@ -16,7 +16,13 @@ afterEach(() => {
 });
 
 it("plays with K, and leaves Ctrl K and the browser's own keys alone", () => {
-  render(<Player lesson={readyLesson(lessons[0], 1)} onFinish={vi.fn()} />);
+  render(
+    <Player
+      lesson={readyLesson(lessons[0], 1)}
+      finished={false}
+      onFinish={vi.fn()}
+    />,
+  );
   const stage = screen.getByRole("group", { name: /^Lesson\. Space plays/ });
   const play = vi.mocked(HTMLMediaElement.prototype.play);
   for (const held of [{ ctrlKey: true }, { metaKey: true }])

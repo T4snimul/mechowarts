@@ -1,5 +1,5 @@
 import "server-only";
-import { clerkClient } from "@clerk/nextjs/server";
+import { createClerkClient } from "@clerk/nextjs/server";
 import { sql } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { getScheduleDb } from "@/db";
@@ -174,7 +174,11 @@ async function neon(): Promise<Meter[]> {
 
 async function clerk(): Promise<Meter[] | null> {
   if (guestMode()) return null;
-  const client = await clerkClient();
+  // Not clerkClient(): it reads the headers of the request, and Next refuses
+  // that inside an answer that is kept.
+  const client = createClerkClient({
+    secretKey: process.env.CLERK_SECRET_KEY,
+  });
   // Keys for testing are all a site without its own address can get.
   const testing =
     process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.startsWith("pk_test_");

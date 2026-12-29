@@ -140,15 +140,19 @@ export function timetableGaps(data: SemesterData) {
       !(count === 1 && slots[0].labGroup == null) &&
       (count !== 2 ||
         !slots.some((m) => m.labGroup === "first") ||
-        !slots.some((m) => m.labGroup === "second") ||
-        !course.labSwitchAfterWeek ||
-        course.labSwitchAfterWeek < 1 ||
-        course.labSwitchAfterWeek >= data.semester.targetTeachingWeeks)
+        !slots.some((m) => m.labGroup === "second"))
     )
       issues.push(
-        course.code +
-          " (one slot for all rolls, or one for each half and a swap week)",
+        course.code + " (one slot for all rolls, or one for each half)",
       );
+    // The halves only change places when somebody chose a week for it.
+    else if (
+      splitLab(course) &&
+      course.labSwitchAfterWeek != null &&
+      (course.labSwitchAfterWeek < 1 ||
+        course.labSwitchAfterWeek >= data.semester.targetTeachingWeeks)
+    )
+      issues.push(course.code + " (a swap week before the last week)");
   }
   return issues;
 }

@@ -723,13 +723,16 @@ it("requires three theory periods and swaps both lab slots after the selected te
     id: "extra",
     day: "Wed",
   });
-  expect(timetableIssue(data)).toContain(lab.code);
+  expect(timetableIssue(data)).toContain("one for each half");
   data.weeklyMeetings.push({
     ...slot,
     id: "other",
     day: "Tue",
     labGroup: "second",
   });
+  // Each half can keep its own day all semester.
+  expect(timetableIssue(data)).toBeNull();
+  lab.labSwitchAfterWeek = data.semester.targetTeachingWeeks;
   expect(timetableIssue(data)).toContain("swap week");
   lab.labSwitchAfterWeek = 2;
   expect(timetableIssue(data)).toBeNull();

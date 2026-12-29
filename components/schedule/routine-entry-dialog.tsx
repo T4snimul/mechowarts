@@ -611,11 +611,14 @@ function EntryFields({
                 type="number"
                 min={1}
                 max={semester.targetTeachingWeeks - 1}
+                placeholder="They never swap"
                 value={labSwitch}
                 onChange={(event) => setLabSwitch(event.target.value)}
               />
               <p className="text-muted-foreground text-sm">
-                Then the two halves change places.
+                {labSwitch
+                  ? "Then the two halves change places."
+                  : "Leave blank if each half keeps its day all semester."}
               </p>
             </div>
           )}

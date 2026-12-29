@@ -4,5 +4,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: siteUrl.href, priority: 1 },
     { url: new URL("/cover", siteUrl).href, priority: 0.8 },
+    { url: new URL("/privacy", siteUrl).href, priority: 0.3 },
   ];
 }

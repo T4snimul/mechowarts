@@ -17,6 +17,12 @@ export default function RootFooter() {
         >
           Make a report cover
         </Link>
+        <Link
+          href="/privacy"
+          className="text-primary inline-flex items-center gap-2"
+        >
+          Privacy
+        </Link>
         <a
           href="https://discord.gg/RTSYg9SbFZ"
           target="_blank"

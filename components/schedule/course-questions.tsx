@@ -28,6 +28,9 @@ export default function CourseQuestions({
 }) {
   const { rows } = questions;
   const tried = triedOf(rows);
+  const asked = exams.filter((exam) =>
+    rows.some(({ papers }) => papers.some((p) => p.exam === exam)),
+  );
   const list = { course, questions, from: "course" as const };
   return (
     <>
@@ -54,16 +57,15 @@ export default function CourseQuestions({
       <QuestionViews
         href={href + "&tab=questions"}
         views={[
-          { label: "Topics", content: <TopicList {...list} /> },
-          ...exams
-            .filter((exam) =>
-              rows.some(({ papers }) => papers.some((p) => p.exam === exam)),
-            )
-            .map((exam) => ({
-              name: exam,
-              label: examsName(exam),
-              content: <PaperList {...list} exam={exam} />,
-            })),
+          {
+            label: "Topics",
+            content: <TopicList {...list} beside={asked.length > 0} />,
+          },
+          ...asked.map((exam) => ({
+            name: exam,
+            label: examsName(exam),
+            content: <PaperList {...list} exam={exam} />,
+          })),
         ]}
       />
       <Link

@@ -11,6 +11,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import type { SemesterOption, SeriesOption } from "@/lib/schedule/types";
+import { cn } from "@/lib/utils";
 import SchedulePickers from "./schedule-pickers";
 
 /** Which series and semester a board shows. Small screens fold the choice. */
@@ -39,6 +40,15 @@ export default function BoardToolbar({
   );
   return (
     <Toolbar>
+      {/* The tabs that say it are on the other side of the bar. */}
+      <p
+        className={cn(
+          "text-section text-ink min-w-0 truncate lg:mr-2",
+          several && "max-sm:hidden",
+        )}
+      >
+        {tab?.label}
+      </p>
       {several ? (
         <>
           <div className="hidden min-w-0 gap-2 xl:flex">{pickers()}</div>
@@ -70,17 +80,11 @@ export default function BoardToolbar({
           </Popover>
         </>
       ) : (
-        <>
-          {/* On phones the button that shows the pages has no room for it. */}
-          <p className="text-section text-ink min-w-0 truncate pl-2.5 sm:hidden">
-            {tab?.label}
+        semester && (
+          <p className="text-muted-foreground truncate text-sm max-xl:hidden">
+            {series} Series · Semester {semester.level}
           </p>
-          {semester && (
-            <p className="text-muted-foreground truncate text-sm max-xl:hidden">
-              {series} Series · Semester {semester.level}
-            </p>
-          )}
-        </>
+        )
       )}
     </Toolbar>
   );

@@ -1,4 +1,5 @@
 import { lessonCounts } from "@/app/dashboard/questions/lessons";
+import type { ReactNode } from "react";
 import FoldChapters from "@/components/schedule/fold-chapters";
 import ListRow from "@/components/shared/list-row";
 import {
@@ -66,7 +67,18 @@ type List = {
  * The questions of a course by topic. Each chapter folds into one line, and
  * only the one that was practised last is open.
  */
-export function TopicList({ course, questions, from }: List) {
+export function TopicList({
+  course,
+  questions,
+  from,
+  note,
+  beside,
+}: List & {
+  /** Stands beside the button that opens all chapters. */
+  note?: ReactNode;
+  /** That button goes to the end of the row above, as in `Chapters`. */
+  beside?: boolean;
+}) {
   const parts = partsOf(questions);
   const lessons = lessonCounts(course, questions.chapters);
   const chapters = [...new Set(parts.map(({ chapter }) => chapter))].map(
@@ -119,6 +131,8 @@ export function TopicList({ course, questions, from }: List) {
         content,
       }))}
       first={[chapters.findIndex(({ last }) => last === latest)]}
+      note={note}
+      beside={beside}
       className="pl-7"
     />
   );

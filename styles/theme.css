@@ -413,7 +413,7 @@
   }
   @media (max-width: 39.99rem) {
     &[data-side="tools"]:has(.page-toolbar :is(button, a, input)) {
-      padding-inline: 0.5rem;
+      padding-right: 0.5rem;
     }
   }
   @media (max-width: 47.99rem) {

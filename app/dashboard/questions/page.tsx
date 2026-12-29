@@ -856,28 +856,31 @@ async function Bank({
         </>
       )}
       {!view && (
-        <div className="grid grid-cols-1 gap-3">
-          <div className="flex items-center justify-between gap-4">
-            {toLearn ? (
-              <Link
-                href={lessonsHref(course)}
-                className="section-link text-base"
-              >
-                See its {counted(toLearn, "lesson")}
-              </Link>
-            ) : (
-              <p className="text-muted-foreground text-base">
-                Open a topic, or practise several together.
-              </p>
-            )}
-            <PickTopics
-              key={"topics " + code}
-              course={code}
-              topics={pickable(partsOf(questions))}
-            />
-          </div>
-          <TopicList course={code} questions={questions} />
-        </div>
+        <TopicList
+          course={code}
+          questions={questions}
+          note={
+            <div className="flex flex-wrap items-center gap-x-4">
+              {toLearn ? (
+                <Link
+                  href={lessonsHref(course)}
+                  className="section-link text-base"
+                >
+                  See its {counted(toLearn, "lesson")}
+                </Link>
+              ) : (
+                <p className="text-muted-foreground text-base">
+                  Open a topic, or practise several together.
+                </p>
+              )}
+              <PickTopics
+                key={"topics " + code}
+                course={code}
+                topics={pickable(partsOf(questions))}
+              />
+            </div>
+          }
+        />
       )}
       {exam && <PaperList course={code} questions={questions} exam={exam} />}
     </>

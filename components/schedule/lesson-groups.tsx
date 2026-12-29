@@ -23,7 +23,7 @@ export default function LessonGroups({
   const all = shelves.flatMap(({ lessons }) => lessons);
   const testOnly = view === "test" && forTest.length > 0;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="relative flex flex-col gap-6">
       {forTest.length > 0 && (
         <FilterPills
           label="Which lessons"
@@ -54,6 +54,7 @@ export default function LessonGroups({
           }))}
           open={open}
           onOpen={setOpen}
+          beside={forTest.length > 0}
           className="pt-3 pb-8"
         />
       ) : (

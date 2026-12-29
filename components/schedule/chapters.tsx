@@ -8,6 +8,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { cn } from "@/lib/utils";
 
 type Chapter = {
   key: Key;
@@ -23,6 +24,7 @@ export default function Chapters({
   open,
   onOpen,
   note,
+  beside,
   className,
 }: {
   chapters: Chapter[];
@@ -31,14 +33,30 @@ export default function Chapters({
   onOpen: (open: Set<number>) => void;
   /** Stands beside the button that opens all of them. */
   note?: ReactNode;
+  /**
+   * The nearest `relative` box starts with a row that has room at its end, so
+   * the button goes there. Phones have no room, so there it stays above.
+   */
+  beside?: boolean;
   /** For what is inside a chapter. */
   className?: string;
 }) {
   const all = open.size === chapters.length;
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
-        <p className="text-muted-foreground text-sm">{note}</p>
+      <div
+        className={cn(
+          "flex items-center",
+          note
+            ? "flex-wrap justify-between gap-x-6 gap-y-1"
+            : // Alone it would take a whole row, so it uses the gap above.
+              "-mt-4 -mb-2 justify-end",
+          beside && "sm:absolute sm:top-0 sm:right-0 sm:m-0",
+        )}
+      >
+        {note && (
+          <div className="text-muted-foreground min-w-0 text-sm">{note}</div>
+        )}
         <Button
           variant="ghost"
           className="text-action -mx-3 px-3"

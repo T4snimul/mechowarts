@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from "react";
 import {
+  ArrowLeftRight,
   Check,
   ChevronDown,
-  Menu,
   MessageSquare,
-  SlidersHorizontal,
 } from "lucide-react";
 import NotificationMenu from "@/components/notifications/notification-menu";
 import PersonAvatar from "@/components/schedule/teacher-avatar";
@@ -145,6 +144,25 @@ export default function DashboardHeader({
       data-side={toolsFirst && !navigating ? "tools" : "pages"}
       className="border-line bg-sheet workspace-bar relative z-40 flex shrink-0 items-center gap-1 border-b px-4.5 lg:gap-4 lg:px-7.5"
     >
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-lg"
+        // It keeps its place between two pages with tools, so nothing jumps.
+        hidden={navigating && !tab?.href.startsWith("/dashboard/schedule/")}
+        aria-label={
+          toolsFirst ? title + ", show all pages" : "Tools for " + title
+        }
+        title={toolsFirst ? "Show all pages" : "Show the tools"}
+        className="bar-switch text-muted-foreground relative -ml-2 max-lg:mr-1 lg:-mr-2 lg:-ml-3"
+        onClick={() => setToolsFirst(!toolsFirst)}
+      >
+        <ArrowLeftRight className="size-5" aria-hidden />
+        <span
+          aria-hidden
+          className="bar-unread bg-action ring-sheet absolute top-1 right-1 size-3 rounded-full ring-2"
+        />
+      </Button>
       <div className="bar-pages flex min-w-0 flex-1 self-stretch">
         {many ? (
           <>
@@ -221,7 +239,7 @@ export default function DashboardHeader({
       <div
         hidden={guest}
         className={cn(
-          "bar-account flex shrink-0 items-center md:order-1 lg:gap-1",
+          "bar-account flex shrink-0 items-center lg:gap-1",
           guest && "hidden",
         )}
       >
@@ -291,26 +309,6 @@ export default function DashboardHeader({
           </PopoverContent>
         </Popover>
       </div>
-      {/* Last on phones, where the rest steps aside for the tools, so that it
-          stays under the thumb. */}
-      <Button
-        type="button"
-        variant="outline"
-        hidden={navigating}
-        aria-label={
-          toolsFirst ? title + ", show all pages" : "Tools for " + title
-        }
-        title={toolsFirst ? "Show all pages" : "Show the tools"}
-        className="bar-switch relative max-sm:w-11 max-sm:px-0"
-        onClick={() => setToolsFirst(!toolsFirst)}
-      >
-        {toolsFirst ? <Menu aria-hidden /> : <SlidersHorizontal aria-hidden />}
-        <span className="max-sm:hidden">{toolsFirst ? title : "Tools"}</span>
-        <span
-          aria-hidden
-          className="bar-unread bg-action ring-sheet absolute -top-1 -right-1 size-3 rounded-full ring-2"
-        />
-      </Button>
     </header>
   );
 }

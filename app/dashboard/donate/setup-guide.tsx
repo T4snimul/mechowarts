@@ -249,7 +249,8 @@ export default function SetupGuide({
         <ul className="list-disc space-y-2 pl-5 text-base">
           <li>
             <strong>Vercel{connected.vercel && ", connected"}:</strong> in
-            Account Settings, Tokens, make a token for only your team. Save it
+            Account Settings, Tokens, make a token for only your team, with all
+            its projects. One for a single project can’t read the usage. Save it
             as <Code>USAGE_VERCEL_TOKEN</Code>, and the Team ID from the team’s
             settings as <Code>USAGE_VERCEL_TEAM</Code>. The token can also
             change your projects, so never show it to anybody.

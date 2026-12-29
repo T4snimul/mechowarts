@@ -1,7 +1,6 @@
 /**
- * The class photos that ship with the app, in `data/class-photos`. Each opens
- * the album of its series. They are not in `public`, where anyone could open
- * them.
+ * The class photos, which open the album of their series. They are in the
+ * storage like every other photo, as "class-24" and so on.
  */
 export const classPhotos: Record<
   string,

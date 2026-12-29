@@ -6,7 +6,9 @@ import { memories } from "@/db/schema";
 import { guestMode, NOT_FOR_GUESTS } from "@/lib/guest-rules";
 import type { ScheduleAccess } from "@/lib/schedule/access";
 import { ActionError, runAction } from "@/lib/schedule/run-action";
+import { deleteFiles } from "@/lib/storage";
 import { memoryInput } from "./rules";
+import { pictureKeys } from "./words";
 
 /** This picture, if the person added it or runs its series. */
 function changeable(access: ScheduleAccess, id: string) {
@@ -43,10 +45,15 @@ export async function changeMemory(input: {
 
 export async function deleteMemory(input: { id: string }) {
   return runAction(async (access) => {
-    const gone = await getScheduleDb()
-      .delete(memories)
-      .where(changeable(access, input.id))
-      .returning({ id: memories.id });
-    if (!gone.length) throw new ActionError(GONE);
+    const own = changeable(access, input.id);
+    await getScheduleDb().transaction(async (tx) => {
+      const [gone] = await tx
+        .delete(memories)
+        .where(own)
+        .returning({ id: memories.id });
+      if (!gone) throw new ActionError(GONE);
+      // If this fails the photo stays in the album, and can be deleted again.
+      await deleteFiles(Object.values(pictureKeys(gone.id)));
+    });
   });
 }

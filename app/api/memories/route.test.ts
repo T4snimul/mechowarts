@@ -1,10 +1,9 @@
-import { PgDialect } from "drizzle-orm/pg-core";
 import sharp from "sharp";
 import { beforeEach, expect, it, vi } from "vitest";
 import { changeMemory, deleteMemory } from "@/lib/memories/actions";
 import { loadAlbum } from "@/lib/memories/data";
 import { MOST_SERIES_BYTES, UPLOAD_HEADER } from "@/lib/memories/words";
-import { GET } from "./[id]/[size]/route";
+import { getDashboardAccess } from "@/lib/schedule/dashboard-access";
 import { POST } from "./route";
 
 const state = vi.hoisted(() => ({
@@ -12,12 +11,30 @@ const state = vi.hoisted(() => ({
   /** Whether the administrator has admin editing on. */
   editing: false,
   used: { all: 0, here: 0 },
-  row: undefined as { data: Buffer; code: string } | undefined,
+  /** The photos of an album. */
+  rows: [] as { id: string; roll: string }[],
   mine: true,
   values: vi.fn(),
   where: vi.fn(),
 }));
+const storage = vi.hoisted(() => {
+  const files = new Map<string, Buffer>();
+  return {
+    on: true,
+    files,
+    storageReady: () => storage.on,
+    NO_STORAGE: "Tell the administrator.",
+    saveFile: vi.fn(async (key: string, data: Buffer) => {
+      files.set(key, data);
+    }),
+    deleteFiles: vi.fn(async (keys: string[]) =>
+      keys.forEach((key) => files.delete(key)),
+    ),
+    fileLink: vi.fn(async (key: string) => "link:" + key),
+  };
+});
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/storage", () => storage);
 vi.mock("next/headers", () => ({
   cookies: async () => ({
     get: () => (state.editing ? { value: "1" } : undefined),
@@ -48,10 +65,7 @@ vi.mock("@/db", () => {
         Object.assign(Promise.resolve([state.used]), {
           where: (where: unknown) => {
             state.where(where);
-            return Object.assign(
-              Promise.resolve(state.row ? [state.row] : []),
-              { orderBy: async () => [] },
-            );
+            return { orderBy: async () => state.rows };
           },
         }),
     }),
@@ -101,7 +115,9 @@ beforeEach(() => {
   state.access = student;
   state.editing = false;
   state.used = { all: 0, here: 0 };
-  state.row = { data: Buffer.from("webp"), code: "24" };
+  state.rows = [];
+  storage.on = true;
+  storage.files.clear();
   state.mine = true;
 });
 
@@ -148,69 +164,71 @@ it("lets the administrator add to every series that is there, and nobody else", 
   expect((await add({ series: "99" }))[0]).toBe(403);
 });
 
-const get = (id = ID, size = "small") =>
-  GET(new Request("http://site"), { params: Promise.resolve({ id, size }) });
-
-it("shows a photo only to who is signed in", async () => {
-  const response = await get();
-  expect(response.headers.get("content-type")).toBe("image/webp");
-  // Each device keeps it, but nothing in between does.
-  expect(response.headers.get("cache-control")).toMatch(/^private.*immutable$/);
-  expect(await response.text()).toBe("webp");
-  expect((await get("1")).status).toBe(404);
-  expect((await get(ID, "bytes")).status).toBe(404);
-  state.row = undefined;
-  expect((await get()).status).toBe(404);
-  state.access = null;
-  expect((await get()).status).toBe(401);
+it("keeps both pictures in the storage, and only facts in the database", async () => {
+  expect((await add())[0]).toBe(200);
+  const row = state.values.mock.lastCall![0];
+  expect(row).not.toHaveProperty("small");
+  expect(row).not.toHaveProperty("large");
+  expect([...storage.files.keys()]).toEqual([
+    `memories/${row.id}/small`,
+    `memories/${row.id}/large`,
+  ]);
+  const { format } = await sharp(
+    storage.files.get(`memories/${row.id}/large`),
+  ).metadata();
+  expect(format).toBe("webp");
 });
 
-it("keeps the photos of a series from every other series", async () => {
-  state.row = { data: Buffer.from("webp"), code: "23" };
-  for (const access of [
-    student,
-    { ...student, editableSeries: ["23"], contentSeries: ["23"] },
-  ]) {
-    state.access = access;
-    const response = await get();
-    expect([response.status, await response.text()]).toEqual([404, ""]);
-    expect(await loadAlbum(access as never, "23")).toEqual([]);
-  }
-  // The database is asked for the student's own series only.
-  const asked = new PgDialect().sqlToQuery(state.where.mock.lastCall![0]);
-  expect(asked.params).toEqual([ID, "24"]);
-  state.access = { ...student, ownSeries: "23" };
-  expect((await get()).status).toBe(200);
+it("leaves nothing behind when a photo can't be added", async () => {
+  state.used = { all: MOST_SERIES_BYTES, here: MOST_SERIES_BYTES };
+  expect((await add())[0]).toBe(409);
+  expect(storage.saveFile).toHaveBeenCalledTimes(2);
+  expect(storage.files.size).toBe(0);
+  state.used = { all: 0, here: 0 };
+  const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+  state.values.mockRejectedValueOnce(new Error("The database is away."));
+  expect((await add())[0]).toBe(500);
+  expect(storage.files.size).toBe(0);
+  storage.saveFile.mockRejectedValueOnce(new Error("The storage is away."));
+  state.values.mockClear();
+  expect((await add())[0]).toBe(500);
+  expect(state.values).not.toHaveBeenCalled();
+  quiet.mockRestore();
+  storage.on = false;
+  expect(await add()).toEqual([503, expect.stringMatching(/administrator/)]);
+});
+
+it("gives links to an album only to its own series", async () => {
+  state.rows = [{ id: ID, roll: "2408001" }];
+  const links = async (code: string) =>
+    (await loadAlbum((await getDashboardAccess())!, code)).map(
+      ({ small }) => small,
+    );
+  const own = ["link:memories/class-24/small", `link:memories/${ID}/small`];
+  expect(await links("24")).toEqual(own);
+  // Running the schedule of another series doesn't open its album.
+  state.access = {
+    ...student,
+    editableSeries: ["23"],
+    contentSeries: ["23"],
+  };
+  expect(await links("23")).toEqual([]);
   // The administrator is a student like any other until editing is on.
   state.access = { ...student, isAdmin: true };
-  expect((await get()).status).toBe(404);
+  expect(await links("23")).toEqual([]);
+  expect(await links("24")).toEqual(own);
   state.editing = true;
-  expect((await get()).status).toBe(200);
-});
-
-it("keeps the class photo of a series from the others too", async () => {
-  const [own] = await loadAlbum(student as never, "24");
-  expect(own.small).toBe("/api/memories/class-24/small");
-  for (const [size, format] of [
-    ["small", "webp"],
-    ["large", "jpeg"],
-  ]) {
-    const response = await get("class-24", size);
-    expect(response.headers.get("content-type")).toBe("image/" + format);
-    const about = await sharp(await response.arrayBuffer()).metadata();
-    expect(about.format).toBe(format);
-    // The page keeps the right room for it.
-    expect(about.width / about.height).toBeCloseTo(own.width / own.height, 1);
-    expect((await get("class-23", size)).status).toBe(404);
-  }
-  expect((await get("class-99")).status).toBe(404);
-  expect((await get("class-24", "../24")).status).toBe(404);
-  state.access = { ...student, isAdmin: true };
-  expect((await get("class-23")).status).toBe(404);
-  state.editing = true;
-  expect((await get("class-23")).status).toBe(200);
-  state.access = null;
-  expect((await get("class-24")).status).toBe(401);
+  expect(await links("23")).toHaveLength(2);
+  expect(await links("99")).toEqual([]);
+  expect(storage.fileLink).not.toHaveBeenCalledWith(
+    expect.stringContaining("99"),
+  );
+  vi.stubEnv("GUEST_DEMO", "on");
+  vi.stubEnv("CLERK_SECRET_KEY", "");
+  expect(await links("24")).toEqual([]);
+  vi.stubEnv("GUEST_DEMO", "");
+  storage.on = false;
+  expect(await links("24")).toEqual([]);
 });
 
 it("changes and deletes only what is one's own", async () => {
@@ -218,10 +236,16 @@ it("changes and deletes only what is one's own", async () => {
   expect(await changeMemory(change)).toMatchObject({ ok: true });
   expect(await deleteMemory({ id: ID })).toMatchObject({ ok: true });
   expect(state.where).toHaveBeenCalledTimes(2);
+  // Deleted means deleted: its pictures go too.
+  expect(storage.deleteFiles).toHaveBeenCalledExactlyOnceWith([
+    `memories/${ID}/small`,
+    `memories/${ID}/large`,
+  ]);
   // The database finds none that is theirs.
   state.mine = false;
   expect((await changeMemory(change)).error).toMatch(/not yours/);
   expect((await deleteMemory({ id: ID })).error).toMatch(/not yours/);
   expect((await deleteMemory({ id: "1" })).ok).toBe(false);
+  expect(storage.deleteFiles).toHaveBeenCalledTimes(1);
   expect((await changeMemory({ ...change, takenOn: "" })).ok).toBe(false);
 });

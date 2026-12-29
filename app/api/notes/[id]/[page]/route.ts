@@ -12,8 +12,10 @@ import {
   MOST_PAGES,
   MOST_UPLOAD_BYTES,
   PAGE_HEADER,
+  pageKey,
 } from "@/lib/notes/words";
 import { getScheduleAccess, noAccessReason } from "@/lib/schedule/access";
+import { saveFile, storageReady } from "@/lib/storage";
 
 type Context = { params: Promise<{ id: string; page: string }> };
 
@@ -31,11 +33,13 @@ const GONE = "These notes are no longer here. They may have been deleted.";
  * so an address typed in the browser or used by another site gets nothing.
  */
 async function read(request: Request, { params }: Context) {
-  const { id, page: text } = await params;
+  const { id: asked, page: text } = await params;
+  const id = asked.toLowerCase();
   const page = Number(text);
   const access = await getScheduleAccess();
   if (!access) return refuse(401, await noAccessReason());
-  if (!vaultReady()) return refuse(503, "Paid notes can’t be opened now.");
+  if (!vaultReady() || !storageReady())
+    return refuse(503, "Paid notes can’t be opened now.");
   if (
     !request.headers.get(PAGE_HEADER) ||
     !z.uuid().safeParse(id).success ||
@@ -99,7 +103,12 @@ export async function PUT(request: Request, context: Context) {
       await tx.execute(
         sql`select pg_advisory_xact_lock(hashtext('note pages'))`,
       );
-      const [still] = await tx.select({ id: notes.id }).from(notes).where(own);
+      // Held, so that it can't be published while its page is on the way.
+      const [still] = await tx
+        .select({ id: notes.id })
+        .from(notes)
+        .where(own)
+        .for("update");
       if (!still) return "This note was not found.";
       const other = sql`not (${notePages.noteId} = ${id} and ${notePages.page} = ${page})`;
       const total = (rows: SQL) =>
@@ -125,7 +134,6 @@ export async function PUT(request: Request, context: Context) {
         width: clean.width,
         height: clean.height,
         bytes: data.length,
-        data,
       };
       await tx
         .insert(notePages)
@@ -134,6 +142,8 @@ export async function PUT(request: Request, context: Context) {
           target: [notePages.noteId, notePages.page],
           set: values,
         });
+      // Without its file there is no page either.
+      await saveFile(pageKey(id, page), data, "application/octet-stream");
     });
     if (problem) return refuse(409, problem);
     return Response.json({ ok: true }, { headers });

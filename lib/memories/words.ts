@@ -4,9 +4,9 @@ export const LONGEST_CAPTION = 140;
 export const MOST_AT_ONCE = 40;
 /** One picture on its way to the server. */
 export const MOST_UPLOAD_BYTES = 3 * 1024 * 1024;
-/** All series together, and one of them. The database holds the rest too. */
-export const MOST_BYTES = 200 * 1024 * 1024;
-export const MOST_SERIES_BYTES = 60 * 1024 * 1024;
+/** All series together, and one of them. 10 GB of storage is free in all. */
+export const MOST_BYTES = 5 * 1024 * 1024 * 1024;
+export const MOST_SERIES_BYTES = 500 * 1024 * 1024;
 /** Sent with every new picture, so no other site can add one. */
 export const UPLOAD_HEADER = "x-mechowarts-memories";
 
@@ -26,6 +26,12 @@ export type Memory = {
   /** Whether this viewer may change or delete it. */
   mine: boolean;
 };
+
+/** Where the two pictures of a photo are in the storage. */
+export const pictureKeys = (id: string) => ({
+  small: `memories/${id}/small`,
+  large: `memories/${id}/large`,
+});
 
 export const photosText = (count: number) =>
   count + (count === 1 ? " photo" : " photos");

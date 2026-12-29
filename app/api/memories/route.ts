@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
 import { memories } from "@/db/schema";
@@ -9,10 +10,12 @@ import {
   MOST_BYTES,
   MOST_SERIES_BYTES,
   MOST_UPLOAD_BYTES,
+  pictureKeys,
   UPLOAD_HEADER,
 } from "@/lib/memories/words";
 import { noAccessReason } from "@/lib/schedule/access";
 import { getDashboardAccess } from "@/lib/schedule/dashboard-access";
+import { deleteFiles, NO_STORAGE, saveFile, storageReady } from "@/lib/storage";
 
 const refuse = (status: number, error: string) =>
   Response.json({ error }, { status });
@@ -23,6 +26,7 @@ export async function POST(request: Request) {
     const access = await getDashboardAccess();
     if (!access) return refuse(401, await noAccessReason());
     if (guestMode()) return refuse(403, NOT_FOR_GUESTS);
+    if (!storageReady()) return refuse(503, NO_STORAGE);
     if (!request.headers.get(UPLOAD_HEADER))
       return refuse(403, "Add photos from the Memories page.");
     if (Number(request.headers.get("content-length")) > MOST_UPLOAD_BYTES * 1.1)
@@ -42,32 +46,49 @@ export async function POST(request: Request) {
       return refuse(413, "This photo is too big.");
     const picture = await keepPicture(Buffer.from(await photo.arrayBuffer()));
     if (!picture) return refuse(415, "This is not a photo we can read.");
-    const full = await getScheduleDb().transaction(async (tx) => {
-      // One at a time, so two uploads can't both take the last free space.
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('memories'))`);
-      const total = sql<number>`coalesce(sum(${memories.bytes}), 0)`.mapWith(
-        Number,
-      );
-      const [used] = await tx
-        .select({
-          all: total,
-          here: sql<number>`coalesce(sum(${memories.bytes}) filter (where ${eq(memories.seriesCode, code)}), 0)`.mapWith(
-            Number,
-          ),
-        })
-        .from(memories);
-      if (used.here + picture.bytes > MOST_SERIES_BYTES)
-        return `The album of ${code} Series is full. Delete some photos first.`;
-      if (used.all + picture.bytes > MOST_BYTES)
-        return "There is no room for more photos right now. Tell the administrator.";
-      await tx.insert(memories).values({
-        ...read.data,
-        ...picture,
-        seriesCode: code,
-        roll: access.studentId.slice(8),
+    const { small, large, ...facts } = picture;
+    const id = randomUUID();
+    const keys = pictureKeys(id);
+    let added = false;
+    try {
+      await Promise.all([
+        saveFile(keys.small, small, "image/webp"),
+        saveFile(keys.large, large, "image/webp"),
+      ]);
+      const full = await getScheduleDb().transaction(async (tx) => {
+        // One at a time, so two uploads can't both take the last free space.
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtext('memories'))`,
+        );
+        const total = sql<number>`coalesce(sum(${memories.bytes}), 0)`.mapWith(
+          Number,
+        );
+        const [used] = await tx
+          .select({
+            all: total,
+            here: sql<number>`coalesce(sum(${memories.bytes}) filter (where ${eq(memories.seriesCode, code)}), 0)`.mapWith(
+              Number,
+            ),
+          })
+          .from(memories);
+        if (used.here + facts.bytes > MOST_SERIES_BYTES)
+          return `The album of ${code} Series is full. Delete some photos first.`;
+        if (used.all + facts.bytes > MOST_BYTES)
+          return "There is no room for more photos right now. Tell the administrator.";
+        await tx.insert(memories).values({
+          ...read.data,
+          ...facts,
+          id,
+          seriesCode: code,
+          roll: access.studentId.slice(8),
+        });
       });
-    });
-    return full ? refuse(409, full) : Response.json({ ok: true });
+      if (full) return refuse(409, full);
+      added = true;
+    } finally {
+      if (!added) await deleteFiles(Object.values(keys)).catch(() => {});
+    }
+    return Response.json({ ok: true });
   } catch (error) {
     console.error(
       "Adding a memory failed:",

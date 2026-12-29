@@ -4,10 +4,13 @@ export const LOWEST_NOTE_PRICE = 10;
 export const HIGHEST_NOTE_PRICE = 2000;
 export const MOST_PAGES = 100;
 export const MOST_LINKS = 10;
-/** A note, one person, and everyone. The database has to hold the rest too. */
+/** A note, one person, and everyone. 10 GB of storage is free in all. */
 export const MOST_NOTE_BYTES = 20 * 1024 * 1024;
-export const MOST_OWNER_BYTES = 60 * 1024 * 1024;
-export const MOST_BYTES = 200 * 1024 * 1024;
+export const MOST_OWNER_BYTES = 200 * 1024 * 1024;
+export const MOST_BYTES = 3 * 1024 * 1024 * 1024;
+/** Where a page is in the storage. */
+export const pageKey = (noteId: string, page: number) =>
+  `notes/${noteId}/${page}`;
 /** One picture on its way to the server. */
 export const MOST_UPLOAD_BYTES = 3 * 1024 * 1024;
 

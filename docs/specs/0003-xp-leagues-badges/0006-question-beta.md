@@ -12,7 +12,7 @@ It comes before the championship. A championship needs answers that can be trust
 - **Written** is new. The student works it out on paper, opens the solution, and says how it went.
 - A question knows the papers it was in (`papers`: year, final or class test, and part, such as 6(b)), its marks, and its topic.
 - Texts can hold formulas (`$x$`, or `$$x$$` on its own line), **bold** words, `code`, blocks of code, tables, and pictures as `{{name}}`.
-- Pictures live in `question_figures`. A drawing is an SVG kept gzipped. A photo from a student is made into a new WebP first, so nothing hidden in the file is kept. The same picture is stored once. Only signed in students can load one.
+- `question_figures` has a row for each picture, and the file is in the storage as `questions/<hash>`. Whoever imports pictures adds both. A drawing is an SVG kept gzipped. A photo from a student is made into a new WebP first, so nothing hidden in the file is kept. The same picture is stored once. Only signed in students can load one.
 
 ## Practice
 

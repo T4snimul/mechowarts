@@ -18,9 +18,9 @@ Two new tabs in People. **Alumni** shows the graduates of the department, first 
 - **AC-7**: A second view shows graduates by series. Somebody who shares neither a workplace nor a profile is not shown.
 - **AC-8**: Only the students of a series can look at its album and add photos to it, also after they graduate. A student who studies with another series after a re-add has the album of that series. The administrator sees only their own too, until they turn on admin editing in My profile. Then every album opens, to take away what should not be there.
 - **AC-9**: Up to 40 photos can be chosen at a time, each with a caption if they like and a day. The day is read from the photo.
-- **AC-10**: A photo is made smaller in the browser. The server makes its own pictures of it and drops everything hidden in it, such as the place. Its address only answers who may see the album. To anyone else the photo is not there.
+- **AC-10**: A photo is made smaller in the browser. The server makes its own pictures of it and drops everything hidden in it, such as the place. The storage is closed to everyone. Only the album page gives links to its photos, after it has checked who is asking. A link opens one photo for whoever has it, and stops working within two days.
 - **AC-11**: Who added a photo, the class representative of the series and the administrator can change its caption and day, or delete it.
-- **AC-12**: One series may use 60 MB and all albums together 200 MB, about 170 and 600 photos.
+- **AC-12**: One series may use 500 MB and all albums together 5 GB, about 1,400 and 14,000 photos.
 - **AC-13**: An album opens with a cover that slowly moves through some of its photos, then shows all of them by year, in rows of one height. A photo opens on the whole screen. Watch plays the album from the first day to the last.
 - **AC-14**: Everything works by keyboard, at 320px wide, in dark mode and with reduced motion, and both tabs have guides. Both are closed to guests.
 
@@ -30,30 +30,30 @@ Two new tabs in People. **Alumni** shows the graduates of the department, first 
 - **Cities, not addresses.** A city is enough to say where somebody works, and nobody's address is kept. The list is made from GeoNames, with the small towns where our engineers work, such as Rooppur and Matarbari. The server finds the place again itself, so nobody can send a made up one.
 - **Adding a workplace is the choice to be seen.** It needs no second setting. The rest of a profile keeps its own.
 - **A mark on the series, not on each student.** It is one press a year, and the series after a re-add is known already.
-- **Photos in the database for now**, as paid notes are. The limits in **AC-12** protect the rest of the app. Each picture is loaded once by each device. A file service can replace the two picture columns later.
-- **The class photos** of 21 to 24 Series were in the app already. Each opens the album of its series. They are files in `data/class-photos`, not in the database, and follow **AC-8** like every other photo.
+- **Photos in Cloudflare R2**, in one private bucket with the pages of paid notes and the pictures of questions. The administrator chose it. It takes nothing for sending photos out, while the free plans of Neon and Vercel stop the whole app after 5 GB and 10 GB in a month. 10 GB of storage is free, and the limits here and in [Notes](../0005-notes/index.md) stay below that together.
+- **Links instead of sending each photo through the app.** The page has already checked the series, so the browser can load the photos from Cloudflare itself. A link is the same all day, so a device loads a photo once a day at most. Whoever passes a link on could pass the photo on as well.
+- **The class photos** of 21 to 24 Series each open the album of their series. They are in the same bucket, as `class-21` to `class-24`, and follow **AC-8** like every other photo.
 
 ## Data
 
-| Table        | Main fields                                                                                                                 | Rules                                         |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `series`     | `graduated`                                                                                                                 | No, until the administrator marks it          |
-| `workplaces` | `roll`, `name`, `company`, `job`, `city`, `country`, `lat`, `lng`, `saved_by`                                               | One for each roll                             |
-| `memories`   | `id`, `series_code`, `roll`, `caption`, `taken_on`, `width`, `height`, `blur`, `bytes`, `small`, `large` (the two pictures) | Never read `small` and `large` with the lists |
+| Table        | Main fields                                                                            | Rules                                                         |
+| ------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `series`     | `graduated`                                                                            | No, until the administrator marks it                          |
+| `workplaces` | `roll`, `name`, `company`, `job`, `city`, `country`, `lat`, `lng`, `saved_by`          | One for each roll                                             |
+| `memories`   | `id`, `series_code`, `roll`, `caption`, `taken_on`, `width`, `height`, `blur`, `bytes` | The pictures are the files `memories/<id>/small` and `/large` |
 
 `public/map/world.json` and `data/places.json` are made by `scripts/map/build.mjs`. Its first lines say where the sources are. The shapes are from Natural Earth (public domain). The cities are from GeoNames (CC BY 4.0), which the map names.
 
 ## Actions
 
-| Action                          | Who                         | Main errors                               |
-| ------------------------------- | --------------------------- | ----------------------------------------- |
-| `setGraduated`                  | Administrator               |                                           |
-| `saveWorkplace`                 | The graduate, administrator | Not graduated yet, a city not in the list |
-| `removeWorkplace`               | The graduate, administrator |                                           |
-| `GET /api/places`               | Anyone                      |                                           |
-| `POST /api/memories`            | As in **AC-8**              | Another series, not a photo, album full   |
-| `GET /api/memories/[id]/[size]` | As in **AC-8**              | Not found, also for another series        |
-| `changeMemory`, `deleteMemory`  | As in **AC-11**             | Not theirs                                |
+| Action                         | Who                         | Main errors                               |
+| ------------------------------ | --------------------------- | ----------------------------------------- |
+| `setGraduated`                 | Administrator               |                                           |
+| `saveWorkplace`                | The graduate, administrator | Not graduated yet, a city not in the list |
+| `removeWorkplace`              | The graduate, administrator |                                           |
+| `GET /api/places`              | Anyone                      |                                           |
+| `POST /api/memories`           | As in **AC-8**              | Another series, not a photo, album full   |
+| `changeMemory`, `deleteMemory` | As in **AC-11**             | Not theirs                                |
 
 ## Build plan
 
@@ -63,5 +63,4 @@ Two new tabs in People. **Alumni** shows the graduates of the department, first 
 
 ## Follow-up
 
-- A file service for photos and notes, once the albums fill up.
 - Tell a series in the bell when it is marked, so that its graduates add their workplace.

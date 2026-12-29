@@ -7,11 +7,12 @@ import { noteLinks, notePages, notePurchases, notes } from "@/db/schema";
 import type { ScheduleAccess } from "@/lib/schedule/access";
 import { topicNames } from "@/lib/schedule/curriculum";
 import { ActionError, errorCode, runAction } from "@/lib/schedule/run-action";
+import { deleteFiles, NO_STORAGE, storageReady } from "@/lib/storage";
 import { tellDeleted, type Tx } from "./buyers";
 import { courseFiles, owners } from "./data";
 import { noteInput, referenceInput, type NoteInput } from "./rules";
 import { vaultReady } from "./vault";
-import { MOST_PAGES } from "./words";
+import { MOST_PAGES, pageKey } from "./words";
 
 const GONE = "This note is no longer here.";
 
@@ -33,6 +34,18 @@ async function holdNote(tx: Tx, id: string) {
     .for("update");
   if (!note) throw new ActionError(GONE);
   return note;
+}
+
+/**
+ * Forgets the pages after this one. Answers with their files, to delete once
+ * nothing else can go wrong: files don't come back with the rest.
+ */
+async function dropPages(tx: Tx, id: string, after = 0) {
+  const gone = await tx
+    .delete(notePages)
+    .where(and(eq(notePages.noteId, id), gt(notePages.page, after)))
+    .returning({ page: notePages.page });
+  return gone.map(({ page }) => pageKey(id, page));
 }
 
 async function holdOwn(tx: Tx, id: string, roll: string) {
@@ -60,6 +73,7 @@ export async function saveNote(input: { id?: string; note: NoteInput }) {
     const roll = rollOf(access);
     if (kind === "paid" && !vaultReady())
       throw new ActionError("Paid notes are not set up yet.");
+    if (kind === "paid" && !storageReady()) throw new ActionError(NO_STORAGE);
     const [topics, files] = await Promise.all([
       topicNames(course),
       courseFiles(access, course),
@@ -133,7 +147,7 @@ export async function startPages(id: string) {
       const note = await holdOwn(tx, id, rollOf(access));
       if (note.state !== "draft")
         throw new ActionError("The pages of a published note can’t change.");
-      await tx.delete(notePages).where(eq(notePages.noteId, note.id));
+      await deleteFiles(await dropPages(tx, note.id));
     });
     return undefined;
   });
@@ -147,10 +161,9 @@ export async function finishPages(input: { id: string; pages: number }) {
       const note = await holdOwn(tx, input.id, rollOf(access));
       if (note.state !== "draft")
         throw new ActionError("The pages of a published note can’t change.");
-      await tx
-        .delete(notePages)
-        .where(and(eq(notePages.noteId, note.id), gt(notePages.page, pages)));
+      const files = await dropPages(tx, note.id, pages);
       await wholeNote(tx, note.id, pages);
+      await deleteFiles(files);
     });
     return undefined;
   });
@@ -219,9 +232,11 @@ export async function removeNote(id: string) {
           .where(eq(notes.id, note.id));
         return { kept: true };
       }
+      const files = await dropPages(tx, note.id);
       await tx.delete(notes).where(eq(notes.id, note.id));
       if (!mine && directory)
         await tellDeleted(tx, note, buyers, directory.person(note.roll).name);
+      await deleteFiles(files);
       return { kept: false };
     });
   });

@@ -1,14 +1,13 @@
 import "server-only";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { and, asc, eq } from "drizzle-orm";
-import { z } from "zod";
+import { asc, eq } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
 import { memories } from "@/db/schema";
+import { guestMode } from "@/lib/guest-rules";
 import { canEditSeries, type ScheduleAccess } from "@/lib/schedule/access";
+import { fileLink, storageReady } from "@/lib/storage";
 import { studentDirectory } from "@/lib/student-directory";
 import { classPhotos } from "./class-photos";
-import type { Memory } from "./words";
+import { pictureKeys, type Memory } from "./words";
 
 /**
  * An album is only for the series itself, to look at and to add to. The
@@ -19,18 +18,20 @@ export const canSeeAlbum = (access: ScheduleAccess, code: string) =>
   access.configuredSeriesCodes.includes(code) &&
   (access.isAdmin || access.ownSeries === code);
 
-const address = (id: string) => ({
-  small: `/api/memories/${id}/small`,
-  large: `/api/memories/${id}/large`,
-});
+/** Links to both pictures. They open for anyone who has them, so ask first. */
+async function links(id: string) {
+  const { small, large } = pictureKeys(id);
+  const [first, second] = await Promise.all([fileLink(small), fileLink(large)]);
+  return { small: first, large: second };
+}
 
-function classPhoto(code: string): Memory[] {
+async function classPhoto(code: string): Promise<Memory[]> {
   const photo = classPhotos[code];
   if (!photo) return [];
   return [
     {
       ...photo,
-      ...address("class-" + code),
+      ...(await links("class-" + code)),
       id: "class-" + code,
       caption: `Mechatronics, ${code} Series`,
       takenOn: null,
@@ -42,7 +43,7 @@ function classPhoto(code: string): Memory[] {
 
 /** The album of a series, from the class photo and the first day to the last. */
 export async function loadAlbum(access: ScheduleAccess, code: string) {
-  if (!canSeeAlbum(access, code)) return [];
+  if (!canSeeAlbum(access, code) || guestMode() || !storageReady()) return [];
   const roll = access.studentId.slice(8);
   const [rows, { people }] = await Promise.all([
     getScheduleDb()
@@ -63,45 +64,14 @@ export async function loadAlbum(access: ScheduleAccess, code: string) {
   const names = new Map(people.map((person) => [person.roll, person.name]));
   const runs = canEditSeries(access, code);
   return [
-    ...classPhoto(code),
-    ...rows.map(({ roll: by, ...row }): Memory => ({
-      ...row,
-      ...address(row.id),
-      by: names.get(by) ?? by,
-      mine: runs || by === roll,
-    })),
+    ...(await classPhoto(code)),
+    ...(await Promise.all(
+      rows.map(async ({ roll: by, ...row }): Promise<Memory> => ({
+        ...row,
+        ...(await links(row.id)),
+        by: names.get(by) ?? by,
+        mine: runs || by === roll,
+      })),
+    )),
   ];
-}
-
-/** One picture, if this person may see its album. */
-export async function loadPicture(
-  access: ScheduleAccess,
-  id: string,
-  size: "small" | "large",
-) {
-  const code = /^class-(\d\d)$/.exec(id)?.[1];
-  if (code) {
-    if (!classPhotos[code] || !canSeeAlbum(access, code)) return;
-    const [end, type] =
-      size === "small" ? [".webp", "image/webp"] : [".jpg", "image/jpeg"];
-    const file = join(
-      process.cwd(),
-      "data/class-photos",
-      `${code}-${size}${end}`,
-    );
-    return { data: await readFile(file), type };
-  }
-  if (!z.uuid().safeParse(id).success) return;
-  // Only its own column is read, so nothing loads for nothing.
-  const [row] = await getScheduleDb()
-    .select({ data: memories[size], code: memories.seriesCode })
-    .from(memories)
-    .where(
-      and(
-        eq(memories.id, id),
-        access.isAdmin ? undefined : eq(memories.seriesCode, access.ownSeries),
-      ),
-    );
-  if (row && canSeeAlbum(access, row.code))
-    return { data: row.data, type: "image/webp" };
 }

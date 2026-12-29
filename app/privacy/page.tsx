@@ -138,8 +138,8 @@ export default function PrivacyPage() {
             <p>
               Your class representative and the administrator also see who asked
               for an account, to approve it. The few people who run the app can
-              reach its database. They open it only to keep the app working or
-              to help you.
+              reach its database and files. They open them only to keep the app
+              working or to help you.
             </p>
           </Section>
 
@@ -184,6 +184,12 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <strong>Neon</strong> keeps our database, in Singapore.
+              </li>
+              <li>
+                <strong>Cloudflare</strong> keeps the photos of the albums, the
+                pages of paid notes and the pictures in questions, in Asia. The
+                storage is closed to the public. A link to a photo in an album
+                stops working within two days.
               </li>
               <li>
                 <strong>Vercel</strong> runs the site and counts visits to each

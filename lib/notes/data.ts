@@ -14,7 +14,9 @@ import {
   semesters,
 } from "@/db/schema";
 import type { ScheduleAccess } from "@/lib/schedule/access";
+import { openFile } from "@/lib/storage";
 import { studentDirectory } from "@/lib/student-directory";
+import { pageKey } from "./words";
 
 const MOST = 200;
 
@@ -262,11 +264,7 @@ export async function lockedPage(
 ) {
   const found = await noteAccess(access, id);
   if (!found || (page !== 1 && !found.full)) return null;
-  const [row] = await getScheduleDb()
-    .select({ data: notePages.data })
-    .from(notePages)
-    .where(and(eq(notePages.noteId, id), eq(notePages.page, page)));
-  return row?.data ?? null;
+  return openFile(pageKey(found.note.id, page));
 }
 
 /** Slides and books of a course that this student can already open. */

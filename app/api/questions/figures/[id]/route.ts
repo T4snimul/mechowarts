@@ -2,7 +2,9 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getScheduleDb } from "@/db";
 import { questionFigures } from "@/db/schema";
+import { figureKey } from "@/lib/questions/figure-key";
 import { getScheduleAccess } from "@/lib/schedule/access";
+import { openFile } from "@/lib/storage";
 
 const headers = {
   // A picture never changes: a new one gets a new address.
@@ -25,11 +27,12 @@ export async function GET(
     if (!z.uuid().safeParse(id).success) return refuse(404);
     if (!(await getScheduleAccess())) return refuse(401);
     const [figure] = await getScheduleDb()
-      .select({ type: questionFigures.type, data: questionFigures.data })
+      .select({ type: questionFigures.type, hash: questionFigures.hash })
       .from(questionFigures)
       .where(eq(questionFigures.id, id));
-    if (!figure) return refuse(404);
-    return new Response(new Uint8Array(figure.data), {
+    const picture = figure && (await openFile(figureKey(figure.hash)));
+    if (!picture) return refuse(404);
+    return new Response(new Uint8Array(picture), {
       headers: {
         ...headers,
         ...(figure.type === "svg"

@@ -29,10 +29,6 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  // Read by the server, which only gives them to the right series.
-  outputFileTracingIncludes: {
-    "/api/memories/**": ["./data/class-photos/*"],
-  },
   // Short, browser-local reuse for repeat navigations. Mutations refresh the router.
   experimental: {
     staleTimes: { dynamic: 60, static: 60 },

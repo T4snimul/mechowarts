@@ -3,7 +3,9 @@ import { and, count, eq, gte } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
 import { questionFigures } from "@/db/schema";
 import { cleanPicture } from "@/lib/notes/pictures";
+import { figureKey } from "@/lib/questions/figure-key";
 import { getScheduleAccess } from "@/lib/schedule/access";
+import { NO_STORAGE, saveFile, storageReady } from "@/lib/storage";
 
 const MOST_BYTES = 3_000_000;
 const MOST_A_DAY = 30;
@@ -16,6 +18,7 @@ export async function POST(request: Request) {
   try {
     const access = await getScheduleAccess();
     if (!access) return refuse(401, "Sign in again to add a picture.");
+    if (!storageReady()) return refuse(503, NO_STORAGE);
     // Another site can't send this type without asking first.
     if (request.headers.get("content-type") !== "application/octet-stream")
       return refuse(415, "This is not a picture we can read.");
@@ -40,10 +43,10 @@ export async function POST(request: Request) {
     if (today >= MOST_A_DAY)
       return refuse(429, "You have added a lot of pictures today.");
     const hash = createHash("sha256").update(clean.data).digest("hex");
-    const values = { hash, type: "webp" as const, data: clean.data };
+    await saveFile(figureKey(hash), clean.data, "image/webp");
     const [figure] = await db
       .insert(questionFigures)
-      .values({ ...values, addedBy: roll })
+      .values({ hash, type: "webp", addedBy: roll })
       // The same picture again: answer with the one we have.
       .onConflictDoUpdate({ target: questionFigures.hash, set: { hash } })
       .returning({ id: questionFigures.id });

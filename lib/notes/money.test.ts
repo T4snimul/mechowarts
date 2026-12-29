@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { bellNews, notePurchases, notes } from "@/db/schema";
+import { bellNews, notePages, notePurchases, notes } from "@/db/schema";
 import { removeNote, sendPayment } from "./actions";
 import { tellWaitingBuyers, type Tx } from "./buyers";
 import { listNotes, loadNote } from "./data";
@@ -9,11 +9,13 @@ const mocks = vi.hoisted(() => ({
   adds: [] as [unknown, unknown][],
   sets: [] as unknown[],
   deleted: [] as unknown[],
+  files: vi.fn(async () => {}),
   access: { studentId: "student:2408001", isAdmin: false },
   directory: { people: [] as object[], incomplete: false },
   google: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/storage", () => ({ deleteFiles: mocks.files }));
 vi.mock("@/lib/student-directory", () => ({
   studentDirectory: async () => mocks.directory,
   verifiedClerkStudent: mocks.google,
@@ -53,7 +55,7 @@ vi.mock("@/db", () => {
     }),
     delete: (table: unknown) => {
       mocks.deleted.push(table);
-      return chain(() => []);
+      return chain(() => mocks.rows.get(table) ?? []);
     },
     transaction: async (run: (tx: unknown) => Promise<unknown>) => run(db),
   };
@@ -86,6 +88,7 @@ beforeEach(() => {
   mocks.adds = [];
   mocks.sets = [];
   mocks.deleted = [];
+  mocks.files.mockClear();
   mocks.directory = { people: [owner], incomplete: false };
   mocks.google.mockReset().mockResolvedValue(undefined);
   as("2408001");
@@ -97,8 +100,13 @@ it("tells everyone who sent money when the administrator deletes a note", async 
     { ...payment, state: "paid" },
     { ...payment, roll: "2408003", reference: "ZZP4X7K2QM", state: "waiting" },
   ]);
+  mocks.rows.set(notePages, [{ page: 1 }, { page: 2 }]);
   expect(await removeNote(id)).toMatchObject({ ok: true });
-  expect(mocks.deleted).toEqual([notes]);
+  expect(mocks.deleted).toEqual([notePages, notes]);
+  expect(mocks.files).toHaveBeenCalledExactlyOnceWith([
+    `notes/${id}/1`,
+    `notes/${id}/2`,
+  ]);
   expect(news().map(({ roll }) => roll)).toEqual([
     owner.roll,
     "2408002",
@@ -114,6 +122,7 @@ it("keeps a note for its buyers when the owner deletes it", async () => {
   mocks.rows.set(notePurchases, [{ ...payment, state: "paid" }]);
   expect(await removeNote(id)).toMatchObject({ data: { kept: true } });
   expect(mocks.deleted).toEqual([]);
+  expect(mocks.files).not.toHaveBeenCalled();
   expect(mocks.sets).toMatchObject([{ state: "archived" }]);
 
   mocks.rows.set(notePurchases, [{ ...payment, state: "refused" }]);

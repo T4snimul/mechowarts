@@ -20,7 +20,7 @@ import {
   serialize,
   viewer,
 } from "./queries";
-import { GROUP, MESSAGE_LIMIT } from "./model";
+import { GROUP, MESSAGE_LIMIT, settledUpTo } from "./model";
 
 const threadSchema = z.union([
   z.literal(GROUP),
@@ -39,25 +39,30 @@ const sendSchema = z.object({
     .refine((text) => !text.includes("\0")),
 });
 
-export async function refreshChat(thread: string) {
+/**
+ * What the page shows of Chat. It asks every few seconds, so it sends back
+ * `upTo` from the last answer, and only gets the messages after that one.
+ */
+export async function refreshChat(thread: string, had?: number) {
   const me = await viewer();
+  const after = z.number().int().nonnegative().optional().parse(had);
   const [page, previews, groups, online] = await Promise.all([
-    history(me, threadSchema.parse(thread)),
-    inbox(me),
+    history(me, threadSchema.parse(thread), { after }),
+    inbox(me, { after }),
     myGroups(me),
     onlineRolls(),
   ]);
-  return { ...page, previews, me, groups, online };
+  // The latest of all conversations, so also of this one.
+  const upTo = settledUpTo(previews, Date.now(), after);
+  return { ...page, previews, me, groups, online, upTo };
 }
 export async function olderMessages(thread: string, before: number) {
   const me = await viewer();
   return {
     me,
-    ...(await history(
-      me,
-      threadSchema.parse(thread),
-      z.number().int().positive().parse(before),
-    )),
+    ...(await history(me, threadSchema.parse(thread), {
+      before: z.number().int().positive().parse(before),
+    })),
   };
 }
 export async function sendMessage(input: z.input<typeof sendSchema>) {

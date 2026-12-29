@@ -101,11 +101,49 @@ it.each([
   ["1-1", 0],
 ])("lists the questions of a %s course: %i", async (level, count) => {
   mocks.results.push(
+    [{ print: level }],
     [{ title: "A course", syllabus: "", level }],
-    [{ id, kind: "written", topicKey: null, papers: [], right: null }],
+    [],
+    [],
+    [{ id, kind: "written", topicKey: null, papers: [] }],
+    [{ print: level }],
   );
   const { rows } = await courseQuestions(access, "MTE 0000");
   expect(rows).toHaveLength(count);
+});
+
+it("reads the list of a course again only when it changed", async () => {
+  const course = [{ title: "A course", syllabus: "", level: "2-2" }];
+  const one = { id, kind: "choice", topicKey: null, papers: [] };
+  const at = new Date();
+  const open = async (...results: unknown[][]) => {
+    mocks.results.push(...results);
+    const { rows } = await courseQuestions(access, "MTE 0001");
+    expect(mocks.results).toHaveLength(0);
+    return rows;
+  };
+  const untouched = { right: null, triedAt: null, saved: null, savedAt: null };
+  expect(
+    await open([{ print: "a" }], course, [], [], [one], [{ print: "a" }]),
+  ).toEqual([{ ...one, ...untouched }]);
+  // The list is kept, and never what a student did with it.
+  expect(
+    await open(
+      [{ print: "a" }],
+      course,
+      [{ id, right: false, at }],
+      [{ id, saved: true, at }],
+    ),
+  ).toEqual([{ ...one, right: false, triedAt: at, saved: true, savedAt: at }]);
+  expect(await open([{ print: "a" }], course, [], [])).toEqual([
+    { ...one, ...untouched },
+  ]);
+  // Somebody saved a question while it was read, so it is not kept.
+  const two = { ...one, kind: "number" };
+  for (let time = 0; time < 2; time++)
+    expect(
+      await open([{ print: "b" }], course, [], [], [two], [{ print: "c" }]),
+    ).toEqual([{ ...two, ...untouched }]);
 });
 
 it("never marks, rates, saves or reports a question of another semester", async () => {

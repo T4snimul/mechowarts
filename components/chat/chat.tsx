@@ -697,16 +697,24 @@ function Transcript({
   useEffect(() => {
     let stopped = false,
       busy = false;
+    // The first time it asks for everything, and then for what is new.
+    let upTo: number | undefined;
+    let rooms: Set<string> | undefined;
     async function refresh() {
       if (busy || document.hidden) return;
       busy = true;
       try {
-        const result = await refreshChat(thread);
+        const result = await refreshChat(thread, upTo);
         if (stopped) return;
         if (result.me !== me) {
           window.location.reload();
           return;
         }
+        // A group they were just added to has older messages.
+        const joined =
+          rooms && result.groups.some(({ roll }) => !rooms?.has(roll));
+        rooms = new Set(result.groups.map(({ roll }) => roll));
+        upTo = joined ? undefined : result.upTo;
         setOffline(false);
         setOnline(new Set(result.online));
         setPage((current) => {

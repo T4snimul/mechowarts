@@ -50,6 +50,7 @@ it("shows who is online and drops the status when refreshing fails", async () =>
     messages: [],
     previews: [],
     more: false,
+    upTo: 0,
     online: ["2408001", "2408002", "2308003"],
   };
   vi.mocked(refreshChat).mockResolvedValue(initial);
@@ -86,6 +87,7 @@ it("searches by roll, keeps drafts separate and retries a DM without duplicating
     messages: [],
     previews: [],
     more: false,
+    upTo: 0,
     online: [],
   };
   const message = {
@@ -169,6 +171,7 @@ it("shows a message at once and marks other conversations as unread", async () =
     messages: [],
     previews: [dm],
     more: false,
+    upTo: 0,
     online: [],
   };
   vi.mocked(refreshChat).mockResolvedValue({
@@ -217,6 +220,7 @@ const nothing = {
   messages: [],
   previews: [],
   more: false,
+  upTo: 0,
   online: [],
 };
 const people = [
@@ -383,6 +387,7 @@ it("offers a challenge with whoever the conversation is with", () => {
     messages: [],
     previews: [],
     more: false,
+    upTo: 0,
     online: [],
   };
   vi.mocked(refreshChat).mockResolvedValue(initial);
@@ -414,4 +419,40 @@ it("offers a challenge with whoever the conversation is with", () => {
   expect(offer(groups[1].roll)).toBe("Challenge");
   expect(offer(groups[2].roll)).toBeUndefined();
   expect(offer(undefined, [])).toBeUndefined();
+});
+
+it("asks only for what is new, and for everything after joining a group", async () => {
+  const me = "2408001";
+  const at = "2026-12-01T00:00:00Z";
+  const say = (id: number, body: string) => ({
+    id,
+    sender: "2408002",
+    recipient: null,
+    createdAt: at,
+    body,
+  });
+  const initial = { ...nothing, me, messages: [say(1, "The first one")] };
+  const lab = { roll: crypto.randomUUID(), name: "Lab", members: [me] };
+  vi.mocked(refreshChat).mockReset();
+  vi.mocked(refreshChat)
+    .mockResolvedValueOnce({ ...initial, upTo: 1 })
+    .mockResolvedValueOnce({
+      ...initial,
+      messages: [say(2, "The second one")],
+      upTo: 2,
+    })
+    .mockResolvedValue({ ...initial, messages: [], groups: [lab], upTo: 2 });
+  render(<Chat people={[]} initial={initial} incomplete={false} />);
+  const asked = () => vi.mocked(refreshChat).mock.calls.map(([, had]) => had);
+  const again = async (times: number) =>
+    waitFor(() => {
+      if (asked().length < times) fireEvent.focus(window);
+      expect(asked().length).toBeGreaterThanOrEqual(times);
+    });
+  await again(2);
+  // What was there stays, although it is not sent again.
+  await screen.findByText("The second one");
+  expect(screen.getByText("The first one")).toBeTruthy();
+  await again(5);
+  expect(asked().slice(0, 5)).toEqual([undefined, 1, 2, undefined, 2]);
 });

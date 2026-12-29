@@ -293,7 +293,7 @@ async function loadActiveSemester(access: ScheduleAccess) {
 async function loadChats(me: string): Promise<ChatNote[]> {
   const since = daysAgo(KEEP_DAYS.chat);
   // A conversation the student answered last has nothing new in it.
-  const latest = (await inbox(me, since)).filter((m) => m.sender !== me);
+  const latest = (await inbox(me, { since })).filter((m) => m.sender !== me);
   if (!latest.length) return [];
   const [names, groups] = await Promise.all([
     namesFor(latest.map((message) => message.sender)),

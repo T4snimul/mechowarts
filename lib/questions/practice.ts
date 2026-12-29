@@ -75,13 +75,70 @@ export type PracticeCourse = Awaited<
 export const topicId = (key: string) =>
   key.slice(0, 8) + key.slice(key.lastIndexOf("-"));
 
+const inCourse = (code: string) => and(eq(questions.courseCode, code), inUse);
+
+/** The questions of a course as students get them, without the texts. */
+const readList = (code: string) =>
+  getScheduleDb()
+    .select({
+      id: questions.id,
+      kind: questions.kind,
+      topicKey: questions.topicKey,
+      papers: questions.papers,
+    })
+    .from(questions)
+    .where(inCourse(code))
+    .orderBy(asc(questions.id));
+
+/** Short, and another one as soon as anything in that list is different. */
+async function printOf(code: string) {
+  const [row] = await getScheduleDb()
+    .select({
+      print: sql<
+        string | null
+      >`md5(string_agg(jsonb_build_array(${questions.id}, ${questions.kind}, ${questions.topicKey}, ${questions.papers})::text, '' order by ${questions.id}))`,
+    })
+    .from(questions)
+    .where(inCourse(code));
+  return row?.print ?? null;
+}
+
+const MOST_LISTS = 60;
+const lists = new Map<
+  string,
+  { print: string | null; rows: Awaited<ReturnType<typeof readList>> }
+>();
+
+/**
+ * That list, read again only when it changed. It is long, everyone in the
+ * course gets the same one, and Neon counts each byte it sends.
+ */
+async function sharedList(code: string) {
+  const print = await printOf(code);
+  const known = lists.get(code);
+  if (known?.print === print) return known.rows;
+  const rows = await readList(code);
+  // Somebody may have saved a question in between.
+  if ((await printOf(code)) === print) {
+    lists.delete(code);
+    if (lists.size >= MOST_LISTS) lists.delete(lists.keys().next().value!);
+    lists.set(code, { print, rows });
+  }
+  return rows;
+}
+
 /**
  * Every question of a course, without its texts, in the order to practise.
  * There are none for a course of another semester.
  */
 export async function courseQuestions(access: ScheduleAccess, code: string) {
   const db = getScheduleDb();
-  const [level, [course], all] = await Promise.all([
+  const roll = rollOf(access);
+  const ids = db
+    .select({ id: questions.id })
+    .from(questions)
+    .where(inCourse(code));
+  const [level, [course], all, tries, saves] = await Promise.all([
     practiceLevel(access),
     db
       .select({
@@ -92,36 +149,47 @@ export async function courseQuestions(access: ScheduleAccess, code: string) {
       })
       .from(curriculum)
       .where(eq(curriculum.code, code)),
+    sharedList(code),
     db
       .select({
-        id: questions.id,
-        kind: questions.kind,
-        topicKey: questions.topicKey,
-        papers: questions.papers,
+        id: questionTries.questionId,
         right: questionTries.right,
-        triedAt: questionTries.triedAt,
-        saved: questionSaves.saved,
-        savedAt: questionSaves.changedAt,
+        at: questionTries.triedAt,
       })
-      .from(questions)
-      .leftJoin(
-        questionTries,
+      .from(questionTries)
+      .where(
         and(
-          eq(questionTries.questionId, questions.id),
-          eq(questionTries.roll, rollOf(access)),
+          eq(questionTries.roll, roll),
+          inArray(questionTries.questionId, ids),
         ),
-      )
-      .leftJoin(
-        questionSaves,
+      ),
+    db
+      .select({
+        id: questionSaves.questionId,
+        saved: questionSaves.saved,
+        at: questionSaves.changedAt,
+      })
+      .from(questionSaves)
+      .where(
         and(
-          eq(questionSaves.questionId, questions.id),
-          eq(questionSaves.roll, rollOf(access)),
+          eq(questionSaves.roll, roll),
+          inArray(questionSaves.questionId, ids),
         ),
-      )
-      .where(and(eq(questions.courseCode, code), inUse))
-      .orderBy(asc(questions.id)),
+      ),
   ]);
-  const rows = course?.level === level ? all : [];
+  const triedOf = new Map(tries.map((row) => [row.id, row]));
+  const savedOf = new Map(saves.map((row) => [row.id, row]));
+  const rows = (course?.level === level ? all : []).map((row) => {
+    const tried = triedOf.get(row.id);
+    const saved = savedOf.get(row.id);
+    return {
+      ...row,
+      right: tried?.right ?? null,
+      triedAt: tried?.at ?? null,
+      saved: saved?.saved ?? null,
+      savedAt: saved?.at ?? null,
+    };
+  });
   const topics = course ? topicsOf(course) : [];
   const place = new Map(topics.map((topic, i) => [topic.key, i]));
   const where = (key: string | null) => place.get(key ?? "") ?? topics.length;

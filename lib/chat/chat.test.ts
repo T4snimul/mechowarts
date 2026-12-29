@@ -19,7 +19,7 @@ import {
 } from "./actions";
 import { POST as markOnline } from "@/app/api/presence/route";
 import { history, viewer } from "./queries";
-import { GROUP } from "./model";
+import { GROUP, settledUpTo } from "./model";
 
 const state = vi.hoisted(() => ({
   db: null as unknown,
@@ -67,6 +67,21 @@ it("denies pending accounts and refuses a stale sender, self DM or blank body", 
   ]) {
     expect(await sendMessage({ ...input, ...change })).toHaveProperty("error");
   }
+});
+
+it("does not pass a message that may still have an older one on its way", () => {
+  const now = Date.now();
+  const sent = (id: number, ago: number) => ({
+    id,
+    sender: roll,
+    recipient: peer,
+    body: "hi",
+    createdAt: new Date(now - ago).toISOString(),
+  });
+  expect(settledUpTo([], now)).toBe(0);
+  expect(settledUpTo([], now, 7)).toBe(7);
+  expect(settledUpTo([sent(8, 60_000), sent(9, 2000)], now, 7)).toBe(8);
+  expect(settledUpTo([sent(3, 60_000)], now, 7)).toBe(7);
 });
 
 it.runIf(process.env.CHAT_DB_TEST)(
@@ -209,6 +224,19 @@ it.runIf(process.env.CHAT_DB_TEST)(
         const refreshed = await refreshChat(GROUP);
         expect(refreshed.previews).toHaveLength(2);
         expect(refreshed.online).toEqual([roll]);
+        // They were sent just now, so the next look asks for them again.
+        expect(refreshed.upTo).toBe(0);
+        const [last] = refreshed.messages.slice(-1);
+        expect(await refreshChat(GROUP, last.id - 1)).toMatchObject({
+          messages: [last],
+          more: false,
+        });
+        const newest = Math.max(...refreshed.previews.map(({ id }) => id));
+        expect(await refreshChat(GROUP, newest)).toMatchObject({
+          messages: [],
+          previews: [],
+          upTo: newest,
+        });
         expect((await history(peer, GROUP)).messages).toHaveLength(0);
         expect((await history(peer, roll)).messages).toMatchObject([
           { body: "private" },

@@ -4,6 +4,7 @@ import {
   inArray,
   desc,
   eq,
+  gt,
   gte,
   isNotNull,
   lt,
@@ -92,7 +93,11 @@ export function conversation(me: string, thread: string) {
     and(eq(messages.sender, thread), eq(messages.recipient, me)),
   );
 }
-export async function history(me: string, thread: string, before?: number) {
+export async function history(
+  me: string,
+  thread: string,
+  { before, after }: { before?: number; after?: number } = {},
+) {
   const rows = await getScheduleDb()
     .select(fields)
     .from(messages)
@@ -100,6 +105,7 @@ export async function history(me: string, thread: string, before?: number) {
       and(
         conversation(me, thread),
         before ? lt(messages.id, before) : undefined,
+        after ? gt(messages.id, after) : undefined,
       ),
     )
     .orderBy(desc(messages.id))
@@ -110,8 +116,14 @@ export async function history(me: string, thread: string, before?: number) {
   };
 }
 
-/** The latest message of each conversation, or only of those active `since`. */
-export async function inbox(me: string, since?: Date) {
+/**
+ * The latest message of each conversation, or only of those active `since`, or
+ * with a message `after` this one.
+ */
+export async function inbox(
+  me: string,
+  { since, after }: { since?: Date; after?: number } = {},
+) {
   const db = getScheduleDb();
   const visible = db
     .select({
@@ -126,6 +138,7 @@ export async function inbox(me: string, since?: Date) {
     .where(
       and(
         since && gte(messages.createdAt, since),
+        after ? gt(messages.id, after) : undefined,
         or(
           inArray(messages.groupId, memberships(me)),
           eq(messages.seriesCode, me.slice(0, 2)),

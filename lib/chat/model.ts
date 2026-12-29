@@ -42,6 +42,20 @@ export function threadFor(message: ChatMessage, me: string) {
         : message.sender)
   );
 }
+/** A message gets its number a moment before others can read it. */
+const SETTLES_MS = 10_000;
+/**
+ * The newest message that can't have a lower number still on its way. Whoever
+ * has everything up to here only needs what comes after it.
+ */
+export function settledUpTo(messages: ChatMessage[], now: number, had = 0) {
+  return Math.max(
+    had,
+    ...messages
+      .filter(({ createdAt }) => now - Date.parse(createdAt) > SETTLES_MS)
+      .map(({ id }) => id),
+  );
+}
 export function mergeMessages(
   previous: ChatMessage[],
   incoming: ChatMessage[],

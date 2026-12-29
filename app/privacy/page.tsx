@@ -110,14 +110,14 @@ export default function PrivacyPage() {
           <Section title="Who can see it">
             <Points>
               <li>
-                <strong>Only you:</strong> your attendance, marks, grades, CGPA
-                and badges. The app does not show them to classmates,
-                representatives, teachers or the administrator.
+                <strong>Only you:</strong> your attendance, marks, grades and
+                CGPA. The app does not show them to classmates, representatives,
+                teachers or the administrator.
               </li>
               <li>
                 <strong>Whoever you choose:</strong> each detail on your profile
-                has its own setting, from only you to every student. Your level
-                is shown with a profile you share.
+                has its own setting, from only you to every student, and so have
+                your badges. Your level is shown with a profile you share.
               </li>
               <li>
                 <strong>Your series:</strong> its chat and its album, your XP of

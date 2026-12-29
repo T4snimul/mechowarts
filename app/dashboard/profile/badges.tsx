@@ -1,37 +1,9 @@
-import {
-  Bolt,
-  Bot,
-  CalendarCheck,
-  Cog,
-  Flag,
-  Hourglass,
-  ListChecks,
-  Metronome,
-  SearchCheck,
-  Shield,
-  Timer,
-  Trophy,
-  type LucideIcon,
-} from "lucide-react";
+import { badgeIcons } from "@/components/shared/badge-icons";
 import type { loadBadges } from "@/lib/badges/data";
-import type { BadgeId } from "@/lib/badges/list";
 import { DHAKA_TIME_ZONE } from "@/lib/schedule/dates";
+import type { ProfileVisibility } from "@/lib/student-profile";
 import { cn } from "@/lib/utils";
-
-const drawings: Record<BadgeId, LucideIcon> = {
-  "first-fit": Bolt,
-  "part-complete": Cog,
-  "full-assembly": Bot,
-  "ready-early": CalendarCheck,
-  "ten-hours": Timer,
-  "hundred-hours": Hourglass,
-  "ten-steady-weeks": Metronome,
-  contender: Flag,
-  "full-marks": ListChecks,
-  champion: Trophy,
-  titanium: Shield,
-  inspector: SearchCheck,
-};
+import BadgeAudience from "./badge-audience";
 
 const day = new Intl.DateTimeFormat("en-GB", {
   timeZone: DHAKA_TIME_ZONE,
@@ -43,27 +15,38 @@ const day = new Intl.DateTimeFormat("en-GB", {
 /** Plates of a machine: solid brass when earned, a dashed outline until then. */
 export default function Badges({
   badges,
+  audience,
 }: {
   badges: Awaited<ReturnType<typeof loadBadges>>;
+  /** Who else sees them on People. */
+  audience: ProfileVisibility;
 }) {
   const earned = badges.filter((badge) => badge.earnedAt).length;
+  const donated = badges.some(
+    ({ id, earnedAt }) => id === "supporter" && earnedAt,
+  );
   return (
     <section
       aria-labelledby="badges-title"
       data-guide="badges"
       className="grid gap-4"
     >
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 id="badges-title" className="text-section">
-          Badges
-        </h2>
-        <p className="text-base tabular-nums">
+      <div className="grid gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <h2 id="badges-title" className="text-section">
+            Badges
+          </h2>
+          <BadgeAudience audience={audience} />
+        </div>
+        <p className="text-muted-foreground text-base tabular-nums">
           {earned} of {badges.length}
+          {donated &&
+            ". Supporter shows with a profile you share, unless you donated without your name."}
         </p>
       </div>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(8.5rem,100%),1fr))] gap-2">
         {badges.map(({ id, name, todo, earnedAt }) => {
-          const Drawing = drawings[id];
+          const Drawing = badgeIcons[id];
           return (
             <li
               key={id}

@@ -17,6 +17,7 @@ import {
   getDashboardAccess,
   toggleDashboardEdit,
 } from "@/lib/schedule/dashboard-access";
+import { COLOURS_COOKIE, readColours } from "@/lib/donations/colours";
 import { guestMode } from "@/lib/guest-rules";
 import { loadStats } from "@/lib/stats";
 import SendWaiting from "./questions/send-waiting";
@@ -68,6 +69,7 @@ export default async function DashboardLayout({
           : undefined
       }
       defaultStats={readStats(jar.get(STATS_COOKIE)?.value)}
+      colours={readColours(jar.get(COLOURS_COOKIE)?.value)}
       editing={access?.isAdmin ? !!dashboard?.isAdmin : undefined}
       toggleEditing={toggleDashboardEdit}
       guest={guestMode()}

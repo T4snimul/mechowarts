@@ -1,8 +1,9 @@
+import DonationAsk from "@/components/dashboard/donation-ask";
 import Today from "@/components/dashboard/today";
 import { championshipToday } from "@/lib/championship/plan";
 import { clock } from "@/lib/clock";
 import { focusDays } from "@/lib/focus/data";
-import { closedToGuest } from "@/lib/guest-rules";
+import { closedToGuest, guestMode } from "@/lib/guest-rules";
 import { loadSteps } from "@/lib/lessons/data";
 import { lessonsToLearn } from "@/lib/lessons/next";
 import { askedInTests, whereToLearn } from "@/lib/lessons/topics";
@@ -85,28 +86,33 @@ export default async function DashboardPage() {
   });
 
   return (
-    <Today
-      eyebrow={formatDateLabel(today) + (week ? ", teaching week " + week : "")}
-      plan={plan}
-      lessons={lessons}
-      today={today}
-      agenda={championship ? [...agenda, championship] : agenda}
-      next={next}
-      serverNow={now.getTime()}
-      calendar={"/dashboard/schedule/class-routine?group=" + group + "&week="}
-      empty={
-        !data && graduated
-          ? "Your series has finished its last semester."
-          : !data
-            ? `Your classes will appear when your ${semester?.over ? "next " : ""}semester starts.`
-            : !data.semester.routinePublishedAt
-              ? "Your timetable has not been published yet."
-              : "No classes or exams today."
-      }
-      days={days}
-      machine={data && buildMachine(data, learned, classes, now)}
-      challenge={bank.length > 0 && !closedToGuest("/dashboard/questions")}
-    />
+    <>
+      {!guestMode() && <DonationAsk />}
+      <Today
+        eyebrow={
+          formatDateLabel(today) + (week ? ", teaching week " + week : "")
+        }
+        plan={plan}
+        lessons={lessons}
+        today={today}
+        agenda={championship ? [...agenda, championship] : agenda}
+        next={next}
+        serverNow={now.getTime()}
+        calendar={"/dashboard/schedule/class-routine?group=" + group + "&week="}
+        empty={
+          !data && graduated
+            ? "Your series has finished its last semester."
+            : !data
+              ? `Your classes will appear when your ${semester?.over ? "next " : ""}semester starts.`
+              : !data.semester.routinePublishedAt
+                ? "Your timetable has not been published yet."
+                : "No classes or exams today."
+        }
+        days={days}
+        machine={data && buildMachine(data, learned, classes, now)}
+        challenge={bank.length > 0 && !closedToGuest("/dashboard/questions")}
+      />
+    </>
   );
 }
 

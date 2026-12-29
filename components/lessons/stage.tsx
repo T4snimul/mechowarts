@@ -57,7 +57,7 @@ export function Drawing({
       viewBox="0 -14 680 434"
       role="img"
       aria-label={label}
-      className={cn("mx-auto block w-full", className)}
+      className={cn("lesson-drawing mx-auto block w-full", className)}
     >
       {shapes.map((shape, i) => {
         const named = shape.part

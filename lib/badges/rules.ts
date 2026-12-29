@@ -22,6 +22,8 @@ export type Records = {
   /** The highest league they reached. */
   tier: number;
   checked: number;
+  /** A donation of theirs arrived. */
+  donor: boolean;
 };
 
 export const noRecords: Records = {
@@ -33,6 +35,7 @@ export const noRecords: Records = {
   entries: [],
   tier: 1,
   checked: 0,
+  donor: false,
 };
 
 type Topic = { key: string; day?: string };
@@ -77,6 +80,7 @@ export function earnedBadges(records: Records): BadgeId[] {
     champion: entries.some((e) => e.place === 1),
     titanium: records.tier >= TIERS.length,
     inspector: records.checked >= 25,
+    supporter: records.donor,
   };
   return badges.map(({ id }) => id).filter((id) => earned[id]);
 }

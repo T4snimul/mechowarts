@@ -16,6 +16,7 @@ import { guideName } from "@/components/guide/guides";
 import PageGuide from "@/components/guide/page-guide";
 import { ToolbarProvider, TopBarProvider } from "@/components/shared/toolbar";
 import type { StudentProfile } from "@/lib/student-session";
+import type { ColoursId } from "@/lib/donations/colours";
 import { cn } from "@/lib/utils";
 import DashboardHeader from "./dashboard-header";
 import DashboardSidebar, { TabBar } from "./dashboard-sidebar";
@@ -59,6 +60,7 @@ export default function DashboardShell({
   can,
   stats,
   defaultStats,
+  colours,
   editing,
   toggleEditing,
   guest = false,
@@ -73,6 +75,8 @@ export default function DashboardShell({
   stats?: StatsPromise;
   /** Which of them this student chose on this device. */
   defaultStats?: StatKey[];
+  /** The colours a donor chose. `styles/colours.css` looks for them. */
+  colours?: ColoursId;
   /** Whether an administrator is editing. Undefined for everyone else. */
   editing?: boolean;
   toggleEditing?: () => Promise<void>;
@@ -124,7 +128,7 @@ export default function DashboardShell({
   );
 
   return (
-    <div className="bg-page text-ink flex h-dvh">
+    <div data-colours={colours} className="bg-page text-ink flex h-dvh">
       <a
         href="#main"
         className="focus:bg-sheet focus:text-action sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:p-3"

@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { requireStudent, getStudentSession } from "@/lib/student-session";
 import { approvedRoll, studentRoll } from "@/lib/student-directory";
 import { getProfileFieldRows } from "@/lib/student-profile-data";
@@ -20,7 +21,11 @@ import { getScheduleAccess } from "@/lib/schedule/access";
 import { labLabels, placeOf } from "@/lib/schedule/groups";
 import { awardBadges, loadBadges } from "@/lib/badges/data";
 import { settleDue } from "@/lib/championship/settle";
+import { badgeAudience } from "@/lib/badges/shown";
 import { clock } from "@/lib/clock";
+import { COLOURS_COOKIE, readColours } from "@/lib/donations/colours";
+import { isDonor } from "@/lib/donations/donors";
+import { guestMode } from "@/lib/guest-rules";
 import { calendarSetting } from "@/lib/google-calendar/data";
 import { loadXp } from "@/lib/xp/data";
 import Badges from "./badges";
@@ -38,14 +43,17 @@ export default async function ProfilePage() {
   // Marks the championship first, because it brings XP and badges.
   await settleDue(roll.slice(0, 2), now);
   const { fullName, imageUrl, email, roll: rollAccount } = session.profile;
-  const [rows, access, dashboard, xp, badges, password] = await Promise.all([
-    getProfileFieldRows(roll),
-    getScheduleAccess(),
-    getDashboardAccess(),
-    loadXp(roll, now),
-    awardBadges(roll, now).then(() => loadBadges(roll)),
-    !rollAccount && approvedRoll(roll),
-  ]);
+  const [rows, access, dashboard, xp, badges, password, donor, jar] =
+    await Promise.all([
+      getProfileFieldRows(roll),
+      getScheduleAccess(),
+      getDashboardAccess(),
+      loadXp(roll, now),
+      awardBadges(roll, now).then(() => loadBadges(roll)),
+      !rollAccount && approvedRoll(roll),
+      isDonor(roll),
+      cookies(),
+    ]);
   const calendar = access && (await calendarSetting(access));
   const audience = rows.find((r) => r.fieldKey === "profile")?.visibility;
   const initial = {} as Record<
@@ -105,7 +113,7 @@ export default async function ProfilePage() {
         <Level xp={xp} />
       </div>
       <div className="grid min-w-0 content-start gap-8 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-        <Badges badges={badges} />
+        <Badges badges={badges} audience={badgeAudience(rows)} />
         <StudentProfileForm
           key={roll}
           roll={roll}
@@ -116,6 +124,11 @@ export default async function ProfilePage() {
       <ProfileSettings
         google={rollAccount ? undefined : { roll, password: !!password }}
         calendar={calendar}
+        colours={
+          guestMode()
+            ? undefined
+            : { donor, chosen: readColours(jar.get(COLOURS_COOKIE)?.value) }
+        }
         editing={access?.isAdmin ? !!dashboard?.isAdmin : undefined}
         toggleEditing={toggleDashboardEdit}
       />

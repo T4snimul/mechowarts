@@ -63,6 +63,9 @@ const today = () => new Date().toDateString();
 export const guideDue = ({ off, seen, day, all }: Saved, name: string) =>
   !off && !seen.includes(name) && (all || day !== today());
 
+/** A guide opened by itself today. */
+export const guideToday = () => parse(read()).day === today();
+
 /** Whether guides are on, and which pages have already shown theirs. */
 export function useGuides(): Saved {
   return parse(useSyncExternalStore(subscribe, read, () => ""));

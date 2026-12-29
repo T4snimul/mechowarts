@@ -16,7 +16,9 @@ import { Switch } from "@/components/ui/switch";
 import { rollLogout } from "@/lib/roll-actions";
 import { useHydrated } from "@/lib/use-hydrated";
 import type { CalendarSetting } from "@/lib/google-calendar/data";
+import type { ColoursId } from "@/lib/donations/colours";
 import CalendarAddress from "./calendar-address";
+import ColourChoice from "./colour-choice";
 import OwnPassword from "./own-password";
 
 const row =
@@ -26,6 +28,7 @@ const row =
 export default function ProfileSettings({
   google,
   calendar,
+  colours,
   editing,
   toggleEditing,
 }: {
@@ -36,6 +39,8 @@ export default function ProfileSettings({
   google?: { roll: string; password: boolean };
   /** Where their class calendar is shared, if their series has one. */
   calendar?: CalendarSetting | null;
+  /** The colours of the app, and whether they donated and may choose. */
+  colours?: { chosen: ColoursId; donor: boolean };
   /** Whether an administrator is editing. Undefined for everyone else. */
   editing?: boolean;
   toggleEditing: () => Promise<void>;
@@ -61,6 +66,11 @@ export default function ProfileSettings({
             />
           </label>
         </li>
+        {colours && (
+          <li id="colours" className="scroll-mt-24">
+            <ColourChoice {...colours} />
+          </li>
+        )}
         <li>
           <label className={row + " cursor-pointer"}>
             <Lightbulb aria-hidden />

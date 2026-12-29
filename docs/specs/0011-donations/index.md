@@ -22,6 +22,11 @@ A page shows what the app runs on, how full each free limit is, and what the nex
 - **AC-11**: Names of donors are shown without amounts.
 - **AC-12**: Only messages with the secret count, only from the sender bKash, and only about money that arrived. What a sender writes as a reference can't change the amount or the transaction ID.
 - **AC-13**: A setup guide for the administrator covers the number, the secret, the phone, a test and the keys for the live numbers.
+- **AC-14**: The page says how much was donated in all, and how much of it is spent.
+- **AC-15**: A pop up on Today asks for a donation now and then: on each device after three days of use, then every two weeks. It stays away when donations are not open, when the next upgrade is paid for, from whoever gave in the last 60 days, during a focus session, and on a day a page guide opened.
+- **AC-16**: Whoever gave gets the Supporter badge. It shows on People with a profile they share, unless they asked not to show that they donated.
+- **AC-17**: Whoever gave can choose the colours of the app on Profile, for each device. Every set keeps the contrast of the usual one, in light and dark.
+- **AC-18**: The page lists these perks and says that more are coming.
 
 ## Decision
 

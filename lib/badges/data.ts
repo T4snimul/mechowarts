@@ -26,6 +26,7 @@ import {
   topicXp,
   xpDaily,
 } from "@/db/schema";
+import { isDonor } from "@/lib/donations/donors";
 import { badges, type BadgeId } from "./list";
 import { earnedBadges, noRecords } from "./rules";
 
@@ -46,32 +47,34 @@ export async function awardBadges(roll: string, now = new Date()) {
   );
   // What a student already has needs no more reading.
   const needs = (...ids: BadgeId[]) => ids.some((id) => missing.has(id));
-  const [learned, theories, tests, [numbers], entries] = await Promise.all([
-    needs("first-fit", "part-complete", "full-assembly", "ready-early")
-      ? db
-          .select({
-            courseId: topicXp.courseId,
-            topicKey: topicXp.topicKey,
-            earnedOn: topicXp.earnedOn,
-          })
-          .from(topicXp)
-          .where(eq(topicXp.roll, roll))
-      : [],
-    needs("part-complete", "full-assembly", "ready-early")
-      ? theoriesOf(roll)
-      : [],
-    needs("ready-early") ? testsOf(roll) : [],
-    needs(
-      "ten-hours",
-      "hundred-hours",
-      "ten-steady-weeks",
-      "titanium",
-      "inspector",
-    )
-      ? numbersOf(roll, now)
-      : [],
-    needs("contender", "full-marks", "champion") ? entriesOf(roll) : [],
-  ]);
+  const [learned, theories, tests, [numbers], entries, donor] =
+    await Promise.all([
+      needs("first-fit", "part-complete", "full-assembly", "ready-early")
+        ? db
+            .select({
+              courseId: topicXp.courseId,
+              topicKey: topicXp.topicKey,
+              earnedOn: topicXp.earnedOn,
+            })
+            .from(topicXp)
+            .where(eq(topicXp.roll, roll))
+        : [],
+      needs("part-complete", "full-assembly", "ready-early")
+        ? theoriesOf(roll)
+        : [],
+      needs("ready-early") ? testsOf(roll) : [],
+      needs(
+        "ten-hours",
+        "hundred-hours",
+        "ten-steady-weeks",
+        "titanium",
+        "inspector",
+      )
+        ? numbersOf(roll, now)
+        : [],
+      needs("contender", "full-marks", "champion") ? entriesOf(roll) : [],
+      needs("supporter") && isDonor(roll),
+    ]);
   const earned = earnedBadges({
     ...noRecords,
     ...numbers,
@@ -79,6 +82,7 @@ export async function awardBadges(roll: string, now = new Date()) {
     theories,
     tests,
     entries,
+    donor,
   }).filter((id) => missing.has(id));
   if (earned.length)
     await db

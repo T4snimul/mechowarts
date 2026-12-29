@@ -5,6 +5,7 @@
 
 /* styles */
 @import "./theme";
+@import "./colours";
 
 /* The page guide: everything outside the lit box is dimmed by its shadow. */
 .guide-light {

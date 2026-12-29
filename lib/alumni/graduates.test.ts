@@ -23,6 +23,9 @@ vi.mock("@/lib/schedule/admin-data", () => ({
   seriesOfStudents: async () => (roll: string) =>
     state.placed[roll] ?? roll.slice(0, 2),
 }));
+vi.mock("@/lib/badges/shown", () => ({
+  shownBadges: async () => new Map([["2108004", ["supporter"]]]),
+}));
 vi.mock("@/lib/student-directory", () => ({
   studentDirectory: async () => ({ people: state.people, incomplete: false }),
 }));

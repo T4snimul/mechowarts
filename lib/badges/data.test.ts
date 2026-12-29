@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   /** Rows of `student_badges`: roll, badge and when it was given. */
   saved: [] as [roll: string, badge: string, at: string][],
   minutes: 0,
+  donated: 0,
   asked: [] as string[],
 }));
 vi.mock("server-only", () => ({}));
@@ -31,6 +32,8 @@ vi.mock("@/db", async () => {
           ? own.map(([, badge, at]) => [badge, at])
           : own.map(([, badge]) => [badge]),
       };
+    if (query.includes('from "donations"'))
+      return { rows: [{ count: mocks.donated }] };
     if (query.includes('from "focus_sessions"'))
       return { rows: [[mocks.minutes, 0, 1, 0]] };
     return { rows: [] };
@@ -82,4 +85,14 @@ it("shows a student their own badges only", async () => {
   expect(await badgeNews(roll, new Date(0))).toEqual([
     { badge: "first-fit", at: new Date("2026-12-01T10:00:00Z") },
   ]);
+});
+
+it("gives Supporter once a donation arrived", async () => {
+  mocks.minutes = 0;
+  await awardBadges(roll);
+  expect(mocks.saved).toHaveLength(0);
+  mocks.donated = 1;
+  await awardBadges(roll);
+  mocks.donated = 0;
+  expect(mocks.saved.map(([, badge]) => badge)).toEqual(["supporter"]);
 });

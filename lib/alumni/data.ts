@@ -1,6 +1,8 @@
 import "server-only";
 import { getScheduleDb } from "@/db";
 import { workplaces } from "@/db/schema";
+import type { BadgeId } from "@/lib/badges/list";
+import { shownBadges } from "@/lib/badges/shown";
 import type { ScheduleAccess } from "@/lib/schedule/access";
 import { seriesOfStudents } from "@/lib/schedule/admin-data";
 import { studentDirectory } from "@/lib/student-directory";
@@ -21,6 +23,7 @@ export type Graduate = {
   work: Work | null;
   /** What they share on their profile. */
   fields: NonNullable<ReturnType<typeof visibleDetails>>;
+  badges: BadgeId[];
 };
 
 /**
@@ -47,6 +50,7 @@ export async function loadGraduates(access: ScheduleAccess, viewer: string) {
       })
       .from(workplaces),
   ]);
+  const badges = await shownBadges(rows, viewer);
   const shared = Map.groupBy(rows, (row: ProfileFieldRow) => row.roll);
   const work = new Map(
     works.map(({ roll, name, ...work }) => [roll, { name, work }]),
@@ -65,7 +69,15 @@ export async function loadGraduates(access: ScheduleAccess, viewer: string) {
     const fields = visibleDetails(shared.get(roll) ?? [], viewer, roll);
     const own = work.get(roll)?.work ?? null;
     if (!fields && !own && roll !== viewer) return [];
-    return [{ ...person, series, work: own, fields: fields ?? [] }];
+    return [
+      {
+        ...person,
+        series,
+        work: own,
+        fields: fields ?? [],
+        badges: badges.get(roll) ?? [],
+      },
+    ];
   });
   return {
     graduates: graduates.sort(

@@ -139,7 +139,7 @@ export function Donate({ number }: { number: string }) {
                     }
                   />
                   <Label htmlFor={id + "hidden"}>
-                    Don’t show my name on this page
+                    Don’t show others that I donated
                   </Label>
                 </div>
               </div>

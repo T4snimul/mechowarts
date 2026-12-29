@@ -409,7 +409,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: '[data-guide="badges"]',
       title: "Badges stay yours",
-      text: "Each one says how to earn it. Only you see them.",
+      text: "Each one says how to earn it. Only you see them, until you share them on People.",
     },
     {
       target: '[data-guide="settings"]',

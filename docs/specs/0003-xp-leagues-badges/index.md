@@ -15,7 +15,7 @@ Students earn XP (points that never reset) for a higher CGPA, focused study, lea
 | [0001 XP and levels](./0001-xp-and-levels.md) | What earns XP, how it is counted, and the level sums          |
 | [0002 Championship](./0002-championship.md)   | The question bank, the weekly test, marking and fair play     |
 | [0003 Leagues](./0003-leagues.md)             | Series leagues, moving up and down, and the department league |
-| [0004 Badges](./0004-badges.md)               | The twelve badges and when each is earned                     |
+| [0004 Badges](./0004-badges.md)               | The thirteen badges and when each is earned                   |
 | [0005 Results and CGPA](./0005-results.md)    | All eight semesters, adding results, and what a rise earns    |
 | [0006 Question beta](./0006-question-beta.md) | Practice, mock tests, reports and fixes for every student     |
 
@@ -82,7 +82,7 @@ Question beta
 
 Badges and design
 
-- **AC-17**: Twelve badges can be earned. Each is given once, with its date, and is never taken away. Only the student sees their own badges.
+- **AC-17**: Thirteen badges can be earned. Each is given once, with its date, and is not taken away. Only the student sees their own badges, until they choose to share them on People.
 - **AC-18**: Today and the course pages show no XP, level, league or badge. Today may list the championship as an event on Friday. XP may show where it is earned: inside an open lesson, and while adding semester results.
 - **AC-19**: Every new page works by keyboard, at 320px wide, in dark mode and with reduced motion, and has a page guide and a loading hint.
 
@@ -139,7 +139,7 @@ The list on Stats called "Series this week" moves to Leagues, so there is one ra
 - The solutions of a course stay closed while an open championship covers it.
 - Nothing settles twice.
 
-**Security model**: XP and league places are visible inside the app to signed in, approved students. Badges, topic progress, marks and wrong answers stay private to the student. Every student can open the question bank. The answer comes after an attempt. Each part has the details.
+**Security model**: XP and league places are visible inside the app to signed in, approved students. Topic progress, marks and wrong answers stay private to the student, and so do badges until the student shares them. Every student can open the question bank. The answer comes after an attempt. Each part has the details.
 
 **Configuration required**: none. No new service, key or scheduled job.
 

@@ -20,32 +20,14 @@ import {
 } from "@/db/schema";
 import type { ScheduleAccess } from "@/lib/schedule/access";
 import { studentDirectory } from "@/lib/student-directory";
-
-const verified = eq(donations.state, "verified");
-
-/** Somebody gave something, and it arrived. */
-export const isDonor = async (roll: string) =>
-  (await getScheduleDb().$count(
-    donations,
-    and(eq(donations.roll, roll), verified),
-  )) > 0;
+import { loadDonors, verified } from "./donors";
 
 export async function loadDonations(access: ScheduleAccess) {
   const db = getScheduleDb();
   const roll = access.studentId.slice("student:".length);
   const [settings, donors, own, votes, costs, { people }] = await Promise.all([
     loadSettings(),
-    db
-      .select({
-        roll: donations.roll,
-        amount: sql<number>`sum(${donations.amount})::int`,
-        // What they chose last counts for all of it.
-        hidden: sql<boolean>`(array_agg(${donations.hidden} order by ${donations.createdAt} desc))[1]`,
-      })
-      .from(donations)
-      .where(verified)
-      .groupBy(donations.roll)
-      .orderBy(desc(max(donations.createdAt))),
+    loadDonors(),
     db
       .select({
         id: donations.id,

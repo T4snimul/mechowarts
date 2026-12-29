@@ -14,6 +14,7 @@ import {
 } from "@/lib/student-profile-data";
 import { visibleDetails } from "@/lib/student-profile";
 import { contactLink } from "@/lib/contact-links";
+import { shownBadges } from "@/lib/badges/shown";
 import { loadLevels } from "@/lib/xp/data";
 import PersonCard from "@/components/shared/person-card";
 import PersonDetails from "@/components/shared/person-details";
@@ -52,7 +53,10 @@ export default async function FamilyStudentsPage() {
       ? [{ ...person, fields, series: person.roll.slice(0, 2) }]
       : [];
   });
-  const levels = await loadLevels(shared.map((p) => p.roll));
+  const [levels, badges] = await Promise.all([
+    loadLevels(shared.map((p) => p.roll)),
+    shownBadges(rows, viewer),
+  ]);
   const series = [...new Set(shared.map((p) => p.series))].sort().reverse();
   return (
     <div className="mx-auto flex max-w-[90rem] flex-col gap-6">
@@ -118,6 +122,7 @@ export default async function FamilyStudentsPage() {
                       name={p.name}
                       photo={p.image}
                       detail={p.roll}
+                      badges={badges.get(p.roll)}
                       actions={
                         p.roll === viewer ? (
                           <Button asChild>

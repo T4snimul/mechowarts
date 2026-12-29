@@ -75,7 +75,11 @@ export default function LessonPicture({ lesson }: { lesson: RecordedLesson }) {
       </div>
     );
   return (
-    <svg aria-hidden viewBox="0 -14 680 434" className="block w-full">
+    <svg
+      aria-hidden
+      viewBox="0 -14 680 434"
+      className="lesson-drawing block w-full"
+    >
       {joined(shapes).map((shape, i) => {
         if ("d" in shape)
           return (

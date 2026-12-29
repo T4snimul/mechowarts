@@ -20,7 +20,7 @@ It must feel grown up and be quick to use. When the idea and clarity disagree, c
 4. **Colour has a job.** Teal means tap here. Brass means earned. Red means a problem. Nothing else uses them.
 5. **Progress never gets in the way.** It cannot block, delay or hide a class time, a mark or a file.
 
-Do not add mascots, coins, confetti or "boss" wording. A student's own level, XP, league, CGPA and focus time stay in view in the menu of every page. Apart from that, XP, levels, leagues and badges live in Practice and Profile, never on Today or a course page. XP may also show where it is earned: inside an open lesson, and while a student adds semester results. The course pages themselves stay free of it. In a page, show one of them at a time, as a plain sentence and at most one bar.
+Do not add mascots, coins, confetti or "boss" wording. A student's own level, XP, league, CGPA and focus time stay in view in the menu of every page. Apart from that, XP, levels, leagues and badges live in Practice and Profile, never on Today or a course page. The badges somebody shares also show on People. XP may also show where it is earned: inside an open lesson, and while a student adds semester results. The course pages themselves stay free of it. In a page, show one of them at a time, as a plain sentence and at most one bar.
 
 ## Keeping it calm
 
@@ -53,6 +53,7 @@ Students said there was too much at once. Everything stays, but only what most o
 - Only three things have a fill: what is selected or scheduled (`selected`), a test or exam (`warning-surface`), and the semester machine. A faint grey is allowed for hover and loading.
 - The semester machine is the one coloured panel, drawn like a blueprint: `#12414c` in both light and dark, with pale lines and brass parts. Its colours live in the `.blueprint` class. Do not use them elsewhere.
 - In code, `muted` is named `muted-foreground`, because shadcn uses `muted` for a surface.
+- **Colours of donors:** `styles/colours.css` has five more sets that a donor can choose. Each turns the hue of the usual tokens and keeps their lightness. So use the tokens, never a hex value, and never say "teal" in the app. Only a lesson may, because its drawings stay teal. There is no red or brass set, because those two have a meaning.
 - Text needs a contrast of at least 4.5 to 1. Icons, outlines and fills need 3 to 1.
 - `earned` is a fill, never a text colour. It does not reach 4.5 to 1 in light mode.
 - Never rely on colour alone. Pair it with a tick, a label, or the solid and dashed difference.
@@ -125,7 +126,7 @@ Profile is not in the list, because your own picture opens it. It holds your det
 - **Topic row:** a square mark, the name, and one line of detail. Finished shows brass with a tick. Unfinished is dashed. The next topic has a teal name.
 - **Teacher:** wherever a teacher is named, show their picture in a small circle before the name. Use `TeacherNames`, or `teacherOptions` inside a `Choice`. It is the full name, and only a narrow grid shows the letters of the timetable, such as "FRB". Without a picture the circle shows a person or their initials.
 - **Person card:** `PersonCard`, with the picture, name and one short line. Nothing else goes on the card. Tapping it opens a side panel with `PersonDetails` and the buttons.
-- **Donate:** the title says how far it is to the next upgrade, with one bar. Below, each service has its limits on the left and what an upgrade costs and gives on the right. A limit is a grey bar, and red with a word beside it from 80%. The administrator's part is at the end, folded except for what has to be checked.
+- **Donate:** the title says how far it is to the next upgrade, with one bar. Below, each service has its limits on the left and what an upgrade costs and gives on the right. A limit is a grey bar, and red with a word beside it from 80%. Under the title is the total so far. The administrator's part is at the end, folded except for what has to be checked.
 - **Filters:** `FilterPills` for a few groups that each show a count.
 - **Map of workplaces:** a flat world on squared paper, with `steel` land and Bangladesh in `selected`. Thin brass lines lead from RUET to each pin and grow once. A pin is a round picture, a city and a count. The list beside it always has the same people. One finger moves the page, two fingers move the map, and the wheel only zooms with Ctrl.
 - **Focus timer:** one dial with sixty marks that go out as time passes, the time in large figures, and one round button. Everything else on the page stays quiet. Who else is focusing stands beside the dial, and on phones as small faces inside it that open the list. Those who end together with the student are "With you".
@@ -170,6 +171,8 @@ Profile is not in the list, because your own picture opens it. It holds your det
 - Chat messages stay quiet while Chat is open.
 
 ## Page guides and hints
+
+- Only two things may open by themselves: a page guide, and on Today every two weeks the request for a donation (`donation-ask.tsx`). Never both on one day, and never over something else. The request is small on a phone too, and "Not now" is always there.
 
 - The first visit to a page lights up a few things on it, one at a time, and says what they do. The rest of the page is dimmed. Three steps at most, and only for things the page can't explain itself.
 - At most one guide a day opens by itself, so nobody who looks around is stopped on every page. The others wait for a later visit.

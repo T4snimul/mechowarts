@@ -12,7 +12,9 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import type { BadgeId } from "@/lib/badges/list";
 import { cn } from "@/lib/utils";
+import { BadgeLine, BadgeList } from "./person-badges";
 
 /**
  * One person in a grid of people: picture, name and one line about them.
@@ -22,6 +24,7 @@ export default function PersonCard({
   name,
   photo,
   detail,
+  badges = [],
   unfinished = false,
   open,
   onOpenChange,
@@ -31,6 +34,8 @@ export default function PersonCard({
   name: string;
   photo?: string | null;
   detail?: ReactNode;
+  /** What they show others, in a line on the card and by name in the panel. */
+  badges?: BadgeId[];
   /** A dashed outline, for a card that still needs something. */
   unfinished?: boolean;
   open?: boolean;
@@ -60,6 +65,7 @@ export default function PersonCard({
                 {detail}
               </span>
             )}
+            <BadgeLine badges={badges} />
           </span>
         </button>
       </SheetTrigger>
@@ -80,6 +86,7 @@ export default function PersonCard({
         </SheetHeader>
         <SheetBody>
           {children}
+          <BadgeList badges={badges} />
           {actions && <SheetFooter>{actions}</SheetFooter>}
         </SheetBody>
       </SheetContent>

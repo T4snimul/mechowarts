@@ -2,9 +2,9 @@
 
 ## Summary
 
-Twelve badges mark real milestones. They look like the engraved plates fixed to a machine. This part covers **AC-17**.
+Thirteen badges mark real milestones. They look like the engraved plates fixed to a machine. This part covers **AC-17**.
 
-## The twelve
+## The thirteen
 
 | Badge            | Earned when                                                       | Source                      |
 | ---------------- | ----------------------------------------------------------------- | --------------------------- |
@@ -20,6 +20,7 @@ Twelve badges mark real milestones. They look like the engraved plates fixed to 
 | Champion         | You take first place in a championship with 5 or more players     | `championship_entries`      |
 | Titanium         | You reach the Titanium league                                     | `league_weeks`              |
 | Inspector        | You check 25 questions                                            | `questions.checked_by`      |
+| Supporter        | A donation of yours arrived (spec 0011)                           | `donations`                 |
 
 A championship counts once it is marked.
 
@@ -27,13 +28,15 @@ None depends on a class mark or attendance, and none is for a streak that breaks
 
 ## Data
 
-`student_badges`: `roll`, `badge` (a name from the list in code), `earned_at`. The key is roll and badge. Rows are never deleted.
+`student_badges`: `roll`, `badge` (a name from the list in code), `earned_at`. The key is roll and badge. Rows are never deleted, except Supporter when the administrator takes back the only donation it was given for.
 
 ## How they are given
 
 `awardBadges(roll)` checks the badges a student does not have, and adds any they have now earned. It ignores ones that exist, so it can run at any time. It runs when Profile opens, after a topic is learned, and after a championship or league week settles.
 
-`loadBadges(roll)` returns the list with dates. Only the student themselves can call it, because some badges say how far their private topics are.
+`loadBadges(roll)` returns the list with dates. Only the student themselves can call it.
+
+`shownBadges(rows, viewer)` returns what others may see on People. Some badges say how far private topics are, so a student's badges are private until they choose who sees them, beside the list on Profile. The choice is the row `badges` in `student_profile_fields`, like the one of every detail. Supporter shows by itself with a profile that is shared, but never for whoever asked not to show that they donated.
 
 ## Screen
 
@@ -46,4 +49,4 @@ A grid on Profile. An earned badge is solid brass with its name and date. One st
 - Learning the last topic on the day of the test does not give Ready early, verifies **AC-17**
 - A test or course with no topics gives no badge, verifies **AC-17**
 - Running the check twice at once adds one row, verifies **AC-17**
-- One student cannot load another student's badges, verifies **AC-17**
+- Another student only sees badges that were shared with them, and Supporter, verifies **AC-17**

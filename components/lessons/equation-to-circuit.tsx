@@ -38,7 +38,7 @@ const BlackBox = () => (
     viewBox="0 -14 680 434"
     role="img"
     aria-label="Three inputs, V1, V2 and V3, go into an empty box. Vo comes out."
-    className="mx-auto block w-full"
+    className="lesson-drawing mx-auto block w-full"
   >
     {[110, 210, 310].map((y, i) => (
       <g key={y}>
@@ -110,7 +110,7 @@ function TwoStages({ path, capacitor }: { path: boolean; capacitor: boolean }) {
       viewBox="0 -14 680 434"
       role="img"
       aria-label="2V1 and 3V2 go through op-amp A and then B. 4V3 only goes through B."
-      className="mx-auto block w-full"
+      className="lesson-drawing mx-auto block w-full"
     >
       {source(179, "2V₁")}
       {source(239, "3V₂")}

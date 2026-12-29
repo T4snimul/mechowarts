@@ -2,6 +2,7 @@
 
 import { randomBytes } from "node:crypto";
 import { and, eq, isNotNull, ne } from "drizzle-orm";
+import { cookies } from "next/headers";
 import type { z } from "zod";
 import { getScheduleDb } from "@/db";
 import {
@@ -10,12 +11,14 @@ import {
   donations,
   donationSettings,
   donationVotes,
+  studentBadges,
 } from "@/db/schema";
 import { guestMode, NOT_FOR_GUESTS } from "@/lib/guest-rules";
 import { digest } from "@/lib/roll-credentials";
 import type { ScheduleAccess } from "@/lib/schedule/access";
 import { ActionError, runAction } from "@/lib/schedule/run-action";
-import { isDonor } from "./data";
+import { colours, COLOURS_COOKIE } from "./colours";
+import { isDonor } from "./donors";
 import { matchDonation, tellDonor } from "./match";
 import {
   costInput,
@@ -110,6 +113,20 @@ export const voteForUpgrade = async (input: string) =>
       });
   });
 
+/** The colours of the app on this device, a thank you for donors. */
+export const chooseColours = async (input: string) =>
+  student(async (roll) => {
+    const chosen = colours.find(({ id }) => id === input);
+    if (!chosen) throw new ActionError("Choose one of the colours.");
+    if (!(await isDonor(roll)))
+      throw new ActionError("You can choose once your donation has arrived.");
+    (await cookies()).set(COLOURS_COOKIE, chosen.id, {
+      path: "/dashboard",
+      maxAge: 31_536_000,
+      sameSite: "lax",
+    });
+  });
+
 /**
  * The administrator looked into bKash. When its message named another amount,
  * that amount counts.
@@ -148,7 +165,8 @@ export const decideDonation = async (id: string, received: boolean) =>
 /** Puts a donation back among those to check, after a slip of the finger. */
 export const reopenDonation = async (id: string) =>
   administrator(async () => {
-    await getScheduleDb()
+    const db = getScheduleDb();
+    const [row] = await db
       .update(donations)
       .set({ state: "waiting", decidedBy: null, decidedAt: null })
       .where(
@@ -157,7 +175,18 @@ export const reopenDonation = async (id: string) =>
           ne(donations.state, "waiting"),
           isNotNull(donations.decidedBy),
         ),
-      );
+      )
+      .returning({ roll: donations.roll });
+    // The badge was given for money that may not be here after all.
+    if (row && !(await isDonor(row.roll)))
+      await db
+        .delete(studentBadges)
+        .where(
+          and(
+            eq(studentBadges.roll, row.roll),
+            eq(studentBadges.badge, "supporter"),
+          ),
+        );
   });
 
 export const saveDonationNumber = async (input: string) =>

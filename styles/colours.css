@@ -1,0 +1,121 @@
+/* Colours a donor can choose, over the usual ones in theme.css. Each is the usual
+   set with another hue and the same lightness, so the contrast stays. Red and
+   brass keep their meaning, so they are never offered. */
+
+:root:has([data-colours="blue"]) {
+  --ink: #192636;
+  --muted-foreground: #586575;
+  --line: #d5dbe3;
+  --dash: #738295;
+  --action: #1b5eac;
+  --selected: #e3edfa;
+  --steel: #dde4ec;
+}
+
+.dark:has([data-colours="blue"]) {
+  --page: #131b25;
+  --ink: #eaeff6;
+  --muted-foreground: #a3afc0;
+  --line: #303d4e;
+  --dash: #8695a9;
+  --action: #91c1fe;
+  --on-action: #0f1c2c;
+  --selected: #273446;
+  --steel: #313e4e;
+}
+
+:root:has([data-colours="violet"]) {
+  --ink: #262134;
+  --muted-foreground: #646074;
+  --line: #dbd9e2;
+  --dash: #827d94;
+  --action: #664aa5;
+  --selected: #ece9f9;
+  --steel: #e3e1eb;
+}
+
+.dark:has([data-colours="violet"]) {
+  --page: #1b1824;
+  --ink: #efedf6;
+  --muted-foreground: #afabbf;
+  --line: #3d384c;
+  --dash: #9590a7;
+  --action: #c3b0fe;
+  --on-action: #1c182b;
+  --selected: #343044;
+  --steel: #3e3a4d;
+}
+
+:root:has([data-colours="plum"]) {
+  --ink: #311e2a;
+  --muted-foreground: #705d69;
+  --line: #e1d8dd;
+  --dash: #907987;
+  --action: #8e3c76;
+  --selected: #f6e7f0;
+  --steel: #e9e0e6;
+}
+
+.dark:has([data-colours="plum"]) {
+  --page: #22161e;
+  --ink: #f4ecf1;
+  --muted-foreground: #bba8b4;
+  --line: #483541;
+  --dash: #a38c9a;
+  --action: #ff94dd;
+  --on-action: #271421;
+  --selected: #402c39;
+  --steel: #493642;
+}
+
+:root:has([data-colours="green"]) {
+  --ink: #1a291a;
+  --muted-foreground: #596859;
+  --line: #d6ddd6;
+  --dash: #758775;
+  --action: #356e38;
+  --selected: #e4f0e3;
+  --steel: #dee5de;
+}
+
+.dark:has([data-colours="green"]) {
+  --page: #141d14;
+  --ink: #eaf1ea;
+  --muted-foreground: #a4b3a3;
+  --line: #314131;
+  --dash: #879987;
+  --action: #89d38b;
+  --on-action: #102010;
+  --selected: #283828;
+  --steel: #324232;
+}
+
+:root:has([data-colours="graphite"]) {
+  --ink: #222529;
+  --muted-foreground: #606468;
+  --line: #d9dbdd;
+  --dash: #7d8186;
+  --action: #5b6065;
+  --selected: #e9ecef;
+  --steel: #e1e3e5;
+}
+
+.dark:has([data-colours="graphite"]) {
+  --page: #181b1d;
+  --ink: #edeff1;
+  --muted-foreground: #abaeb3;
+  --line: #383c40;
+  --dash: #8f9499;
+  --action: #b8bfc5;
+  --on-action: #181c20;
+  --selected: #303438;
+  --steel: #3a3d41;
+}
+
+/* The words and the voice of a lesson say "teal", so its drawings stay teal. */
+.lesson-drawing {
+  --action: #0b6e66;
+}
+.dark .lesson-drawing {
+  --action: #6bd3c5;
+}

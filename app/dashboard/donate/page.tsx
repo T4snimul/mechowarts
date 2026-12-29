@@ -1,9 +1,12 @@
 import { Suspense } from "react";
-import { Check } from "lucide-react";
+import Link from "next/link";
+import { Check, Palette, Sparkles, Vote, type LucideIcon } from "lucide-react";
+import { badgeIcons } from "@/components/shared/badge-icons";
 import { ListSection } from "@/components/shared/list-row";
 import PageHeader from "@/components/shared/page-header";
 import ProgressTrack from "@/components/shared/progress-track";
 import { Skeleton } from "@/components/ui/skeleton";
+import { progressWords } from "@/lib/donations/ask";
 import {
   loadDonations,
   loadDonationWork,
@@ -25,7 +28,7 @@ import { counted, listed } from "@/lib/schedule/names";
 import { siteUrl } from "@/lib/site";
 import { requireStudent } from "@/lib/student-session";
 import AdminWork from "./admin-work";
-import { Donate, Vote, Withdraw } from "./donate-tools";
+import { Donate, Vote as VoteButton, Withdraw } from "./donate-tools";
 import Meters from "./meters";
 
 export const metadata = { title: "Donate" };
@@ -40,6 +43,7 @@ export default async function DonatePage() {
   ]);
   const paid = data.costs.map(({ upgrade }) => upgrade);
   const next = nextUpgrade(data.votes, paid);
+  const people = data.donors.length + data.unnamed;
   return (
     <div className="mx-auto flex max-w-[70rem] flex-col gap-10">
       <div className="flex flex-col gap-4">
@@ -57,6 +61,13 @@ export default async function DonatePage() {
             />
           </div>
         )}
+        <p className="text-base tabular-nums">
+          <strong>{taka(data.given)}</strong> donated so far
+          {people > 0 && ` by ${counted(people, "person", "people")}`}
+          {data.given > data.left &&
+            `, and ${taka(data.given - data.left)} spent on upgrades`}
+          .
+        </p>
         {!data.number && (
           <p className="text-muted-foreground text-base">
             Donations are not open yet.
@@ -65,6 +76,34 @@ export default async function DonatePage() {
       </div>
 
       {!!data.own.length && <Own rows={data.own} />}
+
+      <section aria-labelledby="perks" className="grid gap-4">
+        <h2 id="perks" className="text-section">
+          {data.donor ? "Yours, with our thanks" : "What you get"}
+        </h2>
+        <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+          {perks.map(({ icon: Icon, name, text, own }) => (
+            <li key={name} className="flex gap-3">
+              <Icon
+                aria-hidden
+                className="text-muted-foreground mt-0.5 size-5 shrink-0"
+              />
+              <div className="grid content-start gap-1">
+                <h3 className="text-base font-semibold">{name}</h3>
+                <p className="text-muted-foreground text-base">{text}</p>
+                {data.donor && own && (
+                  <Link
+                    href={own.href}
+                    className="text-action text-base underline max-lg:py-2.5"
+                  >
+                    {own.label}
+                  </Link>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section aria-labelledby="services" className="grid gap-3">
         <div className="grid gap-1" data-guide="services">
@@ -154,7 +193,7 @@ export default async function DonatePage() {
         </ListSection>
       )}
 
-      {data.donors.length + data.unnamed > 0 && (
+      {people > 0 && (
         <section aria-labelledby="donors" className="grid gap-2">
           <h2 id="donors" className="text-section">
             Thank you
@@ -192,12 +231,43 @@ export default async function DonatePage() {
   );
 }
 
+/** What a donor gets. The links are for whoever has given. */
+const perks: {
+  icon: LucideIcon;
+  name: string;
+  text: string;
+  own?: { label: string; href: string };
+}[] = [
+  {
+    icon: Vote,
+    name: "A vote",
+    text: "Say which upgrade below comes first.",
+  },
+  {
+    icon: badgeIcons.supporter,
+    name: "The Supporter badge",
+    text: "On your profile, and with your name on People.",
+    own: { label: "See your badges", href: "/dashboard/profile#badges-title" },
+  },
+  {
+    icon: Palette,
+    name: "Your own colours",
+    text: "Five more sets of colours for the whole app.",
+    own: { label: "Choose colours", href: "/dashboard/profile#colours" },
+  },
+  {
+    icon: Sparkles,
+    name: "More is coming soon",
+    text: "We are working on more ways to say thank you.",
+  },
+];
+
 /** What matters most now: how far it is to the next upgrade. */
 function headline({ given, left }: Donations, next: Upgrade | undefined) {
   if (!next) return "Everything is paid for";
   if (!given) return "Help keep Mechowarts running";
   if (left >= next.cost) return `There is enough for ${next.goal}`;
-  return `${Math.max(0, left).toLocaleString("en")} of ${taka(next.cost)} for ${next.goal}`;
+  return progressWords({ ...next, left: Math.max(0, left) });
 }
 
 function UpgradeItem({
@@ -235,7 +305,7 @@ function UpgradeItem({
         ) : (
           <>
             {data.donor && (
-              <Vote upgrade={id} name={name} mine={data.vote === id} />
+              <VoteButton upgrade={id} name={name} mine={data.vote === id} />
             )}
             <p className="text-muted-foreground text-base tabular-nums">
               {votes ? counted(votes, "vote") : "No votes yet"}

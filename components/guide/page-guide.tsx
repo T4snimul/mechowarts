@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog } from "radix-ui";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { busy } from "./busy";
 import { guides, type GuideStep } from "./guides";
 import { placeCard, type Box } from "./place-card";
 import { guideDue, guideSeen, useGuides } from "./store";
@@ -18,17 +19,6 @@ function find(selector: string) {
     (element) =>
       element.getClientRects().length > 0 &&
       (element.checkVisibility?.({ visibilityProperty: true }) ?? true),
-  );
-}
-
-/** Something else has the student's attention, so the guide waits. */
-function busy() {
-  return (
-    document.hidden ||
-    !!document.activeElement?.matches("input, textarea") ||
-    !!document.querySelector(
-      '[role="dialog"], [role="alertdialog"], [role="listbox"], [aria-label="Loading page"]',
-    )
   );
 }
 

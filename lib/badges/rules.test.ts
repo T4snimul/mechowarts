@@ -69,6 +69,7 @@ const cases: Record<BadgeId, [before: Partial<Records>, after: object]> = {
   ],
   titanium: [{ tier: 2 }, { tier: 3 }],
   inspector: [{ checked: 24 }, { checked: 25 }],
+  supporter: [{}, { donor: true }],
 };
 
 it.each(badges.map(({ id, name }) => [name, id] as const))(

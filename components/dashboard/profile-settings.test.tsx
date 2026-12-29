@@ -7,6 +7,7 @@ import {
   removeCalendarAddress,
   saveCalendarAddress,
 } from "@/lib/google-calendar/actions";
+import { chooseColours } from "@/lib/donations/actions";
 import ProfileSettings from "./profile-settings";
 
 vi.mock("@/lib/google-calendar/actions", () => ({
@@ -15,6 +16,7 @@ vi.mock("@/lib/google-calendar/actions", () => ({
 }));
 const router = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/lib/donations/actions", () => ({ chooseColours: vi.fn() }));
 vi.mock("@/lib/roll-actions", () => ({
   rollLogout: vi.fn(),
   setOwnPassword: vi.fn(),
@@ -145,4 +147,38 @@ it("says that Google is waited for, and asks for another address if refused", as
 it("shows no calendar where a series has none", () => {
   render(<ProfileSettings calendar={null} toggleEditing={vi.fn()} />);
   expect(screen.queryByText("Google Calendar")).toBeNull();
+});
+
+it("lets a donor choose the colours, and takes it back on an error", async () => {
+  vi.mocked(chooseColours)
+    .mockResolvedValueOnce({ ok: true, data: undefined })
+    .mockResolvedValueOnce({ ok: false, error: "Not now." });
+  render(
+    <ProfileSettings
+      toggleEditing={async () => {}}
+      colours={{ donor: true, chosen: "teal" }}
+    />,
+  );
+  const option = (name: string) =>
+    screen.getByRole<HTMLInputElement>("radio", { name });
+  expect(option("Teal").checked).toBe(true);
+  await userEvent.click(option("Violet"));
+  expect(chooseColours).toHaveBeenCalledWith("violet");
+  expect(option("Violet").checked).toBe(true);
+  await userEvent.click(option("Plum"));
+  expect(await screen.findByText("Not now.")).toBeTruthy();
+  expect(option("Violet").checked).toBe(true);
+});
+
+it("tells everyone else how to get them", () => {
+  render(
+    <ProfileSettings
+      toggleEditing={async () => {}}
+      colours={{ donor: false, chosen: "teal" }}
+    />,
+  );
+  expect(screen.queryByRole("radio")).toBeNull();
+  expect(
+    screen.getByRole("link", { name: "Donate" }).getAttribute("href"),
+  ).toBe("/dashboard/donate");
 });

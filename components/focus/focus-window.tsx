@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   useEffect,
   useRef,
@@ -46,6 +46,7 @@ export default function FocusWindow({
   initial: FocusSnapshot;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const session = useFocusSession(initial);
   const { asOf, guess, window: saved, setWindow, setBreak } = useFocus();
   const left = useTimeLeft(session);
@@ -61,8 +62,12 @@ export default function FocusWindow({
   // Until the browser has its own copy of the timer, there is no page to be on.
   if (!asOf || left === undefined || pathname.startsWith(PAGE)) return null;
 
-  const run = async (action: Parameters<typeof changeFocus>[1]) =>
-    setFailed(!(await changeFocus(roll, action)));
+  const run = async (action: Parameters<typeof changeFocus>[1]) => {
+    const result = await changeFocus(roll, action);
+    setFailed(!result);
+    // The page below may show the time that was just counted.
+    if (result?.counted) router.refresh();
+  };
   const here = () => {
     const { right, bottom } = box.current!.getBoundingClientRect();
     return { right: innerWidth - right, bottom: innerHeight - bottom };
@@ -179,9 +184,11 @@ export default function FocusWindow({
                 </Button>
                 <ConfirmAction
                   title="Stop this focus session?"
-                  description="Time from an unfinished session won’t count toward your study totals."
+                  description="Every full minute so far counts toward your study totals."
+                  tone="default"
+                  keep="Keep going"
                   confirm="Stop timer"
-                  onConfirm={() => void run({ type: "cancel", id: session.id })}
+                  onConfirm={() => void run({ type: "stop", id: session.id })}
                 >
                   <Button
                     variant="ghost"

@@ -3,12 +3,7 @@
 import { changeTimer } from "./actions";
 import { prepareChime } from "./chime";
 import { minutesLeft } from "./format";
-import {
-  restoreChoice,
-  useFocus,
-  type FocusSession,
-  type FocusSnapshot,
-} from "./store";
+import { restoreChoice, useFocus, type FocusSession } from "./store";
 
 type Action = Parameters<typeof changeTimer>[1];
 
@@ -30,7 +25,7 @@ function guessFor(
       open: starts ? action.open : true,
     };
   }
-  if (action.type === "cancel" || !session) return null;
+  if (action.type === "stop" || !session) return null;
   if (action.type === "share") return { ...session, open: action.open };
   return action.type === "pause"
     ? {
@@ -55,10 +50,10 @@ export async function changeFocus(
   roll: string,
   action: Action,
   joinedEnd = 0,
-): Promise<FocusSnapshot | undefined> {
+): Promise<Awaited<ReturnType<typeof changeTimer>> | undefined> {
   const { guess, session, sync } = useFocus.getState();
   if (guess) return;
-  if (action.type !== "cancel") prepareChime();
+  if (action.type !== "stop") prepareChime();
   useFocus.setState({
     guess: { session: guessFor(action, session, joinedEnd) },
   });

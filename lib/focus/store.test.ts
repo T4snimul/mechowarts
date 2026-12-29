@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BREAK_MS, restoreBreak, useFocus } from "./store";
+import { BREAK_MS, restoreBreak, restoreChoice, useFocus } from "./store";
 
 const session = {
   id: "one",
@@ -76,5 +76,17 @@ describe("focus store", () => {
       breakEndsAt: null,
       finished: "break",
     });
+  });
+
+  it("remembers any length the dial can give, and no other", () => {
+    const lengthAfter = (minutes: number) => {
+      const choice = { minutes, courseId: null, open: false };
+      useFocus.getState().choose(choice);
+      useFocus.setState({ choice: null });
+      restoreChoice();
+      return useFocus.getState().choice?.minutes;
+    };
+    expect([5, 37, 120].map(lengthAfter)).toEqual([5, 37, 120]);
+    expect([4, 121, 12.5].map(lengthAfter)).toEqual(Array(3).fill(undefined));
   });
 });

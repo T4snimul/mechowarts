@@ -1,5 +1,12 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import FocusTimer from "./timer";
@@ -28,13 +35,26 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const ofPage = {
+  roll: "2408020",
+  courses: [],
+  initial: null,
+  sessions: [],
+  date: "2026-12-29",
+  series: "24",
+  people: [],
+  serverNow: 1,
+};
 const timer = (minutes = 50, people: FocusPerson[] = [], serverNow = 1) => (
   <FocusTimer
-    roll="2408020"
-    courses={[]}
-    initial={null}
-    today={{ count: 2, minutes, lastId: "last", lastXp: 25 }}
-    series="24"
+    {...ofPage}
+    today={{
+      count: 2,
+      minutes,
+      lastId: "last",
+      lastXp: 25,
+      full: minutes >= 120,
+    }}
     people={people}
     serverNow={serverNow}
   />
@@ -63,6 +83,7 @@ it("starts at once and is usable as soon as the server answers", async () => {
         endsAt: new Date(now + 25 * 60_000),
         pausedMs: null,
         open: false,
+        manual: false,
       },
     }),
   );
@@ -109,18 +130,13 @@ it("keeps the course and length of the last session", async () => {
   const courses = ["one", "two"].map((id) => ({
     id,
     code: "MTE " + id,
-    title: id,
   }));
   const page = (selected?: string) => (
     <FocusTimer
-      roll="2408020"
-      courses={courses as never}
-      initial={null}
+      {...ofPage}
+      courses={courses}
       selected={selected}
-      today={{ count: 0, minutes: 0, lastId: null, lastXp: 0 } as never}
-      series="24"
-      people={[]}
-      serverNow={1}
+      today={{ count: 0, minutes: 0, lastId: "", lastXp: 0, full: false }}
     />
   );
   vi.mocked(changeTimer).mockResolvedValue({ now: 2, session: null });
@@ -187,6 +203,7 @@ it("joins somebody, and says who is there", async () => {
       endsAt: new Date(rafi.endsAt),
       pausedMs: null,
       open: true,
+      manual: false,
     },
   });
   await user.click(button("Join Rafi")!);
@@ -250,6 +267,7 @@ it("opens or closes a timer that runs already", async () => {
     endsAt: new Date(now + 20 * MINUTE),
     pausedMs: null,
     open: true,
+    manual: false,
   };
   useFocus.setState({ asOf: now, session });
   vi.mocked(changeTimer).mockResolvedValue({
@@ -266,4 +284,75 @@ it("opens or closes a timer that runs already", async () => {
     id: "mine",
     open: false,
   });
+});
+
+const dial = () => screen.queryByRole("slider", { name: "Focus time" });
+
+it("sets any length by turning the dial, past one hour too", async () => {
+  vi.mocked(changeTimer).mockResolvedValue({ now: 2, session: null });
+  render(timer());
+  const knob = dial()!;
+  knob.setPointerCapture = vi.fn();
+  const minutes = () => knob.getAttribute("aria-valuenow");
+  expect(minutes()).toBe("25");
+  // The page has no layout here, so the middle of the dial is at 0, 0.
+  const at = (mark: number) => {
+    const angle = (mark / 60) * 2 * Math.PI;
+    return { clientX: 100 * Math.sin(angle), clientY: -100 * Math.cos(angle) };
+  };
+  // A press on a mark goes there, and the knob then follows the finger.
+  fireEvent.pointerDown(knob, at(37));
+  expect(minutes()).toBe("37");
+  for (const mark of [50, 3, 12]) fireEvent.pointerMove(knob, at(mark));
+  expect(minutes()).toBe("72");
+  expect(screen.getByRole("timer").textContent).toBe("72:00");
+  // It stops at both ends instead of starting over.
+  for (const mark of [30, 50, 59, 15]) fireEvent.pointerMove(knob, at(mark));
+  expect(minutes()).toBe("120");
+  fireEvent.lostPointerCapture(knob);
+  fireEvent.pointerMove(knob, at(5));
+  expect(minutes()).toBe("120");
+
+  const user = userEvent.setup();
+  act(() => knob.focus());
+  await user.keyboard("{Home}{ArrowLeft}");
+  expect(minutes()).toBe("5");
+  await user.keyboard("{PageUp}{ArrowUp}");
+  expect(minutes()).toBe("11");
+  await user.click(button("Start focus")!);
+  expect(changeTimer).toHaveBeenLastCalledWith(
+    "2408020",
+    expect.objectContaining({ type: "start", minutes: 11 }),
+  );
+});
+
+it("keeps the time when it is stopped early", async () => {
+  const user = userEvent.setup();
+  const now = Date.now();
+  const session = {
+    id: "mine",
+    courseId: null,
+    minutes: 25,
+    endsAt: new Date(now + 13 * MINUTE),
+    pausedMs: null,
+    open: false,
+  };
+  useFocus.setState({ asOf: now, session });
+  vi.mocked(changeTimer).mockResolvedValue({
+    now: now + 1,
+    session: null,
+    counted: 12,
+  });
+  render(timer(0, [], now));
+  // A running timer can't be turned.
+  expect(dial()).toBeNull();
+  await user.click(button("Stop")!);
+  expect(changeTimer).toHaveBeenLastCalledWith("2408020", {
+    type: "stop",
+    id: "mine",
+  });
+  expect(screen.getByRole("status").textContent).toBe(
+    "Stopped. 12 min counted.",
+  );
+  expect(dial()).toBeTruthy();
 });

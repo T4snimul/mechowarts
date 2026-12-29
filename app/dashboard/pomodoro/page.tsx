@@ -1,6 +1,13 @@
 import { requireStudent } from "@/lib/student-session";
 import { getScheduleAccess } from "@/lib/schedule/access";
-import { activeTimer, focusingNow, focusToday, tags } from "@/lib/focus/data";
+import {
+  activeTimer,
+  focusingNow,
+  focusToday,
+  recentSessions,
+  tags,
+} from "@/lib/focus/data";
+import { todayInDhaka } from "@/lib/schedule/dates";
 import FocusTimer from "./timer";
 
 export const metadata = { title: "Focus timer" };
@@ -14,10 +21,10 @@ export default async function Pomodoro({
   if (!access) return null;
   const roll = access.studentId.slice(8);
   const series = access.ownSeries;
-  const [courses, active, today, people, { course }] = await Promise.all([
+  const [courses, active, sessions, people, { course }] = await Promise.all([
     tags(series),
     activeTimer(roll),
-    focusToday(roll),
+    recentSessions(roll),
     // The timer works without them.
     focusingNow({ series, roll }).catch(() => []),
     searchParams,
@@ -29,7 +36,9 @@ export default async function Pomodoro({
       courses={courses}
       initial={active.session}
       selected={selected}
-      today={today}
+      today={focusToday(sessions)}
+      sessions={sessions}
+      date={todayInDhaka()}
       series={series}
       people={people}
       serverNow={active.now}

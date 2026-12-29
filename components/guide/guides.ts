@@ -130,9 +130,9 @@ export const guides: Record<string, GuideStep[]> = {
   ],
   "Focus timer": [
     {
-      target: 'button[aria-label="Studying for"]',
-      title: "Pick a course",
-      text: "Your time is added to it.",
+      target: '[data-guide="dial"]',
+      title: "Turn it to set the time",
+      text: "One mark is a minute. Two turns give two hours. Pick a course above, and your time is added to it.",
     },
     {
       target: 'button[aria-label="Who can join"]',
@@ -142,7 +142,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: '[data-guide="timer"]',
       title: "Then start",
-      text: "It keeps going while you use other pages. Even the shortest session earns today’s focus day.",
+      text: "It keeps going while you use other pages. Stop early and the time still counts. Even the shortest session earns today’s focus day.",
     },
   ],
   "Open lesson": [

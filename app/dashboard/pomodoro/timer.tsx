@@ -1,9 +1,9 @@
 "use client";
-import ConfirmAction from "@/components/shared/confirm-action";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Coffee,
+  History,
   Lock,
   Pause,
   Play,
@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import Choice from "@/components/shared/choice";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -36,45 +37,17 @@ import type {
   activeTimer,
   FocusPerson,
   focusToday,
+  RecentSession,
   tags,
 } from "@/lib/focus/data";
 import { useFocusPeople } from "@/lib/focus/use-people";
 import { cn } from "@/lib/utils";
-import { FOCUS_XP_LIMIT } from "@/lib/xp/levels";
+import Dial from "./dial";
 import People, { Faces, namesOf } from "./people";
+import Sessions from "./sessions";
 
-const TICKS = 60;
 const PILL =
   "hover:border-dash border-line rounded-full px-4 text-base font-medium";
-
-/** A dial with sixty marks. They go out one by one as the time runs down. */
-function Dial({ share }: { share: number }) {
-  const left = Math.ceil(share * TICKS);
-  return (
-    <svg
-      viewBox="0 0 200 200"
-      className="absolute inset-0 size-full"
-      strokeLinecap="round"
-      aria-hidden
-    >
-      {Array.from({ length: TICKS }, (_, i) => (
-        <line
-          key={i}
-          x1="100"
-          x2="100"
-          y1="3"
-          y2={i % 5 ? 11 : 16}
-          strokeWidth="2"
-          transform={`rotate(${(i * 360) / TICKS} 100 100)`}
-          className={
-            "transition-colors duration-300 " +
-            (i < left ? "stroke-action" : "stroke-line")
-          }
-        />
-      ))}
-    </svg>
-  );
-}
 
 /** The one big round button of the timer, with its name under it. */
 function RoundButton({
@@ -106,6 +79,8 @@ export default function FocusTimer({
   initial,
   selected,
   today,
+  sessions,
+  date,
   series,
   people: initialPeople,
   serverNow,
@@ -115,7 +90,11 @@ export default function FocusTimer({
   initial: Awaited<ReturnType<typeof activeTimer>>["session"];
   selected?: string;
   /** Sessions finished today. */
-  today: Awaited<ReturnType<typeof focusToday>>;
+  today: ReturnType<typeof focusToday>;
+  /** The ones of the last seven days, which can be corrected. */
+  sessions: RecentSession[];
+  /** Today in Dhaka. */
+  date: string;
   /** The series the student studies with. */
   series: string;
   /** Who else of it is focusing now. */
@@ -156,15 +135,15 @@ export default function FocusTimer({
   const course = session ? (session.courseId ?? "none") : (tag ?? "none");
   const [now, setNow] = useState(serverNow);
   const pending = !!guess;
-  const [error, setError] = useState("");
+  /** What the last press led to, when it is not what one would expect. */
+  const [message, setMessage] = useState("");
   // Until the server has counted the session, its XP is not known.
   const earned = today.lastId && today.lastId === endedId ? today.lastXp : 0;
-  const limit =
-    today.minutes >= FOCUS_XP_LIMIT
-      ? " You have earned all the focus XP for today."
-      : "";
+  const limit = today.full
+    ? " You have earned all the focus XP for today."
+    : "";
   const notice =
-    error ||
+    message ||
     (finished === "focus"
       ? "Focus complete." +
         (earned
@@ -197,15 +176,26 @@ export default function FocusTimer({
     joinedEnd?: number,
   ) {
     if (pending) return;
-    setError("");
+    setMessage("");
     setNow(Date.now());
     const result = await changeFocus(roll, action, joinedEnd);
-    if (!result) setError("Couldn’t update the timer. Refresh and try again.");
+    if (!result)
+      setMessage("Couldn’t update the timer. Refresh and try again.");
     else if (!result.session) {
       if (action.type === "join") {
-        setError("That session is over. Join someone else, or start your own.");
+        setMessage(
+          "That session is over. Join someone else, or start your own.",
+        );
         void look();
-      } else router.refresh();
+        return;
+      }
+      if (result.counted !== undefined)
+        setMessage(
+          result.counted
+            ? `Stopped. ${duration(result.counted)} counted.`
+            : "Stopped before the first full minute, so nothing was counted.",
+        );
+      router.refresh();
     }
   }
   const active = !!session || !!rest;
@@ -238,7 +228,7 @@ export default function FocusTimer({
   );
   function startBreak() {
     prepareChime();
-    setError("");
+    setMessage("");
     const time = Date.now();
     setNow(time);
     setBreak(time + BREAK_MS);
@@ -257,7 +247,7 @@ export default function FocusTimer({
             disabled={active || pending}
             options={[
               ["none", "General study"],
-              ...courses.map((c) => [c.id, c.code + " · " + c.title] as const),
+              ...courses.map((c) => [c.id, c.code] as const),
             ]}
           />
           <Choice
@@ -280,15 +270,25 @@ export default function FocusTimer({
             ]}
           />
         </div>
-        <div className="@container relative grid aspect-square w-full max-w-[clamp(12rem,calc(100dvh-30rem),24rem)] place-items-center">
-          <Dial share={Math.min(1, left / total)} />
+        <div className="@container relative grid aspect-square w-full max-w-[clamp(12rem,calc(100dvh-33rem),24rem)] place-items-center">
+          <Dial
+            left={left / 60000}
+            total={total / 60000}
+            onTurn={active || pending ? undefined : (m) => pick({ minutes: m })}
+          />
           <div className="text-center">
             <p className="text-muted-foreground text-base">
               {rest ? "Short break" : session?.pausedMs ? "Paused" : "Focus"}
             </p>
             <div
               role="timer"
-              className="text-[clamp(3.25rem,min(17vw,11dvh),5.5rem)] leading-none font-semibold tracking-tight tabular-nums"
+              className={cn(
+                "leading-none font-semibold tracking-tight tabular-nums",
+                // Three figures for the minutes need more room.
+                left > 99 * 60000
+                  ? "text-[clamp(2.25rem,19cqw,4.5rem)]"
+                  : "text-[clamp(3.25rem,min(17vw,11dvh),5.5rem)]",
+              )}
             >
               {countdown(left)}
             </div>
@@ -371,20 +371,15 @@ export default function FocusTimer({
                   })
                 }
               />
-              <ConfirmAction
-                title="Reset this focus session?"
-                description="This stops the timer. Time from an unfinished session won’t count toward your study totals."
-                confirm="Reset timer"
-                onConfirm={() => void run({ type: "cancel", id: session.id })}
+              {/* It doesn't ask first: the time so far is kept. */}
+              <Button
+                disabled={pending}
+                variant="ghost"
+                className="text-muted-foreground text-base"
+                onClick={() => void run({ type: "stop", id: session.id })}
               >
-                <Button
-                  disabled={pending}
-                  variant="ghost"
-                  className="text-muted-foreground text-base"
-                >
-                  Reset
-                </Button>
-              </ConfirmAction>
+                Stop
+              </Button>
             </>
           ) : rest ? (
             <Button
@@ -427,8 +422,33 @@ export default function FocusTimer({
                   today.count +
                   (today.count === 1 ? " session." : " sessions.") +
                   limit
-                : "Only finished sessions count toward your totals.")}
+                : "Turn the dial to set your time.")}
         </p>
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="ghost" className="text-muted-foreground -mt-4">
+              <History aria-hidden />
+              Your sessions
+            </Button>
+          </SheetTrigger>
+          <SheetContent>
+            <SheetHeader>
+              <SheetTitle>Your sessions</SheetTitle>
+              <SheetDescription>
+                The last seven days. Add what the timer missed, or delete what
+                is wrong.
+              </SheetDescription>
+            </SheetHeader>
+            <SheetBody>
+              <Sessions
+                roll={roll}
+                sessions={sessions}
+                courses={courses}
+                today={date}
+              />
+            </SheetBody>
+          </SheetContent>
+        </Sheet>
       </section>
       <aside
         aria-label="Study together"

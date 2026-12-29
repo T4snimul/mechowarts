@@ -699,13 +699,15 @@ export const focusSessions = pgTable(
     pausedMs: integer("paused_ms"),
     /** Their series sees it while it runs, and can join it. */
     open: boolean("open").default(false).notNull(),
+    /** Typed in by the student. It counts as study time, but earns no XP. */
+    manual: boolean("manual").default(false).notNull(),
   },
   (t) => [
     index("focus_student").on(t.roll, t.endsAt),
     index("focus_end").on(t.endsAt),
     check(
       "focus_duration",
-      sql`${t.minutes} between 5 and 50 and ((${t.endsAt} is null) <> (${t.pausedMs} is null))`,
+      sql`${t.minutes} between 1 and 480 and ((${t.endsAt} is null) <> (${t.pausedMs} is null))`,
     ),
   ],
 );
@@ -805,7 +807,7 @@ export const xpDaily = pgView("xp_daily", {
 }).as(sql`
   with days as not materialized (
     select roll, (ends_at at time zone 'Asia/Dhaka')::date as day, sum(minutes)::int as minutes
-    from focus_sessions where ends_at <= now() group by 1, 2
+    from focus_sessions where ends_at <= now() and not manual group by 1, 2
   )
   select roll, day, 'focus' as source, least(120, minutes) as amount from days
   union all

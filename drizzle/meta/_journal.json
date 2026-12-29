@@ -316,6 +316,13 @@
       "when": 1798540947431,
       "tag": "0044_drop_old_pictures",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798557835087,
+      "tag": "0045_manual_focus",
+      "breakpoints": true
     }
   ]
 }

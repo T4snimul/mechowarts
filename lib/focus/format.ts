@@ -7,6 +7,12 @@ export function duration(minutes: number) {
 }
 /** The shortest session, in minutes. With less left, nobody can join one. */
 export const SHORTEST = 5;
+/** The longest one, in minutes: two turns of the dial. */
+export const LONGEST = 120;
+/** The longest session that can be added by hand, in minutes. */
+export const LONGEST_ADDED = 480;
+/** How many days of sessions a student can see and change, with today. */
+export const RECENT_DAYS = 7;
 /** Begun minutes count, so somebody who joins sees the whole time that is left. */
 export const minutesLeft = (end: number, now: number) =>
   Math.ceil(Math.max(0, end - now) / 60_000);

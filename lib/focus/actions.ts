@@ -1,16 +1,29 @@
 "use server";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getScheduleDb } from "@/db";
 import { focusSessions } from "@/db/schema";
 import { getScheduleAccess } from "@/lib/schedule/access";
+import {
+  addDays,
+  isDateString,
+  isTimeString,
+  todayInDhaka,
+  utcMilliseconds,
+} from "@/lib/schedule/dates";
 import { endToJoin, running, tags } from "./data";
-import { minutesLeft, SHORTEST } from "./format";
+import {
+  LONGEST,
+  LONGEST_ADDED,
+  minutesLeft,
+  RECENT_DAYS,
+  SHORTEST,
+} from "./format";
 
 const command = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("start"),
-    minutes: z.union([z.literal(15), z.literal(25), z.literal(50)]),
+    minutes: z.int().min(SHORTEST).max(LONGEST),
     courseId: z.uuid().nullable(),
     open: z.boolean(),
   }),
@@ -21,18 +34,30 @@ const command = z.discriminatedUnion("type", [
     courseId: z.uuid().nullable(),
   }),
   z.object({ type: z.literal("share"), id: z.uuid(), open: z.boolean() }),
-  z.object({ type: z.enum(["pause", "resume", "cancel"]), id: z.uuid() }),
+  z.object({ type: z.enum(["pause", "resume", "stop"]), id: z.uuid() }),
 ]);
-/** Changes the student's own timer. Joining one that is over changes nothing. */
-export async function changeTimer(
-  expectedRoll: string,
-  input: z.input<typeof command>,
-) {
+async function ownAccess(expectedRoll: string) {
   const access = await getScheduleAccess();
   if (!access || access.studentId !== "student:" + expectedRoll)
     throw Error("Sign in again");
+  return access;
+}
+/**
+ * Changes the student's own timer. Joining one that is over changes nothing.
+ * Stopping keeps the full minutes so far, and says how many in `counted`.
+ */
+export async function changeTimer(
+  expectedRoll: string,
+  input: z.input<typeof command>,
+): Promise<{
+  session: typeof focusSessions.$inferSelect | null;
+  now: number;
+  counted?: number;
+}> {
+  const access = await ownAccess(expectedRoll);
   const action = command.parse(input);
   let now = new Date();
+  let counted: number | undefined;
   const starts = action.type === "start" || action.type === "join";
   const [courses, joined] = await Promise.all([
     starts && action.courseId ? tags(access.ownSeries) : null,
@@ -83,8 +108,17 @@ export async function changeTimer(
       eq(focusSessions.id, current.id),
       eq(focusSessions.roll, expectedRoll),
     );
-    if (action.type === "cancel") {
-      await tx.delete(focusSessions).where(match);
+    if (action.type === "stop") {
+      const left =
+        current.pausedMs ?? current.endsAt!.getTime() - now.getTime();
+      // Only full minutes, so a wrong press leaves nothing behind.
+      counted = current.minutes - minutesLeft(left, 0);
+      if (counted > 0)
+        await tx
+          .update(focusSessions)
+          .set({ minutes: counted, endsAt: now, pausedMs: null })
+          .where(match);
+      else await tx.delete(focusSessions).where(match);
       return null;
     }
     const change =
@@ -106,5 +140,50 @@ export async function changeTimer(
       .returning();
     return updated;
   });
-  return { session, now: now.getTime() };
+  return { session, now: now.getTime(), counted };
+}
+const added = z.object({
+  courseId: z.uuid().nullable(),
+  minutes: z.int().min(1).max(LONGEST_ADDED),
+  /** When it ended, in Dhaka. */
+  date: z.string().refine(isDateString),
+  time: z.string().refine(isTimeString),
+});
+/** Adds a session that the timer missed. Says what is wrong with it, if any. */
+export async function addSession(
+  expectedRoll: string,
+  input: z.input<typeof added>,
+) {
+  const access = await ownAccess(expectedRoll);
+  const parsed = added.safeParse(input);
+  if (!parsed.success)
+    return `Give a day, a time and 1 to ${LONGEST_ADDED} minutes.`;
+  const { courseId, minutes, date, time } = parsed.data;
+  const now = new Date();
+  const endsAt = new Date(utcMilliseconds(date, time));
+  if (endsAt > now) return "That time is still to come.";
+  if (date < addDays(todayInDhaka(now), 1 - RECENT_DAYS))
+    return "Only the last seven days can be changed.";
+  if (
+    courseId &&
+    !(await tags(access.ownSeries)).some(({ id }) => id === courseId)
+  )
+    return "That course is not in your semester any more.";
+  await getScheduleDb()
+    .insert(focusSessions)
+    .values({ roll: expectedRoll, courseId, minutes, endsAt, manual: true });
+  return "";
+}
+/** Deletes one of the student's own sessions. The running timer is not one. */
+export async function removeSession(expectedRoll: string, id: string) {
+  await ownAccess(expectedRoll);
+  await getScheduleDb()
+    .delete(focusSessions)
+    .where(
+      and(
+        eq(focusSessions.id, z.uuid().parse(id)),
+        eq(focusSessions.roll, expectedRoll),
+        lte(focusSessions.endsAt, new Date()),
+      ),
+    );
 }

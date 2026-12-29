@@ -15,6 +15,7 @@ const running = {
   endsAt: new Date(Date.now() + 60_000),
   pausedMs: null,
   open: false,
+  manual: false,
 };
 const paused = { ...running, endsAt: null, pausedMs: 60_000 };
 beforeEach(() => {
@@ -79,7 +80,7 @@ it("opens a running timer to others without touching its time", async () => {
 it("goes back to the last time it knew when the server is away", async () => {
   useFocus.setState({ session: running });
   vi.mocked(changeTimer).mockRejectedValue(Error("offline"));
-  const done = changeFocus("1", { type: "cancel", id: "one" });
+  const done = changeFocus("1", { type: "stop", id: "one" });
   expect(useFocus.getState().guess).toEqual({ session: null });
   expect(await done).toBeUndefined();
   expect(useFocus.getState()).toMatchObject({ guess: null, session: running });

@@ -1,5 +1,6 @@
 "use client";
 import { create } from "zustand";
+import { LONGEST, SHORTEST } from "./format";
 
 export type FocusSession = {
   id: string;
@@ -21,10 +22,11 @@ const WINDOW_KEY = "mechowarts:focus-window";
 /** Narrower than this, in pixels, a page has no room beside it. */
 const PHONE = 640;
 
-export const LENGTHS = [15, 25, 50] as const;
+/** The lengths that are one press away. The dial gives every other one. */
+export const LENGTHS = [15, 25, 50];
 /** What the student studied last, for how long, and whether others can join. */
 export type FocusChoice = {
-  minutes: (typeof LENGTHS)[number];
+  minutes: number;
   courseId: string | null;
   open: boolean;
 };
@@ -137,7 +139,11 @@ export function restoreChoice() {
   if (useFocus.getState().choice) return;
   try {
     const saved = JSON.parse(localStorage.getItem(CHOICE_KEY) ?? "null");
-    if (LENGTHS.includes(saved?.minutes))
+    if (
+      Number.isInteger(saved?.minutes) &&
+      saved.minutes >= SHORTEST &&
+      saved.minutes <= LONGEST
+    )
       useFocus.setState({
         choice: {
           minutes: saved.minutes,

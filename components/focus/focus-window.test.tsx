@@ -13,11 +13,15 @@ import { useFocus, type FocusSession } from "@/lib/focus/store";
 import FocusWindow from "./focus-window";
 
 const path = vi.hoisted(() => ({ now: "/dashboard" }));
-vi.mock("next/navigation", () => ({ usePathname: () => path.now }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({
+  usePathname: () => path.now,
+  useRouter: () => ({ refresh }),
+}));
 vi.mock("@/lib/focus/actions", () => ({ changeTimer: vi.fn() }));
 vi.mock("@/lib/focus/chime", () => ({ prepareChime: vi.fn() }));
 
-const session = (): FocusSession & { roll: string } => ({
+const session = (): FocusSession & { roll: string; manual: boolean } => ({
   roll: "1",
   id: "one",
   courseId: null,
@@ -25,6 +29,7 @@ const session = (): FocusSession & { roll: string } => ({
   endsAt: new Date(Date.now() + 20 * 60_000),
   pausedMs: null,
   open: false,
+  manual: false,
 });
 const paused = { ...session(), endsAt: null, pausedMs: 65_000 };
 beforeEach(() => {
@@ -94,18 +99,23 @@ it("pauses and goes on, and says when it could not", async () => {
   expect(button(/Resume/)).toHaveProperty("disabled", false);
 });
 
-it("asks before it stops, because the time would be lost", async () => {
+it("asks before it stops, then shows the time that was counted", async () => {
   const user = userEvent.setup();
   render(page);
   await user.click(await screen.findByRole("button", { name: /Stop the/ }));
   expect(changeTimer).not.toHaveBeenCalled();
-  vi.mocked(changeTimer).mockResolvedValueOnce({ session: null, now: 2 });
+  vi.mocked(changeTimer).mockResolvedValueOnce({
+    session: null,
+    now: 2,
+    counted: 5,
+  });
   await user.click(button(/^Stop timer$/));
   expect(changeTimer).toHaveBeenLastCalledWith("1", {
-    type: "cancel",
+    type: "stop",
     id: "one",
   });
   await vi.waitFor(() => expect(box()).toBeNull());
+  expect(refresh).toHaveBeenCalledTimes(1);
 });
 
 it("counts a break too, which can end early", async () => {

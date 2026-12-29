@@ -1,8 +1,9 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import { focusSessions, studentPlacements } from "@/db/schema";
-import { changeTimer } from "./actions";
-import { focusingNow } from "./data";
+import { todayInDhaka } from "@/lib/schedule/dates";
+import { addSession, changeTimer, removeSession } from "./actions";
+import { focusingNow, focusToday, recentSessions } from "./data";
 
 const state = vi.hoisted(() => ({ db: null as unknown, roll: "", series: "" }));
 vi.mock("server-only", () => ({}));
@@ -135,6 +136,123 @@ it.runIf(process.env.FOCUS_DB_TEST)(
           ),
         ).toEqual(["9808006"]);
         expect((await join("9808007")).session).toBeNull();
+        throw rollback;
+      }),
+    ).rejects.toBe(rollback);
+  },
+);
+
+const session = (minutes: number, manual = false) => ({
+  id: String(minutes),
+  course: null,
+  minutes,
+  manual,
+  date: "2026-12-29",
+  time: "10:00",
+});
+it("gives no XP for time that was added by hand", () => {
+  const now = new Date("2026-12-29T12:00:00+06:00");
+  expect(
+    focusToday(
+      [
+        session(200, true),
+        session(30),
+        session(100),
+        { ...session(50), date: "2026-12-28" },
+      ],
+      now,
+    ),
+  ).toEqual({ count: 3, minutes: 330, lastId: "30", lastXp: 20, full: true });
+});
+
+it("only adds a session of the last seven days that is over", async () => {
+  Object.assign(state, { roll: "9908001", series: "99" });
+  const add = (days: number, time = "00:00", minutes = 25) =>
+    addSession("9908001", {
+      courseId: null,
+      minutes,
+      date: todayInDhaka(new Date(Date.now() + days * 24 * 60 * MINUTE)),
+      time,
+    });
+  expect(await add(1)).toBe("That time is still to come.");
+  expect(await add(-7)).toBe("Only the last seven days can be changed.");
+  expect(await add(-1, "00:00", 0)).toMatch(/1 to 480 minutes/);
+  expect(await add(-1, "later")).toMatch(/Give a day, a time/);
+  await expect(removeSession("9908002", "any")).rejects.toThrow(
+    "Sign in again",
+  );
+});
+
+it.runIf(process.env.FOCUS_DB_TEST)(
+  "keeps the time of a stopped timer, and lets the student correct it",
+  async () => {
+    const { getScheduleDb } =
+      await vi.importActual<typeof import("@/db")>("@/db");
+    const rollback = new Error("rollback");
+    await expect(
+      getScheduleDb().transaction(async (tx) => {
+        state.db = tx;
+        Object.assign(state, { roll: "9908001", series: "99" });
+        await tx.execute(
+          sql`create temporary table focus_sessions (like public.focus_sessions including all) on commit drop`,
+        );
+        const roll = state.roll;
+        const start = async (minutes: number) =>
+          (await changeTimer(roll, {
+            type: "start",
+            minutes,
+            courseId: null,
+            open: false,
+          }))!.session!.id;
+        const stop = (id: string) => changeTimer(roll, { type: "stop", id });
+
+        // At once: nothing stays.
+        expect(await stop(await start(37))).toMatchObject({
+          session: null,
+          counted: 0,
+        });
+        expect(await recentSessions(roll)).toEqual([]);
+
+        // While it runs, and while it is paused.
+        const running = await start(37);
+        await tx
+          .update(focusSessions)
+          .set({ endsAt: new Date(Date.now() + 24.5 * MINUTE) })
+          .where(eq(focusSessions.id, running));
+        expect((await stop(running)).counted).toBe(12);
+        const paused = await start(120);
+        await tx
+          .update(focusSessions)
+          .set({ endsAt: null, pausedMs: 30 * MINUTE })
+          .where(eq(focusSessions.id, paused));
+        // A timer that isn't over is no session to delete.
+        await removeSession(roll, paused);
+        expect((await stop(paused)).counted).toBe(90);
+
+        const yesterday = todayInDhaka(new Date(Date.now() - 24 * 60 * MINUTE));
+        expect(
+          await addSession(roll, {
+            courseId: null,
+            minutes: 200,
+            date: yesterday,
+            time: "14:05",
+          }),
+        ).toBe("");
+        const saved = await recentSessions(roll);
+        expect(saved.map(({ minutes, manual }) => [minutes, manual])).toEqual([
+          [90, false],
+          [12, false],
+          [200, true],
+        ]);
+        expect(saved[2]).toMatchObject({ date: yesterday, time: "14:05" });
+
+        // Nobody else can delete it.
+        state.roll = "9908002";
+        await removeSession("9908002", paused);
+        state.roll = roll;
+        expect(await recentSessions(roll)).toHaveLength(3);
+        await removeSession(roll, paused);
+        expect(await recentSessions(roll)).toHaveLength(2);
         throw rollback;
       }),
     ).rejects.toBe(rollback);

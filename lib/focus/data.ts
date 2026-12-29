@@ -2,7 +2,7 @@ import "server-only";
 import {
   and,
   asc,
-  count,
+  desc,
   eq,
   gt,
   gte,
@@ -13,7 +13,6 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import type { PgColumn } from "drizzle-orm/pg-core";
 import { cache } from "react";
 import { getScheduleDb } from "@/db";
 import {
@@ -22,14 +21,20 @@ import {
   focusSessions as sessions,
   studentPlacements,
 } from "@/db/schema";
-import { addDays, weekStartFor, todayInDhaka } from "@/lib/schedule/dates";
+import {
+  addDays,
+  timeInDhaka,
+  todayInDhaka,
+  weekStartFor,
+} from "@/lib/schedule/dates";
 import type { CourseIds } from "@/lib/schedule/queries";
+import { RECENT_DAYS } from "./format";
 import { studentDirectory } from "@/lib/student-directory";
-import { focusXp } from "@/lib/xp/levels";
+import { FOCUS_XP_LIMIT, focusXp } from "@/lib/xp/levels";
 
 export function tags(series: string) {
   return getScheduleDb()
-    .select({ id: courses.id, code: courses.code, title: courses.title })
+    .select({ id: courses.id, code: courses.code })
     .from(courses)
     .innerJoin(semesters, eq(semesters.id, courses.semesterId))
     .where(and(eq(semesters.seriesCode, series), eq(semesters.state, "active")))
@@ -140,31 +145,50 @@ export async function focusDays(roll: string, now = new Date()) {
     return { date, done: focused.has(date) };
   });
 }
-const newest = <T>(column: PgColumn) =>
-  sql<T | null>`(array_agg(${column} order by ${sessions.endsAt} desc))[1]`;
-/** What was finished today, for the line under the timer. */
-export async function focusToday(roll: string, now = new Date()) {
-  const [row] = await getScheduleDb()
+/** What was finished in the last seven days, the newest first. */
+export async function recentSessions(roll: string, now = new Date()) {
+  const first = addDays(todayInDhaka(now), 1 - RECENT_DAYS);
+  const rows = await getScheduleDb()
     .select({
-      count: count(),
-      minutes: total,
-      lastId: newest<string>(sessions.id),
-      last: newest<number>(sessions.minutes),
+      id: sessions.id,
+      course: courses.code,
+      minutes: sessions.minutes,
+      manual: sessions.manual,
+      endsAt: sessions.endsAt,
     })
     .from(sessions)
+    .leftJoin(courses, eq(courses.id, sessions.courseId))
     .where(
       and(
         eq(sessions.roll, roll),
-        gte(sessions.endsAt, new Date(todayInDhaka(now) + "T00:00:00+06:00")),
+        gte(sessions.endsAt, new Date(first + "T00:00:00+06:00")),
         lte(sessions.endsAt, now),
       ),
-    );
-  const minutes = row?.minutes ?? 0;
+    )
+    .orderBy(desc(sessions.endsAt));
+  return rows.map(({ endsAt, ...row }) => ({
+    ...row,
+    date: todayInDhaka(endsAt!),
+    time: timeInDhaka(endsAt!),
+  }));
+}
+export type RecentSession = Awaited<ReturnType<typeof recentSessions>>[number];
+/** What was finished today, for the line under the timer. */
+export function focusToday(recent: RecentSession[], now = new Date()) {
+  const date = todayInDhaka(now);
+  const today = recent.filter((session) => session.date === date);
+  const sum = (some: RecentSession[]) =>
+    some.reduce((minutes, session) => minutes + session.minutes, 0);
+  // Time that was added by hand earns no XP.
+  const timed = today.filter((session) => !session.manual);
+  const xp = focusXp(sum(timed));
   return {
-    count: row?.count ?? 0,
-    minutes,
-    lastId: row?.lastId ?? null,
-    lastXp: focusXp(minutes) - focusXp(minutes - (row?.last ?? 0)),
+    count: today.length,
+    minutes: sum(today),
+    lastId: timed[0]?.id ?? null,
+    lastXp: xp - focusXp(sum(timed.slice(1))),
+    /** No more XP today. */
+    full: xp >= FOCUS_XP_LIMIT,
   };
 }
 export async function focusStats(roll: string, now = new Date()) {
@@ -175,7 +199,7 @@ export async function focusStats(roll: string, now = new Date()) {
     .select({
       minutes: sessions.minutes,
       end: sessions.endsAt,
-      course: courses.title,
+      course: courses.code,
     })
     .from(sessions)
     .leftJoin(courses, eq(courses.id, sessions.courseId))

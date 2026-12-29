@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireStudent } from "@/lib/student-session";
 import { getScheduleAccess } from "@/lib/schedule/access";
-import { focusStats } from "@/lib/focus/data";
+import { focusStats, recentSessions, tags } from "@/lib/focus/data";
 import { duration } from "@/lib/focus/format";
 import {
   addDays,
@@ -13,6 +13,7 @@ import PageHeader from "@/components/shared/page-header";
 import ProgressTrack from "@/components/shared/progress-track";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import Sessions from "../sessions";
 
 export const metadata = { title: "Stats" };
 export default async function FocusStatsPage() {
@@ -20,7 +21,11 @@ export default async function FocusStatsPage() {
   const access = await getScheduleAccess();
   if (!access) return null;
   const roll = access.studentId.slice(8);
-  const stats = await focusStats(roll);
+  const [stats, sessions, courses] = await Promise.all([
+    focusStats(roll),
+    recentSessions(roll),
+    tags(access.ownSeries),
+  ]);
   const today = todayInDhaka();
   const days = Array.from({ length: 7 }, (_, i) => {
     const date = addDays(stats.week, i);
@@ -130,6 +135,21 @@ export default async function FocusStatsPage() {
             Choose a course on the timer and its time is counted here.
           </p>
         )}
+      </section>
+      <section aria-labelledby="sessions-title">
+        <h2 id="sessions-title" className="text-section">
+          Your sessions
+        </h2>
+        <p className="text-muted-foreground mb-4 text-sm">
+          The last seven days. Add what the timer missed, or delete what is
+          wrong.
+        </p>
+        <Sessions
+          roll={roll}
+          sessions={sessions}
+          courses={courses}
+          today={today}
+        />
       </section>
     </div>
   );

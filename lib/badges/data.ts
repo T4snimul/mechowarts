@@ -165,7 +165,14 @@ function numbersOf(roll: string, now: Date) {
       checked: db.$count(questions, eq(questions.checkedBy, roll)),
     })
     .from(focusSessions)
-    .where(and(eq(focusSessions.roll, roll), lte(focusSessions.endsAt, now)));
+    .where(
+      and(
+        eq(focusSessions.roll, roll),
+        lte(focusSessions.endsAt, now),
+        // Time that was added by hand earns nothing.
+        eq(focusSessions.manual, false),
+      ),
+    );
 }
 
 /** The marked championships of a student. */

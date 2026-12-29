@@ -120,6 +120,14 @@ export function todayInDhaka(now: Date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
+/** The time on a clock in Dhaka, as "14:05". */
+export const timeInDhaka = (now: Date) =>
+  new Intl.DateTimeFormat("en-GB", {
+    timeZone: DHAKA_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(now);
+
 export function formatDateLabel(dateString: string) {
   return new Intl.DateTimeFormat("en-GB", {
     timeZone: "UTC",

@@ -113,6 +113,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "`n = input()` and the user types 5. What does `n * 3` give?",
+        say: "The program reads n with the input function, and the user types five. What does n times three give?",
         choices: ["15", '`"555"`', "8", "An error"],
         answer: 1,
         because:
@@ -147,6 +148,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "`a = [3, 5, 8, 13, 21, 34]`. What is `a[2:5]`?",
+        say: "Look at this list of six numbers. What is the slice from two to five?",
         choices: [
           "`[8, 13, 21]`",
           "`[5, 8, 13, 21]`",

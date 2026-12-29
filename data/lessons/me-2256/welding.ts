@@ -221,6 +221,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "Your electrode has a core of 2.5 mm. Which current do you set?",
+        say: "Your electrode has a core of two and a half millimetres. Which current do you set?",
         choices: ["About 25 A", "About 100 A", "About 200 A", "About 400 A"],
         answer: 1,
         because:

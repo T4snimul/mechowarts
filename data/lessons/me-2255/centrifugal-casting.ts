@@ -260,6 +260,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A bushing needs a hole of 40 mm along its axis. Is spinning a good way to make it?",
+        say: "A bushing needs a hole of forty millimetres along its axis. Is spinning a good way to make it?",
         choices: [
           "No, the centre would be full of slag",
           "Yes, the bad centre is where the hole is",

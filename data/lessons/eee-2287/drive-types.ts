@@ -251,6 +251,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The supply has 50 Hz, but a pump has to run at half of its speed. Which block makes that possible?",
+        say: "The supply has fifty hertz, but a pump has to run at half of its speed. Which block makes that possible?",
         choices: [
           "The sensing unit",
           "The power modulator",

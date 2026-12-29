@@ -175,6 +175,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "On another plate, the top and the bottom are at $u = 0$, and only the left edge is hot. Which function should get the sines?",
+        say: "On another plate, the top and the bottom are at zero, and only the left edge is hot. Which function should get the sines?",
         choices: [
           "$X$, as before",
           "$Y$, because it is zero at two edges",
@@ -233,6 +234,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The top is not at 100, but has $u(x, h) = 5\\sin 3x$. How many terms has the solution?",
+        say: "The top is not at a hundred, but at five times sine three x. How many terms has the solution?",
         choices: [
           "All odd $n$",
           "One, with $n = 3$",

@@ -178,6 +178,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A bar of 60 mm shall become 54 mm. The depth of cut is 1 mm. How many passes?",
+        say: "A bar of sixty millimetres shall become fifty four millimetres. The depth of cut is one millimetre. How many passes?",
         choices: ["6 passes", "3 passes", "12 passes", "2 passes"],
         answer: 1,
         because:

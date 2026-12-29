@@ -35,6 +35,12 @@ function cueIssue(stages: Record<string, Stage>, cue: string) {
     return `${name} has ${rows} rows, not ${rest}`;
 }
 
+/** What the voice can't read, because it is not written in words. */
+function sayIssue(say: string) {
+  const odd = say.match(/[^A-Za-z ,.?!'’:;-]/g);
+  return odd ? [`write ${odd.join(" ")} in words: ${say}`] : [];
+}
+
 /** Words that leave the sheet or lie on each other. Widths are a guess. */
 function layoutIssues(name: string, draw: Draw): string[] {
   const found: string[] = [];
@@ -133,8 +139,7 @@ export function issuesOf(lesson: Lesson): string[] {
     found.push(`${words} words, instead of ${WORDS.join(" to ")}`);
   for (const { say, text, cue, formula } of lines) {
     if (say.length > LONGEST_LINE) found.push(`too long: ${say}`);
-    const odd = say.match(/[^A-Za-z ,.?!'’:;-]/g);
-    if (odd) found.push(`write ${odd.join(" ")} in words: ${say}`);
+    found.push(...sayIssue(say));
     texts.push(text ?? say, ...(formula ? [`$${formula}$`] : []));
     if (lesson.stages) {
       const issue = cue ? cueIssue(stages, cue) : "no cue";
@@ -144,6 +149,7 @@ export function issuesOf(lesson: Lesson): string[] {
   for (const { stop } of scenes) {
     if (!stop) continue;
     texts.push(stop.question, stop.because, ...stop.choices);
+    found.push(...sayIssue(stop.say ?? stop.question));
     if (!stop.choices[stop.answer]) found.push("a stop has no answer");
   }
   if (!scenes.some(({ stop }) => stop)) found.push("it never stops to ask");

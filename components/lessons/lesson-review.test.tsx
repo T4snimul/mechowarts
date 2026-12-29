@@ -80,6 +80,7 @@ beforeEach(() => {
     paused.set(this, true);
     fireEvent.pause(this);
   });
+  vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
 });
 afterEach(() => {
   cleanup();

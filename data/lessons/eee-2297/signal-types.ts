@@ -273,6 +273,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "What is $x(t) = t \\sin t$?",
+        say: "The signal x of t is t times sine t. What kind of signal is it?",
         choices: [
           "Odd, because a sine is odd",
           "Even",
@@ -316,6 +317,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "What is the period of $\\sin 8\\pi t + \\sin 12\\pi t$?",
+        say: "What is the period of sine eight pi t, plus sine twelve pi t?",
         choices: ["0.25 s", "It never repeats", "0.5 s", "2 s"],
         answer: 2,
         because:
@@ -350,6 +352,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The unit step $u(t)$ is 0 before $t = 0$, and 1 after it. What is it?",
+        say: "The unit step is zero before t is zero, and one after it. What is it?",
         choices: [
           "A power signal, $P = 0.5$",
           "A power signal, $P = 1$",

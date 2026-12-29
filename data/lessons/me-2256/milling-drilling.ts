@@ -231,6 +231,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "You mill a square head, so 4 faces. How far do you turn the crank between two faces?",
+        say: "You mill a square head, so four faces. How far do you turn the crank between two faces?",
         choices: ["4 turns", "10 turns", "40 turns", "90 turns"],
         answer: 1,
         because: "$40/4 = 10$ turns. The job then turns by 90°.",

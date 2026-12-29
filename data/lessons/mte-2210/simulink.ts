@@ -254,6 +254,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The threshold is 0.5, and the sensor gives 0.2. What goes through the switch?",
+        say: "The threshold is zero point five, and the sensor gives zero point two. What goes through the switch?",
         choices: [
           "The upper input",
           "The lower input",

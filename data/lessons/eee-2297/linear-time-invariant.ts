@@ -256,6 +256,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "What is $y(t) = x^2(t) + x(t - 1)$?",
+        say: "The output is the square of x of t, plus x of t minus one. What is this system?",
         choices: [
           "Linear and time invariant",
           "Linear, but time variant",

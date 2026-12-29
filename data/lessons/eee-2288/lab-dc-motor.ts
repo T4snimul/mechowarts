@@ -215,6 +215,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The display behind the bus selector shows 157. How fast is the motor?",
+        say: "The display behind the bus selector shows a hundred and fifty seven. How fast is the motor?",
         choices: [
           "157 rpm",
           "About 16 rpm",

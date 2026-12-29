@@ -216,6 +216,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "In half step mode you give 100 pulses. How far does the motor turn?",
+        say: "In half step mode you give a hundred pulses. How far does the motor turn?",
         choices: ["180°", "90°", "100°", "45°"],
         answer: 1,
         because:
@@ -247,6 +248,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The oscillator gives 200 pulses per second. You change from full step to half step. What happens?",
+        say: "The oscillator gives two hundred pulses per second. You change from full step to half step. What happens?",
         choices: [
           "The motor turns half as fast, but smoother",
           "The motor turns twice as fast",

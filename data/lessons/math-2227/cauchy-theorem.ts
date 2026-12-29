@@ -152,6 +152,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "On the piece that goes straight up, what is $dz$?",
+        say: "On the piece that goes straight up, what is d z?",
         choices: ["$dy$", "$i\\,dy$", "$dx + dy$", "0, because $x$ stays"],
         answer: 1,
         because:
@@ -211,6 +212,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "Which of these is not zero around the circle $|z| = 1$?",
+        say: "Which of these is not zero around the unit circle?",
         choices: [
           "$\\oint \\dfrac{dz}{z - 3}$",
           "$\\oint e^z\\,dz$",

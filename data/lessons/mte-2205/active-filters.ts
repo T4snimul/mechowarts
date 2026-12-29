@@ -163,6 +163,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "You double $R_i$ of this low pass filter. What happens?",
+        say: "You double the input resistor of this low pass filter. What happens?",
         choices: [
           "The gain halves, the cut-off stays",
           "The gain stays, the cut-off halves",
@@ -197,6 +198,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A high pass filter has $R_i$ = 1 kΩ, $R_f$ = 8 kΩ and $C$ = 1 µF. What are its top gain and cut-off?",
+        say: "A high pass filter has an input resistor of one kilo ohm, a feedback resistor of eight kilo ohms, and a capacitor of one microfarad. What are its top gain and cut-off?",
         choices: [
           "8 and 159 Hz",
           "8 and 20 Hz",

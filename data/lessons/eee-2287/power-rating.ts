@@ -279,6 +279,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A motor works for 3 minutes and rests for 9, all day long. What stands on its plate?",
+        say: "A motor works for three minutes and rests for nine, all day long. What stands on its plate?",
         choices: ["S3 33%", "S3 25%", "S2 3 min", "S3 75%"],
         answer: 1,
         because:
@@ -325,6 +326,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The equivalent power is 9 kW, but the highest load is 34 kW. The motor may give twice its rating for a moment. Which size do you take?",
+        say: "The equivalent power is nine kilowatts, but the highest load is thirty four kilowatts. The motor may give twice its rating for a moment. Which size do you take?",
         choices: ["11 kW", "15 kW", "18.5 kW", "37 kW"],
         answer: 2,
         because:

@@ -184,6 +184,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A damper $B$ lies between two masses. Which force does it put on the first one?",
+        say: "A damper lies between two masses. Which force does it put on the first one?",
         choices: [
           "$B\\dot{x}_1$",
           "$B(x_1 - x_2)$",

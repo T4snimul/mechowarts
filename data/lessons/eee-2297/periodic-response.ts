@@ -217,6 +217,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A 50 Hz sine goes into an LTI circuit. Which frequency comes out in the steady state?",
+        say: "A sine of fifty hertz goes into a linear, time invariant circuit. Which frequency comes out in the steady state?",
         choices: [
           "50 Hz and its harmonics",
           "Less than 50 Hz",
@@ -293,6 +294,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A signal has an average and harmonics at 1, 2, 3 and 4 kHz. It goes through an ideal low pass filter up to 2.5 kHz. What comes out?",
+        say: "A signal has an average, and harmonics at one, two, three and four kilo hertz. It goes through an ideal low pass filter up to two and a half kilo hertz. What comes out?",
         choices: [
           "The average, 1 kHz and 2 kHz",
           "Only 1 kHz and 2 kHz",

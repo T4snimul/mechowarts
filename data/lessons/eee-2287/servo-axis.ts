@@ -200,6 +200,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A ball screw has a lead of 5 mm. How many turns move the table by 120 mm?",
+        say: "A ball screw has a lead of five millimetres. How many turns move the table by a hundred and twenty millimetres?",
         choices: ["600 turns", "24 turns", "125 turns", "12 turns"],
         answer: 1,
         because:

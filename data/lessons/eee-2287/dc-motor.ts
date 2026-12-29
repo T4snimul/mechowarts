@@ -228,6 +228,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "Can $E_b$ of a motor be bigger than $V$?",
+        say: "Can the back EMF of a motor be bigger than the supply voltage?",
         choices: [
           "Yes, at a high speed",
           "Yes, with no load",
@@ -267,6 +268,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "$V$ = 200 V, $I_a$ = 20 A and $R_a$ = 0.5 Ω. How much mechanical power is made?",
+        say: "The supply is two hundred volts, the armature current is twenty amperes, and the armature resistance is half an ohm. How much mechanical power is made?",
         choices: ["4000 W", "3800 W", "200 W", "4200 W"],
         answer: 1,
         because:

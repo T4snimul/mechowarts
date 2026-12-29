@@ -282,6 +282,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "You need holes of exactly 20 mm, and the gap is 0.1 mm. Which punch and die?",
+        say: "You need holes of exactly twenty millimetres, and the gap is a tenth of a millimetre. Which punch and die?",
         choices: [
           "Punch 19.8 mm, die 20 mm",
           "Punch 20 mm, die 20 mm",

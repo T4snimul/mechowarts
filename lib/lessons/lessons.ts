@@ -3,6 +3,7 @@ import recorded from "@/data/lessons/times.json";
 import type { Piece } from "@/lib/questions/formulas";
 import type { Shape } from "./draw";
 import type { Time } from "./timeline";
+import { QUESTIONS } from "./types";
 
 /** `script` and `sounds` are short codes of the words, and how they are said. */
 type Track = {
@@ -19,10 +20,14 @@ const tracks = new Map(
   ]),
 );
 
-/** Every lesson that has a voice. One that is still being made stays hidden. */
+/**
+ * Every lesson that has a voice, for its words and for its questions. One that
+ * is still being made stays hidden.
+ */
 export const lessons = written.flatMap((lesson) => {
   const track = tracks.get(lesson.id);
-  return track ? [{ ...lesson, track }] : [];
+  const questions = tracks.get(lesson.id + QUESTIONS);
+  return track && questions ? [{ ...lesson, track, questions }] : [];
 });
 export type RecordedLesson = (typeof lessons)[number];
 
@@ -45,6 +50,8 @@ export type ReadyStage =
   | { kind: "table"; head: Piece[][]; rows: Piece[][][] };
 export type ReadyStop = {
   question: Piece[];
+  /** When it is read, in the recording of the questions. */
+  time: Time;
   choices: Piece[][];
   answer: number;
   because: Piece[];
@@ -73,8 +80,17 @@ export type ReadyLesson = {
     stop?: ReadyStop;
   }[];
   stages: Record<string, ReadyStage>;
-  /** `begin` is where to start in the file, in seconds. */
-  track: { src: string; begin: number; seconds: number; lines: Time[] };
+  /**
+   * `begin` is where to start in the file, in seconds. `questions` is the file
+   * with the questions of its stops.
+   */
+  track: {
+    src: string;
+    questions: string;
+    begin: number;
+    seconds: number;
+    lines: Time[];
+  };
   /** The numbers in `practice` come from this. */
   seed: number;
   /** The numbers in `written` come from this. */

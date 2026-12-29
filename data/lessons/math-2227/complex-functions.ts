@@ -319,6 +319,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "$f$ goes to 2 along the real axis, and to 2 along the imaginary axis. What do you know about its limit at zero?",
+        say: "The function f goes to two along the real axis, and to two along the imaginary axis. What do you know about its limit at zero?",
         choices: [
           "The limit is 2",
           "Nothing yet, another way may differ",

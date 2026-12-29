@@ -208,6 +208,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "What is $J_0(0)$, and what is $J_3(0)$?",
+        say: "What is J zero of zero, and what is J three of zero?",
         choices: [
           "Both are 1",
           "$J_0(0) = 1$ and $J_3(0) = 0$",
@@ -273,6 +274,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "Why do the first $n$ terms of $J_{-n}$ vanish?",
+        say: "Why do the first n terms vanish in the J of order minus n?",
         choices: [
           "$\\Gamma$ is 0 there, and it stands on top",
           "$\\Gamma$ is endless there, and it stands below",

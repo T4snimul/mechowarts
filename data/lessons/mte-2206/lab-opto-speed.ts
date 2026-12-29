@@ -228,6 +228,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "In the 1 s setting the counter shows 21. How fast is it?",
+        say: "In the one second setting the counter shows twenty one. How fast is it?",
         choices: ["21 rev/min", "1260 rev/s", "0.35 rev/min", "1260 rev/min"],
         answer: 3,
         because:
@@ -254,6 +255,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "Why do we count for a whole minute at 2 V?",
+        say: "Why do we count for a whole minute at two volts?",
         choices: [
           "The motor needs a minute to reach its speed",
           "One missed pulse is then a small error",

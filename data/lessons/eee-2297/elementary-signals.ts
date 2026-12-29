@@ -372,6 +372,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "How big is $\\displaystyle\\int_{-\\infty}^{\\infty} t^2\\,\\delta(t - 3)\\,dt$?",
+        say: "How big is the integral of t squared, times an impulse at three, over all time?",
         choices: ["1", "3", "9", "0"],
         answer: 2,
         because:
@@ -410,6 +411,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A pulse is 4 high from $t = 2$ to $t = 5$. What is it in steps?",
+        say: "A pulse is four high, from two to five seconds. What is it in steps?",
         choices: [
           "$4u(t - 2) + 4u(t - 5)$",
           "$4u(t - 2) - 4u(t - 5)$",

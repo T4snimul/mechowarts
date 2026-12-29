@@ -219,6 +219,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A student wires: low if $L < 40$, good if $L > 40$ and $L < 90$, overflow if $L > 90$. What is wrong?",
+        say: "A student wires three tests. Low, if L is below forty. Good, if L is above forty and below ninety. Overflow, if L is above ninety. What is wrong?",
         choices: [
           "At exactly 40 no lamp is on",
           "At 60 two lamps are on",
@@ -316,6 +317,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A 5 Hz signal has noise, most of it above 50 Hz. Which filter do you take?",
+        say: "A signal of five hertz has noise, most of it above fifty hertz. Which filter do you take?",
         choices: [
           "Low pass with a cutoff at 2 Hz",
           "High pass with a cutoff at 10 Hz",

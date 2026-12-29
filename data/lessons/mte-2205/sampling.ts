@@ -219,6 +219,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A tone of 700 Hz is sampled 1000 times in a second. Which tone do you hear?",
+        say: "A tone of seven hundred hertz is sampled a thousand times in a second. Which tone do you hear?",
         choices: ["300 Hz", "700 Hz", "1700 Hz", "500 Hz"],
         answer: 0,
         because:

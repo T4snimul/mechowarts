@@ -3,6 +3,8 @@
     python scripts/lessons/voice.py                  what is new or changed
     python scripts/lessons/voice.py errors --check   only listen to one again
 
+The questions of a lesson are a recording of their own: errors-questions.
+
 It reads the lessons in data/lessons and writes public/lessons/<id>.mp3 and
 data/lessons/times.json. Everything runs on this computer and is free.
 See docs/specs/0006-lessons/index.md for the setup.
@@ -59,7 +61,7 @@ SOUNDS = {
     # A name of something, and not the small word: "minus a", "coil A".
     r"a(?=[,.;:?]| (?:is|gives|over|has|and|out|t|in place)\b)": "ˈeɪ",
     r"(?<=[a-z,] )A": "ˈeɪ",
-    r"a(?= to g\b)": "ˈeɪ",
+    r"a(?= to (?:g|the power)\b)": "ˈeɪ",
     # Names of people.
     r"Bode": "bˈoʊdi",
     r"Cauchy": "kˈoʊʃi",
@@ -264,6 +266,20 @@ def read_mp3(path, rate):
     return np.frombuffer(out, "<f4")
 
 
+def loudness(samples, times, rate):
+    """How loud the lines are, without the quiet time between them."""
+    said = [samples[int(start * rate) : int(end * rate)] for start, end in times]
+    return np.sqrt(np.mean(np.square(np.concatenate(said))))
+
+
+def as_loud_as(name, track, times):
+    """The questions come in the middle of their lesson, so they must not be louder."""
+    lesson = read_mp3(ROOT / f"public/lessons/{name}.mp3", RATE)
+    want = loudness(lesson, saved_times()[name]["lines"], RATE)
+    most = LOUDEST / np.abs(track).max()
+    return track * min(want / loudness(track, times, RATE), most)
+
+
 SMALL = (
     "zero one two three four five six seven eight nine ten eleven twelve thirteen "
     "fourteen fifteen sixteen seventeen eighteen nineteen"
@@ -289,6 +305,8 @@ def words(text):
     text = re.sub(r"(?<=\d),(?=\d{3})", "", text)
     text = re.sub(r"(?<=\d)\.(?=\d)", " point ", text)
     text = text.replace("%", " percent ").replace("°", " degrees ")
+    text = text.replace("hz", " hertz ")
+    text = re.sub(r"(?<=\d) ?mm\b", " millimeters ", text)
     text = re.sub(r"[^a-z0-9]", " ", text)
     text = re.sub(r"(?<=[a-z])(?=\d)|(?<=\d)(?=[a-z])", " ", text)
     return "".join(
@@ -399,6 +417,8 @@ def main():
         print(name)
         if not only_check:
             track, times = join(lesson, record(lesson))
+            if "like" in lesson:
+                track = as_loud_as(lesson["like"], track, times)
             write_mp3(track, mp3)
             # Read again: another lesson may have been added in the meantime.
             known = saved_times()

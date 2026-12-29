@@ -422,6 +422,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "On this screen the wave is 4 squares high, from top to bottom. One square is 2 V. How big is its peak value?",
+        say: "On this screen the wave is four squares high, from top to bottom. One square is two volts. How big is its peak value?",
         choices: ["8 V", "4 V", "2 V", "16 V"],
         answer: 1,
         because:

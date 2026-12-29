@@ -239,6 +239,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A motor takes 180 A from the line when it starts in delta. How much does it take in star?",
+        say: "A motor takes a hundred and eighty amperes from the line when it starts in delta. How much does it take in star?",
         choices: ["104 A", "60 A", "180 A", "312 A"],
         answer: 1,
         because:
@@ -293,6 +294,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A 4 pole, 50 Hz motor turns at 1440 rpm. You swap two wires. What is its slip at this moment?",
+        say: "A four pole, fifty hertz motor turns at one thousand four hundred forty rpm. You swap two wires. What is its slip at this moment?",
         choices: ["0.04", "1.96", "1", "−0.04"],
         answer: 1,
         because:

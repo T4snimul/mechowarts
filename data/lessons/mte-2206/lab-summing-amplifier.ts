@@ -168,6 +168,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A = -2 V, B = 4.5 V and C = -1 V. What does the trainer give?",
+        say: "Input A is minus two volts, B is four and a half volts, and C is minus one volt. What does the trainer give?",
         choices: ["-1.5 V", "7.5 V", "1.5 V", "5.5 V"],
         answer: 2,
         because:
@@ -240,6 +241,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The inputs are 5 V, 4 V and 3 V. The meter shows 9.8 V. What do you write?",
+        say: "The inputs are five, four and three volts. The meter shows nine point eight volts. What do you write?",
         choices: [
           "The amplifier is saturated",
           "The gain has fallen to 0.82",

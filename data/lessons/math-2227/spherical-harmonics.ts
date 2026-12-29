@@ -181,6 +181,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "You look for the potential outside a planet. It has to vanish far away. Which part of $R$ do you keep?",
+        say: "You look for the potential outside a planet. It has to vanish far away. Which part of R do you keep?",
         choices: [
           "$r^n$",
           "$\\dfrac{1}{r^{n+1}}$",
@@ -257,6 +258,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "For $r > a$, which powers do you need for the ring?",
+        say: "Farther out than the radius of the ring, which powers do you need for it?",
         choices: [
           "$\\dfrac{a}{r}$, so that it vanishes far away",
           "$\\dfrac{r}{a}$, as before",

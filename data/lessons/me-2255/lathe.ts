@@ -393,6 +393,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "You want to turn a bar 1 mm thinner. Which part do you move to set this?",
+        say: "You want to turn a bar one millimetre thinner. Which part do you move to set this?",
         choices: [
           "The tailstock",
           "The saddle",
@@ -423,6 +424,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "The centres are 200 mm above the bed. What is the swing?",
+        say: "The centres are two hundred millimetres above the bed. What is the swing?",
         choices: ["100 mm", "200 mm", "300 mm", "400 mm"],
         answer: 3,
         because:

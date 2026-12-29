@@ -266,6 +266,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "How many comparators does a flash ADC with 6 bits need?",
+        say: "How many comparators does a flash ADC with six bits need?",
         choices: ["63", "64", "6", "31"],
         answer: 0,
         because:
@@ -302,6 +303,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A 4 bit converter with steps of 1 V gets 6 V. What do its first two trials give?",
+        say: "A four bit converter with steps of one volt gets six volts. What do its first two trials give?",
         choices: [
           "8 V: 0, then 4 V: 1",
           "8 V: 1, then 12 V: 0",

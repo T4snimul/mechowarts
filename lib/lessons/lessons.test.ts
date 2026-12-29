@@ -6,24 +6,36 @@ import { line, shapesOf, text } from "./draw";
 import { issuesOf } from "./issues";
 import { lessons } from "./lessons";
 import { askAt, clock, lineAt, resumeAt, RUN_UP, startOf } from "./timeline";
-import { VOICE } from "./types";
+import { QUESTIONS, VOICE } from "./types";
 
 vi.mock("server-only", () => ({}));
 
-it.each(lessons)("$id has a voice that fits its words", (lesson) => {
-  const lines = lesson.scenes.flatMap((scene) => scene.lines);
+const recordings = lessons.flatMap(({ id, scenes, track, questions }) => [
+  {
+    file: id,
+    track,
+    said: scenes.flatMap(({ lines }) => lines.map(({ say }) => say)),
+  },
+  {
+    file: id + QUESTIONS,
+    track: questions,
+    said: scenes.flatMap(({ stop }) =>
+      stop ? [stop.say ?? stop.question] : [],
+    ),
+  },
+]);
+it.each(recordings)("$file has a voice that fits its words", (recording) => {
+  const { track, said } = recording;
   // The same as `script_hash` in scripts/lessons/voice.py.
-  const said = [
-    VOICE.name,
-    String(VOICE.speed),
-    ...lines.map((line) => line.say),
-  ].join("\n");
-  const hash = createHash("sha256").update(said).digest("hex").slice(0, 16);
-  expect(lesson.track.script, "Record the lesson again").toBe(hash);
-  expect(lesson.track.lines).toHaveLength(lines.length);
+  const hash = createHash("sha256")
+    .update([VOICE.name, String(VOICE.speed), ...said].join("\n"))
+    .digest("hex")
+    .slice(0, 16);
+  expect(track.script, "Record the lesson again").toBe(hash);
+  expect(track.lines).toHaveLength(said.length);
 
   // Enough quiet before every line, so that its first word is never lost.
-  const { lines: times, seconds } = lesson.track;
+  const { lines: times, seconds } = track;
   expect(times[0].start).toBeGreaterThanOrEqual(1);
   times.forEach(({ start, end }, i) => {
     expect(end).toBeGreaterThan(start);
@@ -31,7 +43,7 @@ it.each(lessons)("$id has a voice that fits its words", (lesson) => {
   });
   expect(seconds).toBeGreaterThan(times.at(-1)!.end);
 
-  const file = `public/lessons/${lesson.id}.mp3`;
+  const file = `public/lessons/${recording.file}.mp3`;
   expect(existsSync(file)).toBe(true);
   // Storage is free only while lessons stay small.
   expect(statSync(file).size / 1024 / (seconds / 60)).toBeLessThan(260);

@@ -247,6 +247,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A student writes $V = -\\dfrac{GMr^2}{a^3}$ for a point inside the full sphere. What is missing?",
+        say: "A student writes this potential for a point inside the full sphere. What is missing?",
         choices: [
           "The shells above the point",
           "The factor $\\frac12$",

@@ -133,6 +133,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "$f$ breaks down at $2i$ and at $-3$. How far does its Taylor series around 0 reach?",
+        say: "The function f breaks down at two i and at minus three. How far does its Taylor series around zero reach?",
         choices: ["$|z| < 3$", "$|z| < 2$", "$|z| < 5$", "$2 < |z| < 3$"],
         answer: 1,
         because:
@@ -195,6 +196,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "Now $|z| > 3$. Which form of $\\dfrac{1}{z - 3}$ gives a series that works?",
+        say: "Now z is farther out than three. Which form of one over z minus three gives a series that works?",
         choices: [
           "$-\\dfrac13 \\cdot \\dfrac{1}{1 - z/3}$",
           "$\\dfrac1z \\cdot \\dfrac{1}{1 - 3/z}$",

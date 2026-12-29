@@ -196,6 +196,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A motor with a step of 1.8° gets 1000 pulses in a second. How fast does it turn?",
+        say: "A motor with a step of one point eight degrees gets a thousand pulses in a second. How fast does it turn?",
         choices: ["5 rpm", "300 rpm", "200 rpm", "555 rpm"],
         answer: 1,
         because:
@@ -245,6 +246,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A stepper motor was blocked for a moment. Now every hole that the machine drills is 2 mm off. Why?",
+        say: "A stepper motor was blocked for a moment. Now every hole that the machine drills is two millimetres off. Why?",
         choices: [
           "Its step angle has changed",
           "It lost steps, and there is no feedback",

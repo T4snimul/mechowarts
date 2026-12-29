@@ -160,6 +160,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "$C$ is the circle $|z| = 1$. How big is $\\displaystyle\\oint_C \\dfrac{e^z}{z - 2}\\,dz$?",
+        say: "The path C is the unit circle. How big is the integral of e to the z, over z minus two?",
         choices: ["$2\\pi i\\,e^2$", "$2\\pi i$", "0", "$2\\pi i\\,e$"],
         answer: 2,
         because:
@@ -216,6 +217,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "What do you need for $\\displaystyle\\oint \\dfrac{f(z)}{(z - a)^4}\\,dz$?",
+        say: "What do you need for the integral of f of z, over z minus a to the power of four?",
         choices: [
           "$f^{(4)}(a)$ and $4!$",
           "$f'''(a)$ and $4!$",

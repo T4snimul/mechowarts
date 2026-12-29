@@ -267,6 +267,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A wire picks up 5 mV of noise. One sensor on it sends 10 mV for each °C, another one sends bits of 0 V and 5 V. What do you read?",
+        say: "A wire picks up five millivolts of noise. One sensor on it sends ten millivolts for each degree. Another one sends bits of zero and five volts. What do you read?",
         choices: [
           "Both are wrong by 0.5 °C",
           "Both are right",

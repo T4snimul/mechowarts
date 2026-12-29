@@ -318,6 +318,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "220 V, $R_a$ = 0.4 Ω, and at most 100 A. How big is the resistance of the starter on the first stud?",
+        say: "The supply is two hundred twenty volts, the armature has zero point four ohms, and the current may be at most a hundred amperes. How big is the resistance of the starter on the first stud?",
         choices: ["2.2 Ω", "1.8 Ω", "2.6 Ω", "0.4 Ω"],
         answer: 1,
         because:

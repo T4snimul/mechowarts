@@ -294,6 +294,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The signal is $e^{2t}u(t)$. For which $\\sigma$ is the area under $e^{-\\sigma t}f(t)$ finite?",
+        say: "The signal is e to the two t, times the unit step. For which sigma is the area under e to the minus sigma t, times f of t, finite?",
         choices: [
           "$\\sigma > 2$",
           "$\\sigma < 2$",
@@ -365,6 +366,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A signal is zero until $t = 2$ s, and 4 after that. What is its Laplace transform?",
+        say: "A signal is zero until two seconds, and four after that. What is its Laplace transform?",
         choices: [
           "$\\dfrac{4}{s + 2}$",
           "$\\dfrac{4e^{2s}}{s}$",
@@ -409,6 +411,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "$F(s) = \\dfrac{8}{s(s - 4)}$. What is $f(\\infty)$?",
+        say: "F of s is eight, over s times s minus four. What is f at infinity?",
         choices: ["$-2$", "$0$", "$2$", "It does not exist"],
         answer: 3,
         because:

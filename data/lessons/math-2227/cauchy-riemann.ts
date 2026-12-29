@@ -183,6 +183,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "Take $f = \\bar z = x - iy$. Which equation fails?",
+        say: "Take f as the conjugate of z, so x minus i y. Which equation fails?",
         choices: [
           "$u_x = v_y$",
           "$u_y = -v_x$",
@@ -291,6 +292,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "You know $v_y = 2x + 3$. What is $v$?",
+        say: "You know the derivative of v by y. It is two x plus three. What is v?",
         choices: [
           "$2xy + 3y$",
           "$2xy + 3y + g(x)$",

@@ -331,6 +331,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "Four poles, lap winding, 500 conductors, 20 mWb for each pole, 1200 rpm. How big is the EMF?",
+        say: "Four poles, lap winding, five hundred conductors, twenty milliwebers for each pole, and twelve hundred rpm. How big is the EMF?",
         choices: ["400 V", "200 V", "50 V", "800 V"],
         answer: 1,
         because:

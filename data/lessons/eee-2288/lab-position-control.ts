@@ -192,6 +192,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "By mistake the sum block has the signs + +. What does the motor do?",
+        say: "By mistake the sum block has two plus signs. What does the motor do?",
         choices: [
           "It runs away, faster and faster",
           "It stops a little before the goal",
@@ -248,6 +249,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The goal is 20. The highest point is 23, and the end is 20. What is the overshoot?",
+        say: "The goal is twenty. The highest point is twenty three, and the end is twenty. What is the overshoot?",
         choices: ["3%", "13%", "15%", "115%"],
         answer: 2,
         because:

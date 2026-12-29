@@ -2,6 +2,11 @@ import type { Draw } from "./draw";
 
 /** What every lesson is read by. Changing it means recording all of them. */
 export const VOICE = { name: "af_heart", speed: 1 };
+/**
+ * The questions of a lesson are a recording of their own, under its id and
+ * this. So a new one never means recording the lesson again.
+ */
+export const QUESTIONS = "-questions";
 
 /** One sentence. `say` is how the voice reads it, `text` how it is written. */
 export type Line = {
@@ -17,6 +22,8 @@ export type Line = {
 };
 export type Stop = {
   question: string;
+  /** How the voice reads the question, when it is written differently. */
+  say?: string;
   choices: string[];
   answer: number;
   because: string;

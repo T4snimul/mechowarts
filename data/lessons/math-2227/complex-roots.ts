@@ -245,6 +245,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "What is the argument of $-2 + 2i$?",
+        say: "What is the argument of minus two plus two i?",
         choices: ["45°", "−45°", "135°", "225°"],
         answer: 2,
         because:
@@ -326,6 +327,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "How many degrees lie between two neighbours among the roots of $z^5 = 7$?",
+        say: "How many degrees lie between two neighbours among the roots of z to the five equals seven?",
         choices: ["36°", "72°", "90°", "35°"],
         answer: 1,
         because:

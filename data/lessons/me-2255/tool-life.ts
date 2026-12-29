@@ -250,6 +250,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "For a tool $n = 0.5$. The speed is doubled. What happens to its life?",
+        say: "For a tool, n is zero point five. The speed is doubled. What happens to its life?",
         choices: [
           "It becomes a quarter",
           "It becomes half",

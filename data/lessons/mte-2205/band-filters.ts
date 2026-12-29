@@ -243,6 +243,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A band pass filter has corners at 200 Hz and 1800 Hz. What are its bandwidth and its centre?",
+        say: "A band pass filter has corners at two hundred hertz and eighteen hundred hertz. What are its bandwidth and its centre?",
         choices: [
           "1600 Hz and 600 Hz",
           "1600 Hz and 1000 Hz",

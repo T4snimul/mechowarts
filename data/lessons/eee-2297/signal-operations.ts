@@ -242,6 +242,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "$x(t)$ is a pulse from $t = -3$ to $t = 3$. Where is $x(3t)$?",
+        say: "The signal x of t is a pulse from minus three to three. Where is x of three t?",
         choices: [
           "From $-9$ to $9$",
           "From $-1$ to $1$",
@@ -281,6 +282,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The same signal rises from $t = 0$ and jumps down at $t = 2$. Where does $x(6 - 2t)$ jump?",
+        say: "The same signal rises from zero, and jumps down when t is two. Where does x of six minus two t jump?",
         choices: ["At $t = 2$", "At $t = 3$", "At $t = 4$", "At $t = -2$"],
         answer: 0,
         because:

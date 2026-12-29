@@ -241,6 +241,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The gap of a two-plate sensor becomes half as big. What does $C$ do?",
+        say: "The gap of a two-plate sensor becomes half as big. What does the capacitance do?",
         choices: [
           "It becomes half as big",
           "It doubles",
@@ -285,6 +286,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "An LVDT gives the same size of output for +2 mm and for −2 mm. How do you know the side?",
+        say: "An LVDT gives the same size of output for plus two millimetres and for minus two millimetres. How do you know the side?",
         choices: [
           "From the frequency",
           "From the phase",

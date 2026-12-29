@@ -236,6 +236,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "N is 5. The loop adds i to a shift register that starts at 0. What comes out?",
+        say: "N is five. The loop adds i to a shift register that starts at zero. What comes out?",
         choices: ["15", "5", "10", "20"],
         answer: 2,
         because:
@@ -274,6 +275,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The mode is automatic and the slider is at 23 °C. You press the AC switch. What happens?",
+        say: "The mode is automatic, and the slider is at twenty three degrees. You press the AC switch. What happens?",
         choices: [
           "Nothing, the AC stays off",
           "The AC goes on",

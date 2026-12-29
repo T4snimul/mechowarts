@@ -234,6 +234,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A water turbine turns at 250 rpm. How many poles does its alternator need for 50 Hz?",
+        say: "A water turbine turns at two hundred fifty rpm. How many poles does its alternator need for fifty hertz?",
         choices: ["12", "6", "24", "4"],
         answer: 2,
         because:
@@ -294,6 +295,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A star machine gives 693 V between its lines when it is open, and 200 A when it is shorted, at the same field. What is its impedance per phase?",
+        say: "A star machine gives six hundred ninety three volts between its lines when it is open, and two hundred amperes when it is shorted, at the same field. What is its impedance per phase?",
         choices: ["2 Ω", "3.46 Ω", "6 Ω", "1.15 Ω"],
         answer: 0,
         because:

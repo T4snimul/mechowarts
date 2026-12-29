@@ -377,6 +377,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A compound has 100 parts of resin and 25 phr of chalk, and nothing else. How much of it is chalk?",
+        say: "A compound has a hundred parts of resin and twenty five p h r of chalk, and nothing else. How much of it is chalk?",
         choices: ["25%", "75%", "20%", "80%"],
         answer: 2,
         because:

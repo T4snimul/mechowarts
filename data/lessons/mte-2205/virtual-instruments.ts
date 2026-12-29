@@ -175,6 +175,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A card takes 2000 samples per second. Can better software show a vibration of 5 kHz with it?",
+        say: "A card takes two thousand samples per second. Can better software show a vibration of five kilo hertz with it?",
         choices: [
           "No, the card sets this limit",
           "Yes, with a better filter",

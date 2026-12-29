@@ -58,6 +58,8 @@ export default function Player({
   onFinish: () => void;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
+  /** Reads the questions. The lesson keeps its place meanwhile. */
+  const reader = useRef<HTMLAudioElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const { scenes, track } = lesson;
@@ -81,11 +83,13 @@ export default function Player({
   const [skipped, setSkipped] = useState(false);
   const skip = useInView(skipped);
   const [asking, setAsking] = useState<number>();
+  const [reading, setReading] = useState(false);
   const answered = useRef(new Set<number>());
   const heard = useRef(new Set<number>());
   const finished = useRef(false);
   const played = useRef(false);
 
+  const stop = asking === undefined ? undefined : scenes[asking].stop;
   const line = lines[at];
   const scene = scenes[line.scene];
   // A formula stays until the next one of its scene, which may be empty.
@@ -126,6 +130,24 @@ export default function Player({
     return () => cancelAnimationFrame(frame);
   }, [playing, follow]);
 
+  const read = () => {
+    const player = reader.current;
+    if (!player || !stop) return;
+    player.currentTime = startOf([stop.time], 0);
+    player.playbackRate = speed;
+    // The question is on the screen too, so it is no problem without a sound.
+    player.play().catch(() => {});
+  };
+  useEffect(() => {
+    if (asking === undefined) return;
+    read();
+    const player = reader.current;
+    // Going on, or jumping to another part, ends the question.
+    return () => player?.pause();
+    // Only a new question is read by itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asking]);
+
   const play = async (to?: number) => {
     const player = audio.current;
     if (!player) return;
@@ -136,6 +158,8 @@ export default function Player({
     if (!played.current) {
       played.current = true;
       setStarted(true);
+      // Safari only plays by itself what a press has loaded.
+      reader.current?.load();
       onStart?.();
       // The keys work from here, and the button that was pressed is gone.
       stage.current?.focus({ preventScroll: true });
@@ -419,10 +443,13 @@ export default function Player({
         </div>
       </div>
 
-      {asking !== undefined && scenes[asking].stop && (
+      {asking !== undefined && stop && (
         <QuickCheck
           key={asking}
-          check={scenes[asking].stop}
+          check={stop}
+          reading={reading}
+          onRead={read}
+          onQuiet={() => reader.current?.pause()}
           onDone={() => {
             answered.current.add(asking);
             void play();
@@ -460,6 +487,20 @@ export default function Player({
           } else setSkipped(open);
         }}
       />
+      {scenes.some(({ stop }) => stop) && (
+        <audio
+          ref={reader}
+          src={track.questions}
+          preload="auto"
+          onPlay={() => setReading(true)}
+          onPause={() => setReading(false)}
+          // The next question is in the same file, after a second of silence.
+          onTimeUpdate={({ currentTarget }) => {
+            if (stop && currentTarget.currentTime >= stop.time.end)
+              currentTarget.pause();
+          }}
+        />
+      )}
     </section>
   );
 }

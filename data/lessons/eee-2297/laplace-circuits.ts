@@ -232,6 +232,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A capacitor of 0.5 F has no voltage at the start. What does it become in $s$?",
+        say: "A capacitor of half a farad has no voltage at the start. What does it become in s?",
         choices: ["$0.5s$", "$2/s$", "$0.5/s$", "$2s$"],
         answer: 1,
         because:
@@ -290,6 +291,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "Which signal belongs to $\\dfrac{6}{(s + 1)^2 + 4}$?",
+        say: "Which signal belongs to six, over s plus one squared, plus four?",
         choices: [
           "$6e^{-t}\\sin 2t$",
           "$6e^{-t}\\cos 2t$",

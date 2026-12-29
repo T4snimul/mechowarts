@@ -66,6 +66,7 @@ Formulas use KaTeX between dollar signs in `text`, tables, lists and questions. 
 
 - Our own numbers and our own words. Never copy a past question, or a sentence of someone's notes, slides or book. Real questions appear only through their id.
 - A wrong choice is a mistake that students really make. It is about as long as the right one, and never silly. In `choice`, the right one comes first in the code, and is mixed later.
+- The voice reads the `question` of a stop, and not its choices. When it holds a number, a sign or a formula, add a `say` in words, with the same rules as for a line. It may point at a long formula ("Look at this equation"), but never give away more than the written question does.
 - `because` and `why` explain. They don't repeat that it was right.
 - `number`: choose the numbers from lists that give tidy results. Say in the question how to round, if it matters, and which unit to answer in. Two percent off is still right.
 - `order` for a method or a process with one clear order. `sort` for telling two or three things apart.

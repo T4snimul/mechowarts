@@ -234,6 +234,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "You expand $f(x) = x^3$ for $-\\pi < x < \\pi$. What do you have to calculate?",
+        say: "You expand x cubed from minus pi to pi. What do you have to calculate?",
         choices: [
           "$a_0$, $a_n$ and $b_n$",
           "Only $a_0$ and $a_n$",
@@ -289,6 +290,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "$f$ is given for $0 < x < \\pi$. You want a series with only cosines. What do you do?",
+        say: "The function is given from zero to pi. You want a series with only cosines. What do you do?",
         choices: [
           "Continue $f$ as an odd function",
           "Continue $f$ as an even function",

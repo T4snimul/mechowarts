@@ -139,6 +139,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The flux in a coil of 200 turns falls from 5 mWb to 1 mWb in 0.02 s. How big is the mean EMF?",
+        say: "The flux in a coil of two hundred turns falls from five milliwebers to one, in two hundredths of a second. How big is the mean EMF?",
         choices: ["50 V", "40 V", "0.2 V", "10 V"],
         answer: 1,
         because:
@@ -177,6 +178,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A transformer with 800 and 100 turns is put on a 220 V battery. What is the steady voltage of its second coil?",
+        say: "A transformer with eight hundred and one hundred turns is put on a battery of two hundred twenty volts. What is the steady voltage of its second coil?",
         choices: ["27.5 V", "1760 V", "0 V", "220 V"],
         answer: 2,
         because:

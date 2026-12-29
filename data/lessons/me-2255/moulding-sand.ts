@@ -391,6 +391,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "Why are chaplets made of the same metal as the casting?",
+        say: "The chaplets are made of the same metal as the casting. Why is that?",
         choices: [
           "They have to melt into it and stay there",
           "They are pulled out after pouring",

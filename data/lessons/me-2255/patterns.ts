@@ -280,6 +280,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A steel casting shrinks 20 mm per metre. It has to be 500 mm long. How much longer is the pattern?",
+        say: "A steel casting shrinks twenty millimetres per metre. It has to be five hundred millimetres long. How much longer is the pattern?",
         choices: ["2 mm", "10 mm", "20 mm", "40 mm"],
         answer: 1,
         because:

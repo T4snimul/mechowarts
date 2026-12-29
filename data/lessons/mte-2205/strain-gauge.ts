@@ -197,6 +197,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A 350 Ω gauge with $G_f = 2$ is strained by 0.001. How much does its resistance change?",
+        say: "A gauge of three hundred fifty ohms has a gauge factor of two. It is strained by zero point zero zero one. How much does its resistance change?",
         choices: ["0.7 Ω", "0.35 Ω", "7 Ω", "0.002 Ω"],
         answer: 0,
         because:

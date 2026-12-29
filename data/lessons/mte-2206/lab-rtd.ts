@@ -211,6 +211,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "INT shows 3.03 V. How warm is it?",
+        say: "The sensor marked INT shows three point zero three volts. How warm is it?",
         choices: ["303 °C", "3.03 °C", "30 °C", "57 °C"],
         answer: 2,
         because:
@@ -269,6 +270,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The line goes from 112 Ω at 30 °C to 127.2 Ω at 70 °C. What is the sensitivity?",
+        say: "The line goes from a hundred and twelve ohms at thirty degrees, to a hundred twenty seven point two ohms at seventy degrees. What is the sensitivity?",
         choices: ["1.82 Ω/°C", "0.38 Ω/°C", "2.63 Ω/°C", "0.0038 Ω/°C"],
         answer: 1,
         because:

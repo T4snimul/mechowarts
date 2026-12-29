@@ -192,6 +192,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The nameplate says 50 Hz and 1000 rpm. How many poles has the machine?",
+        say: "The nameplate says fifty hertz and a thousand rpm. How many poles has the machine?",
         choices: ["6", "3", "5", "12"],
         answer: 0,
         because:

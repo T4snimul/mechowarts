@@ -293,6 +293,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A motor has a base speed of 1000 rpm at its rated voltage. How do you reach 1500 rpm?",
+        say: "A motor has a base speed of a thousand rpm at its rated voltage. How do you reach fifteen hundred rpm?",
         choices: [
           "Raise the armature voltage by half",
           "Make the field weaker",

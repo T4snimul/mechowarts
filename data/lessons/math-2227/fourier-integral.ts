@@ -218,6 +218,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "With sines, $e^{-2x}$ has the transform $\\dfrac{u}{4 + u^2}$. What is $\\displaystyle\\int_0^{\\infty} \\dfrac{u\\sin ux}{4 + u^2}\\,du$ for $x > 0$?",
+        say: "With sines, e to the minus two x has the transform u over four plus u squared. What is the integral of this transform times sine u x, when x is above zero?",
         choices: [
           "$\\dfrac\\pi2 e^{-2x}$",
           "$\\dfrac2\\pi e^{-2x}$",
@@ -257,6 +258,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "Solve $\\displaystyle\\int_0^{\\infty} f(x)\\sin ux\\,dx = e^{-u}$ for $f$. What is the first line?",
+        say: "The integral of f of x times sine u x is e to the minus u. Solve it for f. What is the first line?",
         choices: [
           "$f(x) = \\dfrac2\\pi\\displaystyle\\int_0^{\\infty} e^{-u}\\cos ux\\,du$",
           "$f(x) = \\dfrac2\\pi\\displaystyle\\int_0^{\\infty} e^{-u}\\sin ux\\,du$",

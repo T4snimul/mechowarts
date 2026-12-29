@@ -235,6 +235,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A cutter with 8 teeth turns with 100 rpm. Each tooth takes 0.2 mm. What is the table feed?",
+        say: "A cutter with eight teeth turns with a hundred rpm. Each tooth takes a fifth of a millimetre. What is the table feed?",
         choices: ["20 mm/min", "1.6 mm/min", "160 mm/min", "800 mm/min"],
         answer: 2,
         because: "$v = 0.2 \\times 8 \\times 100 = 160$ mm/min.",

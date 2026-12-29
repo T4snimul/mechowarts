@@ -216,6 +216,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "Why is the $n$th derivative of $(x - 1)^n(x + 1)^n$ equal to $2^nn!$ at $x = 1$?",
+        say: "Take x minus one to the n, times x plus one to the n. Why is its derivative of order n two to the n, times n factorial, when x is one?",
         choices: [
           "All terms have the same value there",
           "Only the term with $(x - 1)^n$ differentiated $n$ times is not zero",
@@ -301,6 +302,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "How big is $\\displaystyle\\int_{-1}^{1} P_3(x)\\,dx$?",
+        say: "How big is the integral of P three, from minus one to one?",
         choices: ["$\\frac27$", "$0$", "$2$", "$\\frac12$"],
         answer: 1,
         because:

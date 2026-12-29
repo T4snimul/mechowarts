@@ -221,6 +221,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A factory makes 80 kinds of shafts, 50 pieces of each. What fits?",
+        say: "A factory makes eighty kinds of shafts, fifty pieces of each. What fits?",
         choices: [
           "Fixed automation",
           "No automation can do this",

@@ -295,6 +295,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A signal goes from -1 V to 1 V. The ADC takes 0 to 5 V. What makes it fit best?",
+        say: "A signal goes from minus one volt to one volt. The ADC takes zero to five volts. What makes it fit best?",
         choices: [
           "A gain of 5, without a shift",
           "A gain of 5, and a shift of 2.5 V",
@@ -351,6 +352,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "Eight channels share an ADC with 80 000 samples per second. Which frequency can each channel still show, in theory?",
+        say: "Eight channels share an ADC with eighty thousand samples per second. Which frequency can each channel still show, in theory?",
         choices: [
           "Below 40 000 Hz",
           "Below 10 000 Hz",

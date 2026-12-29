@@ -217,6 +217,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A transformer has 800 and 200 turns. Its load takes 60 A. How big is the balancing current in the first coil?",
+        say: "A transformer has eight hundred and two hundred turns. Its load takes sixty amperes. How big is the balancing current in the first coil?",
         choices: ["240 A", "15 A", "60 A", "30 A"],
         answer: 1,
         because:

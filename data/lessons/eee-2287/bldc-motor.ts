@@ -343,6 +343,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The controller drives an 8 pole motor at 200 Hz. How fast does it turn?",
+        say: "The controller drives an eight pole motor at two hundred hertz. How fast does it turn?",
         choices: ["1500 rpm", "3000 rpm", "6000 rpm", "12 000 rpm"],
         answer: 1,
         because:

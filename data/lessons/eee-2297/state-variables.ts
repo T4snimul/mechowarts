@@ -317,6 +317,7 @@ const lesson: Lesson = {
             [0, "-4"],
           ]) +
           "$. Where are the poles?",
+        say: "The matrix A has minus one and minus four on its diagonal, and zeros beside them. Where are the poles?",
         choices: [
           "At $-1$ and $-4$",
           "At $1$ and $4$",

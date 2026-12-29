@@ -248,6 +248,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A capacitor falls from 10 V to 3.7 V in 2 ms, through 1 kΩ. How big is it?",
+        say: "A capacitor falls from ten volts to three point seven volts in two milliseconds, through one kilo ohm. How big is it?",
         choices: ["0.5 µF", "3.7 µF", "20 µF", "2 µF"],
         answer: 3,
         because:

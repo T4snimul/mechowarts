@@ -230,6 +230,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A system has poles at $-1$, $-4$ and $+0.5$, and a zero at $-2$. Is it stable?",
+        say: "A system has poles at minus one, minus four and plus one half, and a zero at minus two. Is it stable?",
         choices: [
           "Yes, most of its poles are on the left",
           "Yes, the zero on the left holds it",
@@ -268,6 +269,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The bottom of $H$ is $s^2 + 10s + 16$. How does the system answer to a step?",
+        say: "The bottom of H is s squared, plus ten s, plus sixteen. How does the system answer to a step?",
         choices: [
           "It goes over the final value, then settles",
           "It climbs to the final value without overshoot",
@@ -331,6 +333,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The closed loop has the bottom $s^3 + 2s^2 + 3s + K$. When is it stable?",
+        say: "The closed loop has the bottom s cubed, plus two s squared, plus three s, plus K. When is it stable?",
         choices: ["$K > 0$", "$K < 3$", "For every $K$", "$0 < K < 6$"],
         answer: 3,
         because:

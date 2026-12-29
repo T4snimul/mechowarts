@@ -216,6 +216,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A star connected rotor gives 104 V between its slip rings at standstill. $R_2$ = 3 Ω and $X_2$ = 4 Ω for each phase. How big is its current when the rings are shorted?",
+        say: "A star connected rotor gives a hundred and four volts between its slip rings at standstill. Each phase has a resistance of three ohms and a reactance of four ohms. How big is its current when the rings are shorted?",
         choices: ["20.8 A", "12 A", "20 A", "15 A"],
         answer: 1,
         because:
@@ -281,6 +282,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "You add resistance to a slip ring rotor, still below $X_2$. What changes?",
+        say: "You add resistance to a slip ring rotor, still below its reactance. What changes?",
         choices: [
           "More starting torque, same highest torque",
           "More starting torque, more highest torque",

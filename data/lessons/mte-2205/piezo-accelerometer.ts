@@ -230,6 +230,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A crystal is 2 mm thick, with $g = 0.05$ V m/N. The pressure is 1 MN/m². What is the voltage?",
+        say: "A crystal is two millimetres thick, and its g is zero point zero five. The pressure is one mega newton on a square metre. What is the voltage?",
         choices: ["100 V", "0.1 V", "25 V", "100 000 V"],
         answer: 0,
         because:

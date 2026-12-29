@@ -172,6 +172,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "$f = \\dfrac{z}{(z - 1)(z + 2)}$. How big is the residue at $-2$?",
+        say: "The function is z, over z minus one times z plus two. How big is the residue at minus two?",
         choices: ["$\\dfrac13$", "$-\\dfrac23$", "$\\dfrac23$", "$-2$"],
         answer: 2,
         because:
@@ -234,6 +235,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The same function, but around $|z| = 2$. What comes out of $\\dfrac{1}{2\\pi i}\\displaystyle\\oint f\\,dz$?",
+        say: "The same function, but around a circle of radius two. What comes out of its integral, over two pi i?",
         choices: [
           "$\\dfrac{1 - \\cos 3t}{9}$",
           "$\\dfrac19$",

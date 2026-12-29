@@ -194,6 +194,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "At 1000 rpm the generator gives 1.5 V. The LED needs 2 V. What do you do?",
+        say: "At one thousand rpm the generator gives one and a half volts. The LED needs two volts. What do you do?",
         choices: [
           "Take a bigger resistor for the LED",
           "Turn it at 1400 rpm or more",
@@ -234,6 +235,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The generator gives 3.5 V, the LED keeps 2 V, and $R$ is 150 Ω. What is the current?",
+        say: "The generator gives three and a half volts, the LED keeps two volts, and the resistor is a hundred and fifty ohms. What is the current?",
         choices: ["23 mA", "13 mA", "37 mA", "10 mA"],
         answer: 3,
         because:

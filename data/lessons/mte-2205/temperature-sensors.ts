@@ -237,6 +237,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A sensor has 100 Ω at 0 °C and $\\alpha = 0.004$ for each °C. It shows 130 Ω. How hot is it?",
+        say: "A sensor has a hundred ohms at zero degrees, and its alpha is zero point zero zero four for each degree. It shows a hundred and thirty ohms. How hot is it?",
         choices: ["30 °C", "75 °C", "325 °C", "7.5 °C"],
         answer: 1,
         because:
@@ -304,6 +305,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "Both ends of a thermocouple are at 80 °C. What does its meter show?",
+        say: "Both ends of a thermocouple are at eighty degrees. What does its meter show?",
         choices: [
           "A voltage for 80 °C",
           "Zero",

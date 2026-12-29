@@ -323,6 +323,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "An aircraft flies twice as fast at the same height. What does the difference $p_t - p_s$ do?",
+        say: "An aircraft flies twice as fast at the same height. What does the difference of the two pressures do?",
         choices: [
           "It doubles",
           "It becomes four times as big",
@@ -358,6 +359,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "Ice closes the static port. What becomes wrong?",
+        say: "The static port is closed by ice. What becomes wrong?",
         choices: [
           "Only the height",
           "Only the airspeed",

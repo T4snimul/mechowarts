@@ -208,6 +208,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The ends of a rod are wrapped up, so no heat flows out there: $F' = 0$ at both ends. Which transform fits?",
+        say: "The ends of a rod are wrapped up, so no heat flows out there. The derivative of F is zero at both ends. Which transform fits?",
         choices: [
           "The sine transform, because $\\sin 0 = 0$",
           "The cosine transform, because its bracket holds $F'$",
@@ -249,6 +250,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A plate follows Laplace's equation, $u_{xx} + u_{yy} = 0$, with $u = 0$ on the edges $x = 0$ and $x = \\pi$. What do you get after the sine transform in $x$?",
+        say: "A plate follows Laplace's equation, and u is zero on the edges at x equals zero and at x equals pi. What do you get after the sine transform in x?",
         choices: [
           "$S'' = n^2 S$, with derivatives in $y$",
           "$S' = -n^2 S$, with a derivative in $t$",

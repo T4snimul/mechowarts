@@ -323,6 +323,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "A load needs 40 N·m at 1500 rpm. How much power is that?",
+        say: "A load needs forty newton metres at fifteen hundred rpm. How much power is that?",
         choices: ["1 kW", "6.3 kW", "60 kW", "3.1 kW"],
         answer: 1,
         because:

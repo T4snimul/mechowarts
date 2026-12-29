@@ -172,6 +172,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "What kind of point is $x = 0$ for $x^2y'' + 3y' + y = 0$?",
+        say: "Look at this equation. What kind of point is x equals zero?",
         choices: ["Ordinary", "Regular singular", "Irregular singular"],
         answer: 2,
         because:
@@ -221,6 +222,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "For $m = 0$ the rule is $a_{k+1} = \\dfrac{a_k}{(k+1)(2k+3)}$, and $a_2 = \\frac{1}{30}$. What is $a_3$?",
+        say: "For m equals zero you have this rule, and coefficient number two is one over thirty. What is number three?",
         choices: [
           "$\\frac{1}{30}\\cdot\\frac{1}{4\\cdot9} = \\frac{1}{1080}$",
           "$\\frac{1}{30}\\cdot\\frac{1}{3\\cdot7} = \\frac{1}{630}$",

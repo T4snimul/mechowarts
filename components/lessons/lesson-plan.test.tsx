@@ -44,6 +44,8 @@ const result = async () => (await screen.findByRole("status")).textContent;
 const frame = () =>
   act(() => new Promise((done) => setTimeout(done, 40)) as Promise<void>);
 const player = () => document.querySelector("audio")!;
+/** The recording of the questions. */
+const reader = () => document.querySelectorAll("audio")[1];
 /** A browser pauses first when a track is over. */
 const end = () => {
   player().pause();
@@ -52,6 +54,13 @@ const end = () => {
 const hearUntil = async (seconds: number) => {
   player().currentTime = seconds;
   await frame();
+};
+/** Until its question, if it has one. */
+const hearPart = (index: number) => {
+  const last = lesson.scenes
+    .slice(0, index + 1)
+    .reduce((sum, scene) => sum + scene.lines.length, -1);
+  return hearUntil(lines[last].end + 0.4);
 };
 
 /** What was scrolled into view. */
@@ -81,6 +90,7 @@ beforeEach(() => {
     paused.set(this, true);
     fireEvent.pause(this);
   });
+  vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
 });
 afterEach(() => {
   cleanup();
@@ -91,6 +101,9 @@ afterEach(() => {
 });
 
 const question = () => screen.queryByRole("region", { name: "Quick question" });
+/** Picks the first of its four answers. They come after the button to hear it. */
+const pickFirst = () =>
+  fireEvent.click(within(question()!).getAllByRole("button").at(-4)!);
 
 it("stops to ask at the end of a part, and goes on after the answer", async () => {
   show();
@@ -110,7 +123,7 @@ it("stops to ask at the end of a part, and goes on after the answer", async () =
   expect(player().paused).toBe(true);
   // The timer goes back to its corner while there is something below.
   expect(document.querySelector("[data-bottom-bar]")).toBeNull();
-  fireEvent.click(within(question()!).getAllByRole("button")[0]);
+  pickFirst();
   expect(within(question()!).getByText("Not quite.")).toBeTruthy();
   press("Go on");
   await frame();
@@ -119,6 +132,67 @@ it("stops to ask at the end of a part, and goes on after the answer", async () =
   expect(player().paused).toBe(false);
   // All of the next line is still to come.
   expect(player().currentTime).toBeLessThan(lines[last + 1].start - 0.5);
+});
+
+it("reads each question aloud, and stops when it is answered", async () => {
+  show();
+  press("Play, 3 minutes");
+  // Safari plays it later only because this press has loaded it.
+  expect(vi.mocked(reader().load).mock.contexts).toEqual([reader()]);
+  const stops = lesson.scenes.flatMap(({ stop }, index) =>
+    stop ? [{ ...stop, index }] : [],
+  );
+  expect(stops.length).toBeGreaterThan(1);
+  for (const { time, index } of stops) {
+    expect(reader().paused).toBe(true);
+    await hearPart(index);
+    expect(player().paused).toBe(true);
+    expect(reader().paused).toBe(false);
+    // From before its first word.
+    expect(reader().currentTime).toBeCloseTo(time.start - 0.5);
+
+    // The next question is in the same file, and stays unheard.
+    reader().currentTime = time.end + 0.1;
+    fireEvent.timeUpdate(reader());
+    expect(reader().paused).toBe(true);
+    press("Hear the question again");
+    expect(reader().paused).toBe(false);
+    expect(reader().currentTime).toBeCloseTo(time.start - 0.5);
+    press("Stop reading");
+    expect(reader().paused).toBe(true);
+
+    press("Hear the question again");
+    pickFirst();
+    expect(reader().paused).toBe(true);
+    press("Go on");
+    await frame();
+    expect(player().paused).toBe(false);
+  }
+});
+
+it("goes on without a sound when the question can't be played", async () => {
+  show();
+  press("Play, 3 minutes");
+  vi.mocked(HTMLMediaElement.prototype.play).mockRejectedValueOnce(
+    new DOMException("", "NotAllowedError"),
+  );
+  await hearPart(lesson.scenes.findIndex(({ stop }) => stop));
+  expect(question()).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+  // The button offers it, because nothing is being read.
+  expect(
+    screen.getByRole("button", { name: "Hear the question again" }),
+  ).toBeTruthy();
+});
+
+it("stops reading when somebody jumps to another part", async () => {
+  show();
+  press("Play, 3 minutes");
+  await hearPart(lesson.scenes.findIndex(({ stop }) => stop));
+  expect(reader().paused).toBe(false);
+  press("The plus term");
+  expect(question()).toBeNull();
+  expect(reader().paused).toBe(true);
 });
 
 it("starts the focus timer with the lesson, once", () => {
@@ -212,7 +286,7 @@ it("only counts a lesson that was heard", async () => {
   for (const { end } of lines) {
     await hearUntil(end);
     if (question()) {
-      fireEvent.click(within(question()!).getAllByRole("button")[0]);
+      pickFirst();
       press("Go on");
     }
   }

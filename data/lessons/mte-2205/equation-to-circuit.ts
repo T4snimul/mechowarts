@@ -95,6 +95,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "$R_f$ is 60 kΩ. Which input resistor gives $-4V$?",
+        say: "R f is sixty kilo ohms. Which input resistor gives minus four V?",
         choices: ["240 kΩ", "15 kΩ", "56 kΩ", "4 kΩ"],
         answer: 1,
         because:
@@ -143,6 +144,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "For $V_o = 2V_1 - 4V_2$, how big is $N$?",
+        say: "The output is two V one, minus four V two. How big is N?",
         choices: ["2", "4", "5", "6"],
         answer: 2,
         because:

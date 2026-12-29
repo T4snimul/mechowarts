@@ -258,6 +258,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A current $I_0$ splits into a resistor of 3 Ω and a coil of 2 H. What is $I_{coil}/I_0$?",
+        say: "A current splits into a resistor of three ohms and a coil of two henrys. What is the current of the coil, over the whole current?",
         choices: [
           "$\\dfrac{2s}{2s + 3}$",
           "$\\dfrac{3}{2s}$",
@@ -304,6 +305,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A unit step goes in, and $3e^{-2t}u(t)$ comes out. What is $H(s)$?",
+        say: "A unit step goes in, and three e to the minus two t comes out. What is H of s?",
         choices: [
           "$\\dfrac{3s}{s + 2}$",
           "$\\dfrac{3}{s + 2}$",

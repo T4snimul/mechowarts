@@ -226,6 +226,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The crank is half as long as $AC$. How long does cutting take, compared with the return?",
+        say: "The crank is half as long as the distance from A to C. How long does cutting take, compared with the return?",
         choices: [
           "Twice as long",
           "Equally long",

@@ -133,6 +133,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The program says Z minus 5. The zero is on top of the job. Where is the tool?",
+        say: "The program says Z minus five. The zero is on top of the job. Where is the tool?",
         choices: [
           "5 mm above the job",
           "5 mm deep in the job",
@@ -199,6 +200,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "You use a tool that is 10 mm longer, but you keep the old tool offset. What happens?",
+        say: "You use a tool that is ten millimetres longer, but you keep the old tool offset. What happens?",
         choices: [
           "It cuts 10 mm too deep",
           "It cuts 10 mm too high",

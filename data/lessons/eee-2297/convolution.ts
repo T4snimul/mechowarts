@@ -336,6 +336,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "$x$ is on from 0 to 4, and $h$ from 0 to 1. When is $y(t)$ over?",
+        say: "The signal x is on from zero to four, and h from zero to one. When is y of t over?",
         choices: ["At $t = 4$", "At $t = 5$", "At $t = 3$", "At $t = 8$"],
         answer: 1,
         because:
@@ -380,6 +381,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "What is $e^{-t}u(t) * \\delta(t - 2)$?",
+        say: "Take e to the minus t, times the unit step. Convolve it with an impulse at two. What comes out?",
         choices: [
           "$e^{-2}$",
           "$e^{-t}u(t)$",

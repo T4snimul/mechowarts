@@ -229,6 +229,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "An amplifier has $A_d = 100$ and $A_c = 0.01$. What is its CMRR?",
+        say: "An amplifier has a differential gain of a hundred, and a common mode gain of zero point zero one. What is its common mode rejection ratio?",
         choices: ["80 dB", "40 dB", "1 dB", "10 000 dB"],
         answer: 0,
         because:
@@ -284,6 +285,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "$R_2 = R_1$ and $R_3$ = 10 kΩ. Which $R_4$ gives a gain of 21?",
+        say: "R two equals R one, and R three is ten kilo ohms. Which R four gives a gain of twenty one?",
         choices: ["1 kΩ", "2 kΩ", "0.5 kΩ", "210 kΩ"],
         answer: 0,
         because:

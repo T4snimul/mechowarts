@@ -217,6 +217,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "You read 8.4 mA at 0.5 V and 24.4 mA at 1.5 V. What is $K$?",
+        say: "You read eight point four milliamps at half a volt, and twenty four point four milliamps at one and a half volts. What is K?",
         choices: ["16.3 mA/V", "16 mA/V", "16.8 mA/V", "32.8 mA/V"],
         answer: 1,
         because:
@@ -243,6 +244,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "20 mA should flow through 1 kΩ. Can our converter do it?",
+        say: "Twenty milliamps should flow through one kilo ohm. Can our converter do it?",
         choices: [
           "Yes, it is a constant current source",
           "Yes, because 20 mA is below 24 mA",

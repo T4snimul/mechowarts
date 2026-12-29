@@ -215,6 +215,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "Which hole do you drill for an M8 thread with a pitch of 1.25 mm?",
+        say: "Which hole do you drill for an M eight thread with a pitch of one and a quarter millimetres?",
         choices: ["8 mm", "9.25 mm", "6.75 mm", "5.5 mm"],
         answer: 2,
         because:

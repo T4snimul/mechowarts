@@ -224,6 +224,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "A 6 pole motor runs on 50 Hz. How fast does its field turn?",
+        say: "A six pole motor runs on fifty hertz. How fast does its field turn?",
         choices: ["500 rpm", "1000 rpm", "2000 rpm", "3000 rpm"],
         answer: 1,
         because:
@@ -290,6 +291,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A 4 pole, 50 Hz motor has a slip of 0.03. What are its speed and its rotor frequency?",
+        say: "A four pole, fifty hertz motor has a slip of zero point zero three. What are its speed and its rotor frequency?",
         choices: [
           "1455 rpm and 1.5 Hz",
           "1455 rpm and 48.5 Hz",

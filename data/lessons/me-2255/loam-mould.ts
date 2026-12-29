@@ -402,6 +402,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A loam mould is poured one day too early. What is the danger?",
+        say: "A mould of loam is poured one day too early. What is the danger?",
         choices: [
           "The metal freezes before the mould is full",
           "The straw can't burn, so the core stays hard",

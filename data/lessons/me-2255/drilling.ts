@@ -357,6 +357,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A hole must be exactly 20 mm, and very smooth. What do you do?",
+        say: "A hole must be exactly twenty millimetres, and very smooth. What do you do?",
         choices: [
           "Drill it with 20 mm, very slowly",
           "Drill it a little smaller, then ream it",

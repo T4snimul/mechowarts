@@ -167,6 +167,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "An 8 Hz wave is sampled 10 times in a second. Which wave do you see?",
+        say: "A wave of eight hertz is sampled ten times in a second. Which wave do you see?",
         choices: ["8 Hz", "2 Hz", "18 Hz", "5 Hz"],
         answer: 1,
         because:
@@ -241,6 +242,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The recorder uses 8000 samples in a second. You call `fir1(20, 0.3, 'low')`. Where is the cutoff?",
+        say: "The recorder uses eight thousand samples in a second. You call fir one with twenty and zero point three. Where is the cutoff?",
         choices: ["0.3 Hz", "2400 Hz", "300 Hz", "1200 Hz"],
         answer: 3,
         because:

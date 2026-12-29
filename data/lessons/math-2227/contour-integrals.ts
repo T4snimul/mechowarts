@@ -221,6 +221,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "Which poles do you need for $\\displaystyle\\int_{-\\infty}^{\\infty} \\dfrac{dx}{x^2 + 9}$?",
+        say: "Which poles do you need for the integral of one over x squared plus nine, along the whole real line?",
         choices: ["$3i$ and $-3i$", "Only $3i$", "Only $-3i$", "3 and −3"],
         answer: 1,
         because:
@@ -261,6 +262,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "$z = e^{i\\theta}$. What is $\\sin\\theta$?",
+        say: "Let z be e to the i theta. What is sine theta?",
         choices: [
           "$\\dfrac12\\left(z + \\dfrac1z\\right)$",
           "$\\dfrac12\\left(z - \\dfrac1z\\right)$",

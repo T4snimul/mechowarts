@@ -260,6 +260,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "Such a servo turns from 0° at 1 ms to 180° at 2 ms. You send pulses of 1.25 ms. Where does it go?",
+        say: "Such a servo turns from zero degrees at one millisecond to a hundred and eighty degrees at two milliseconds. You send pulses of one and a quarter milliseconds. Where does it go?",
         choices: ["125°", "45°", "22.5°", "60°"],
         answer: 1,
         because:
@@ -310,6 +311,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The axis stands at 40 mm. It gets a distance command of 15 mm, and then a position command of 15 mm. Where is it now?",
+        say: "The axis stands at forty millimetres. It gets a distance command of fifteen millimetres, and then a position command of fifteen millimetres. Where is it now?",
         choices: ["70 mm", "55 mm", "15 mm", "25 mm"],
         answer: 2,
         because:

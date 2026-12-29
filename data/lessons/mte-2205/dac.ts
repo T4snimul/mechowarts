@@ -211,6 +211,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "A 5 bit DAC has a reference of 16 V. How big is one step?",
+        say: "A five bit DAC has a reference of sixteen volts. How big is one step?",
         choices: ["0.5 V", "3.2 V", "0.516 V", "1 V"],
         answer: 0,
         because:
@@ -243,6 +244,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A weighted DAC has 8 bits, and its smallest resistor is 10 kΩ. How big is the largest?",
+        say: "A weighted DAC has eight bits, and its smallest resistor is ten kilo ohms. How big is the largest?",
         choices: ["1.28 MΩ", "2.56 MΩ", "80 kΩ", "640 kΩ"],
         answer: 0,
         because:

@@ -144,6 +144,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "For $n = 5$, which series stops, and with which power?",
+        say: "When n is five, which series stops, and with which power?",
         choices: [
           "The even one, with $x^4$",
           "The odd one, with $x^5$",
@@ -193,6 +194,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "Which part of $P_1$ is hidden in $10x^3$?",
+        say: "Which part of P one is hidden in ten x cubed?",
         choices: ["0", "3", "4", "6"],
         answer: 3,
         because:

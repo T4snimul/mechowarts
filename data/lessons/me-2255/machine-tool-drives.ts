@@ -350,6 +350,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The pulley runs at 600 rpm. Back gear: $T_A = 20$, $T_B = 60$, $T_C = 20$, $T_D = 80$. How fast is the spindle?",
+        say: "The pulley runs at six hundred rpm. In the back gear, wheel A has twenty teeth, B has sixty, C has twenty, and D has eighty. How fast is the spindle?",
         choices: ["7200 rpm", "200 rpm", "50 rpm", "350 rpm"],
         answer: 2,
         because:
@@ -380,6 +381,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A machine has 4 speeds from 100 to 800 rpm in a geometric progression. What is the second speed?",
+        say: "A machine has four speeds from a hundred to eight hundred rpm, in a geometric progression. What is the second speed?",
         choices: ["200 rpm", "333 rpm", "267 rpm", "400 rpm"],
         answer: 0,
         because:

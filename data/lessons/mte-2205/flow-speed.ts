@@ -254,6 +254,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The flow through an orifice doubles. What happens to the head $h$?",
+        say: "The flow through an orifice doubles. What happens to the head?",
         choices: [
           "It doubles",
           "It becomes four times as big",
@@ -321,6 +322,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A wheel with 60 teeth gives 1500 pulses in one second. How fast is the shaft?",
+        say: "A wheel with sixty teeth gives fifteen hundred pulses in one second. How fast is the shaft?",
         choices: ["25 rpm", "1500 rpm", "90 000 rpm", "150 rpm"],
         answer: 1,
         because:

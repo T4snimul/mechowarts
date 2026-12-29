@@ -202,6 +202,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A disc has 200 slots and gives 5000 pulses in a second. How fast does it turn?",
+        say: "A disc has two hundred slots and gives five thousand pulses in a second. How fast does it turn?",
         choices: ["25 rpm", "1500 rpm", "100 rpm", "60 000 rpm"],
         answer: 1,
         because:

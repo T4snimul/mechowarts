@@ -274,6 +274,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A line is 500 m long, and each wire has 0.02 Ω per metre. The receiver has 5 kΩ. How big is the error?",
+        say: "A line is five hundred metres long, and each wire has zero point zero two ohms per metre. The receiver has five kilo ohms. How big is the error?",
         choices: ["0.4%", "0.2%", "4%", "0.002%"],
         answer: 0,
         because:
@@ -313,6 +314,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A loop of 4 to 20 mA stands for 0 to 10 bar. It shows 8 mA. What is the pressure?",
+        say: "A loop of four to twenty milliamps stands for zero to ten bar. It shows eight milliamps. What is the pressure?",
         choices: ["2.5 bar", "4 bar", "5 bar", "3.2 bar"],
         answer: 0,
         because:

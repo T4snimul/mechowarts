@@ -212,6 +212,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A thermometer shows 2 °C too much, every time. What removes this error?",
+        say: "A thermometer shows two degrees too much, every time. What removes this error?",
         choices: [
           "The average of 50 readings",
           "Calibration with a standard",
@@ -277,6 +278,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "$P = EI$. $E$ is known to 3% and $I$ to 4%. How uncertain is $P$?",
+        say: "Power is E times I. E is known to three percent, and I to four percent. How uncertain is the power?",
         choices: ["7%", "5%", "3.5%", "12%"],
         answer: 1,
         because:

@@ -207,6 +207,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "A system has poles at −6, −2 and +0.1. Is it stable?",
+        say: "A system has poles at minus six, at minus two, and at plus zero point one. Is it stable?",
         choices: [
           "Yes, two of three are on the left",
           "No, one is on the right",
@@ -276,6 +277,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "`margin` shows a gain margin of −3 dB. What do you do?",
+        say: "The margin command shows a gain margin of minus three decibels. What do you do?",
         choices: [
           "Nothing, the loop is stable",
           "Turn the gain down",

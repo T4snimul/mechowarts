@@ -242,6 +242,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "What is $y(t) = x(3t)$?",
+        say: "The output y of t is x of three t. What is this system?",
         choices: [
           "Causal, because there is no plus",
           "Without memory, because there is one $x$",
@@ -331,6 +332,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "What does $h(t) = e^{-3t}u(t)$ tell you?",
+        say: "The impulse response is e to the minus three t, times the unit step. What does it tell you?",
         choices: [
           "Causal, with memory, stable",
           "Causal, without memory, stable",

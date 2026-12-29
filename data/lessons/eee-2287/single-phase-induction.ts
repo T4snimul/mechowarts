@@ -237,6 +237,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A single phase motor runs with a slip of 0.05. What is the slip against the field that turns back?",
+        say: "A single phase motor runs with a slip of zero point zero five. What is the slip against the field that turns back?",
         choices: ["−0.05", "1.95", "0.95", "1.05"],
         answer: 1,
         because:

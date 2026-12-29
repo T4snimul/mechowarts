@@ -234,6 +234,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A bar of 40 mm runs at the right speed. The next bar has 20 mm. What do you do?",
+        say: "A bar of forty millimetres runs at the right speed. The next bar has twenty millimetres. What do you do?",
         choices: [
           "Halve the spindle speed",
           "Double the spindle speed",

@@ -199,6 +199,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "Which of these runs to the left with the speed 3?",
+        say: "Which of these runs to the left with the speed three?",
         choices: [
           "$f(x - 3t)$",
           "$f(x + 3t)$",
@@ -274,6 +275,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "$e^{+kx}\\sin(\\omega t + kx)$ also solves the heat equation. Why do we leave it out?",
+        say: "The same function with plus k x, in both places, also solves the heat equation. Why do we leave it out?",
         choices: [
           "It has the wrong value at $x = 0$",
           "It would grow without end deep in the ground",

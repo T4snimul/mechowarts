@@ -243,6 +243,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "P100 is 500 ms per 1000 rpm. How long does the motor need from 0 to 1500 rpm?",
+        say: "P one hundred is five hundred milliseconds for each thousand rpm. How long does the motor need from zero to fifteen hundred rpm?",
         choices: ["500 ms", "333 ms", "1500 ms", "750 ms"],
         answer: 3,
         because:

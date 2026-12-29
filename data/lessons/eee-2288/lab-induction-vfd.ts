@@ -242,6 +242,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The motor has 4 poles and gets 30 Hz. The tachometer shows 855 rpm. What is the slip?",
+        say: "The motor has four poles and gets thirty hertz. The tachometer shows eight hundred fifty five rpm. What is the slip?",
         choices: ["43%", "5%", "5.3%", "45%"],
         answer: 1,
         because:
@@ -274,6 +275,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "P100 is 10 s, and the rated frequency is 50 Hz. How long does the motor need to reach 20 Hz?",
+        say: "P one hundred is ten seconds, and the rated frequency is fifty hertz. How long does the motor need to reach twenty hertz?",
         choices: ["10 s", "25 s", "2 s", "4 s"],
         answer: 3,
         because: "The slope is 5 Hz in each second. $10 \\times 20/50 = 4$ s.",

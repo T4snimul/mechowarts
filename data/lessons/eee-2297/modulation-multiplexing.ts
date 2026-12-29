@@ -271,6 +271,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "How long is a quarter wave antenna for a carrier of 10 MHz?",
+        say: "How long is a quarter wave antenna for a carrier of ten mega hertz?",
         choices: ["30 m", "75 m", "7.5 m", "750 m"],
         answer: 2,
         because:
@@ -315,6 +316,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A message with frequencies up to 4 kHz modulates a carrier of 800 kHz in AM. How much bandwidth does it need?",
+        say: "A message with frequencies up to four kilo hertz modulates a carrier of eight hundred kilo hertz in AM. How much bandwidth does it need?",
         choices: ["8 kHz", "4 kHz", "800 kHz", "804 kHz"],
         answer: 0,
         because:

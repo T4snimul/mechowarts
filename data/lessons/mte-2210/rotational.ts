@@ -314,6 +314,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "Two solid discs have the same mass. One has twice the radius. How much bigger is its $J$?",
+        say: "Two solid discs have the same mass. One has twice the radius. How much bigger is its moment of inertia?",
         choices: ["The same", "Twice", "Four times", "Eight times"],
         answer: 2,
         because:
@@ -359,6 +360,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "You cut the shaft from the wall, so $k = 0$. The torque stays on. What does the disc do?",
+        say: "You cut the shaft from the wall, so k is zero. The torque stays on. What does the disc do?",
         choices: [
           "It turns on, and its speed settles",
           "It stops at the angle $T/B$",
@@ -397,6 +399,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "$N_1 = 20$, $N_2 = 100$ and $J_2 = 0.5$ kg m². How much of the load does the motor feel?",
+        say: "The first gear has twenty teeth, and the second one has a hundred. The load has an inertia of half a kilogram square metre. How much of it does the motor feel?",
         choices: ["12.5 kg m²", "0.1 kg m²", "2.5 kg m²", "0.02 kg m²"],
         answer: 3,
         because:

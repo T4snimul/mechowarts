@@ -129,6 +129,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "`a = np.array([1, 2, 3])`. What is `a * 2`?",
+        say: "This NumPy array holds one, two and three. What is the array times two?",
         choices: ["`[1 2 3 1 2 3]`", "`[2 4 6]`", "`12`", "An error"],
         answer: 1,
         because:
@@ -167,6 +168,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The values are 20, 21, 22 and 900. Why is the median a better filling than the mean?",
+        say: "The values are twenty, twenty one, twenty two and nine hundred. Why is the median a better filling than the mean?",
         choices: [
           "It is faster to calculate",
           "One wrong value hardly moves it",

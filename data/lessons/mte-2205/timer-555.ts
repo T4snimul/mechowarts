@@ -338,6 +338,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "Pin 2 falls to one quarter of $V_{CC}$. What does the output do?",
+        say: "Pin two falls to one quarter of the supply voltage. What does the output do?",
         choices: [
           "It goes high",
           "It goes low",

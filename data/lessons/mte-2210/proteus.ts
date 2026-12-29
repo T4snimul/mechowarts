@@ -253,6 +253,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "$R_1 = 10$ kΩ, $R_f = 100$ kΩ, the supply is ±12 V. The input is 2 V. What do you measure?",
+        say: "R one is ten kilo ohms, R f is a hundred kilo ohms, and the supply is plus and minus twelve volts. The input is two volts. What do you measure?",
         choices: ["−20 V", "About −11 V", "+20 V", "0.2 V"],
         answer: 1,
         because:

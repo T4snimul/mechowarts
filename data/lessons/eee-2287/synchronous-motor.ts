@@ -195,6 +195,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A synchronous motor runs at 1500 rpm with half of its load. Now you give it the full load. How fast does it turn?",
+        say: "A synchronous motor runs at fifteen hundred rpm with half of its load. Now you give it the full load. How fast does it turn?",
         choices: [
           "1500 rpm",
           "About 1440 rpm",

@@ -269,6 +269,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The iron loss is 100 W and the full load copper loss is 400 W. At which load is the efficiency highest?",
+        say: "The iron loss is a hundred watts, and the full load copper loss is four hundred watts. At which load is the efficiency highest?",
         choices: ["A quarter", "Half", "Full load", "Twice full load"],
         answer: 1,
         because:

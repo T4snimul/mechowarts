@@ -188,6 +188,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "At which point is $w = z^2 - 6z$ not conformal?",
+        say: "At which point is z squared minus six z not conformal?",
         choices: ["$z = 0$", "$z = 6$", "$z = 3$", "$z = -3$"],
         answer: 2,
         because:
@@ -234,6 +235,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "What does $w = z^2$ make of the line $x = 2$?",
+        say: "What does z squared make of the line where x is two?",
         choices: [
           "$u = 4 - \\dfrac{v^2}{16}$",
           "$u = 4 + \\dfrac{v^2}{16}$",

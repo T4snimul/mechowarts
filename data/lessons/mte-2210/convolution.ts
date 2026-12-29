@@ -223,6 +223,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The pulse x is 4 s long, and h is 2 s long. Both start at 0. When does y end?",
+        say: "The pulse x is four seconds long, and h is two seconds long. Both start at zero. When does y end?",
         choices: ["After 2 s", "After 4 s", "After 6 s", "After 8 s"],
         answer: 2,
         because:

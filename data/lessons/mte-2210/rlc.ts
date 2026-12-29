@@ -261,6 +261,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "Your scope shows only a flat line at 1 V. MATLAB shows a nice ringing. What is wrong?",
+        say: "Your scope shows only a flat line at one volt. MATLAB shows a nice ringing. What is wrong?",
         choices: [
           "The stop time is far too long",
           "The resistor is too small",

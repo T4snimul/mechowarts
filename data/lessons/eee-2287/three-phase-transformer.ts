@@ -288,6 +288,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A delta star transformer has 30 times more turns on the delta side. That side gets 6600 V. What is the line voltage of the star side?",
+        say: "A delta star transformer has thirty times more turns on the delta side. That side gets six thousand six hundred volts. What is the line voltage of the star side?",
         choices: ["220 V", "381 V", "127 V", "660 V"],
         answer: 1,
         because:
@@ -362,6 +363,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A delta delta bank has three units of 100 kVA. One fails. How much load can the other two carry together?",
+        say: "A delta delta bank has three units of a hundred kilovolt amperes. One fails. How much load can the other two carry together?",
         choices: ["200 kVA", "173 kVA", "150 kVA", "100 kVA"],
         answer: 1,
         because:

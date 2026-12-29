@@ -353,6 +353,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "An odd signal is lifted by 3 V. What does its series contain?",
+        say: "An odd signal is lifted by three volts. What does its series contain?",
         choices: [
           "Only sines",
           "Cosines and sines",
@@ -398,6 +399,7 @@ const lesson: Lesson = {
       ],
       stop: {
         question: "A harmonic has $a_n = 3$ and $b_n = 4$. How big is $A_n$?",
+        say: "A harmonic has a cosine part of three, and a sine part of four. How big is its amplitude?",
         choices: ["7", "5", "3.5", "1"],
         answer: 1,
         because:

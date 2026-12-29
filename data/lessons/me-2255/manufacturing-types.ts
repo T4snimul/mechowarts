@@ -206,6 +206,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A shop buys bolts for 5 taka each and sells them for 8 taka. Is that manufacturing?",
+        say: "A shop buys bolts for five taka each and sells them for eight taka. Is that manufacturing?",
         choices: [
           "Yes, because the value grew",
           "Yes, because it earns money",

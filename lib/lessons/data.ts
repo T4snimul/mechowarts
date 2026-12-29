@@ -20,7 +20,7 @@ import { rounds } from "./op-amp";
 import { plays } from "./plays";
 import { randomFrom } from "./tasks";
 import { startOf } from "./timeline";
-import type { Stage } from "./types";
+import { QUESTIONS, type Stage } from "./types";
 
 export const rollOf = (access: ScheduleAccess) =>
   access.studentId.replace("student:", "");
@@ -96,6 +96,8 @@ export function readyLesson(
   paper = seed,
 ): ReadyLesson {
   const { id, title, scenes, track, viva = [], written = [] } = lesson;
+  /** The stops are read in this order. */
+  const stops = scenes.filter(({ stop }) => stop);
   const draw = (text: string) => drawFormulas(text);
   const all = (texts: string[]) => texts.map(draw);
   return {
@@ -105,25 +107,27 @@ export function readyLesson(
     track: {
       // The name changes with the recording, so nobody hears an old one.
       src: `/lessons/${id}.mp3?v=${track.sounds}`,
+      questions: `/lessons/${id}${QUESTIONS}.mp3?v=${lesson.questions.sounds}`,
       begin: 0,
       seconds: track.seconds,
       lines: track.lines,
     },
-    scenes: scenes.map(({ stop, lines, ...scene }) => ({
+    scenes: scenes.map((scene) => ({
       id: scene.id,
       title: scene.title,
-      lines: lines.map(({ say, text, cue, formula }) => ({
+      lines: scene.lines.map(({ say, text, cue, formula }) => ({
         text: draw(text ?? say),
         // An empty one takes the last one away.
         formula:
           formula === undefined ? undefined : draw(formula && `$${formula}$`),
         cue,
       })),
-      stop: stop && {
-        question: draw(stop.question),
-        choices: all(stop.choices),
-        answer: stop.answer,
-        because: draw(stop.because),
+      stop: scene.stop && {
+        question: draw(scene.stop.question),
+        time: lesson.questions.lines[stops.indexOf(scene)],
+        choices: all(scene.stop.choices),
+        answer: scene.stop.answer,
+        because: draw(scene.stop.because),
       },
     })),
     stages: Object.fromEntries(

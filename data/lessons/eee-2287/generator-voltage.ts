@@ -283,6 +283,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A shunt generator gives 6 V and never climbs. What can be the reason?",
+        say: "A shunt generator gives six volts and never climbs. What can be the reason?",
         choices: [
           "Its residual magnetism is gone",
           "Its field is connected the wrong way round",
@@ -360,6 +361,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "240 V without a load, 220 V at full load. What is the regulation?",
+        say: "Two hundred forty volts without a load, two hundred twenty volts at full load. What is the regulation?",
         choices: ["8.3%", "9.1%", "20%", "−9.1%"],
         answer: 1,
         because:

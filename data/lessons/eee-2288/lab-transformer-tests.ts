@@ -200,6 +200,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "Open test at 100 V: the ammeter shows 0.5 A, and the wattmeter 20 W. What is $R_c$?",
+        say: "In the open test at a hundred volts, the ammeter shows half an ampere, and the wattmeter twenty watts. How big is the core resistance?",
         choices: ["200 Ω", "80 Ω", "500 Ω", "5 Ω"],
         answer: 2,
         because:

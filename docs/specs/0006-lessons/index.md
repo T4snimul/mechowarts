@@ -99,6 +99,8 @@ Kokoro (free, Apache 2.0) runs on our own computer. Three things used to cut off
 | Each scene starts its own file, which takes time  | One track for the lesson. The picture follows its clock                                     |
 | Headphones wake up late, or play goes on mid word | 1 s of quiet first, 0.65 s between lines. Going on starts a line again, half a second early |
 
+The questions of the stops are read too, without their answers. They are a second file, `<id>-questions.mp3`, so that a new question never means recording the lesson again. It is made as loud as its lesson. The player loads it with the first press of Play, because Safari plays nothing by itself that a press has not loaded. When it can't be played, the question is still on the screen.
+
 After recording, a second program (Whisper) listens to the finished file and compares every line. The tests fail when the words changed and nobody recorded them again. The voice says some names wrong by itself, such as Cauchy, EMF or phasor. `SOUNDS` in `voice.py` tells it how they sound, so the words of a lesson stay normal English.
 
 ```bash
@@ -112,6 +114,8 @@ python -m venv ~/.cache/mechowarts-voice/env
 ~/.cache/mechowarts-voice/env/Scripts/python scripts/lessons/voice.py
 # Only listens to one again
 ~/.cache/mechowarts-voice/env/Scripts/python scripts/lessons/voice.py <id> --check
+# The same for its questions
+~/.cache/mechowarts-voice/env/Scripts/python scripts/lessons/voice.py <id>-questions --check
 ```
 
 ## The lessons

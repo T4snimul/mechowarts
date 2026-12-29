@@ -228,6 +228,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "A spring has $K$ = 200 N/m. What is it in the force-current analogy?",
+        say: "A spring has a stiffness of two hundred newtons per metre. What is it in the force-current analogy?",
         choices: [
           "A capacitor of 5 mF",
           "A coil of 200 H",

@@ -332,6 +332,7 @@ const lesson: Lesson = {
       stop: {
         question:
           "The cutting force is 1500 N, and the speed is 120 m/min. Which power does the cut take?",
+        say: "The cutting force is fifteen hundred newtons, and the speed is a hundred and twenty metres per minute. Which power does the cut take?",
         choices: ["180 kW", "3 kW", "12.5 W", "750 W"],
         answer: 1,
         because:

@@ -168,14 +168,16 @@ it("keeps your numbers in the sidebar, and behind your picture on phones", async
   const panel = within(screen.getByRole("dialog"));
   expect(rows(panel.getByRole("list", { name: "Your stats" }))).toEqual(all);
   await user.keyboard("{Escape}");
-  // A narrow sidebar keeps the values.
+  // A narrow sidebar has no room for them, and keeps the switches.
   await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
-  expect(rows(side()).map(([text]) => text)).toEqual([
-    "Level7",
-    "League3rd",
-    "CGPA3.62",
-    "Focus3 h 20 min",
-  ]);
+  const narrow = within(menus()[0]);
+  expect(narrow.queryByRole("list", { name: "Your stats" })).toBeNull();
+  expect(
+    narrow.queryByRole("button", { name: "Choose your stats" }),
+  ).toBeNull();
+  expect(narrow.getByRole("switch", { name: "Dark mode" })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Expand sidebar" }));
+  expect(rows(side())).toEqual(all);
   cleanup();
 
   const fresh = { ...stats, tier: 1, place: undefined, cgpa: undefined };

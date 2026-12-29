@@ -100,7 +100,7 @@ Profile is not in the list, because your own picture opens it. It holds your det
 - **Quick switches** are dark mode for everyone and admin editing for the administrator. They are on every page, and look `selected` while they are on.
 
 - The top bar is the same on every page: the pages of the open place on the left, then Chat and notifications. On the People pages, the search and filters are there too, and phones fold them into one search button. Other tools never go in it.
-- When the sidebar is collapsed, the logo opens it again.
+- When the sidebar is collapsed, the logo opens it again. The stats are hidden until then, and the quick switches stay.
 - On desktop the two main pages of a place are tabs, and the others are under More, each with a line that says what it is for. The one that was opened last stays beside the main pages on this device. On phones the bar shows the name of the open page, and tapping it opens a menu with all of them, the main ones first. There is no third level of menu.
 - A page waits under More when it has a `more` line in `places.ts`. Every new page starts there. The admin pages of Profile are all tabs, because only a few people see them.
 - Moving between tabs keeps the chosen series and semester.

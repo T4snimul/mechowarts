@@ -20,15 +20,12 @@ type Props = {
   chosen: StatKey[];
   onNavigate: (href: string) => void;
   guest?: boolean;
-  /** Only the values, for the narrow sidebar. */
-  narrow?: boolean;
 };
 
 type Line = {
   href: string;
   label: string;
   value: string;
-  short: [name: string, value: string | number];
 };
 const lines = ({
   level,
@@ -44,48 +41,40 @@ const lines = ({
     href: "/dashboard/profile",
     label: "Level " + level,
     value: xp.toLocaleString("en-US") + " XP",
-    short: ["Level", level],
   },
   league: {
     href: "/dashboard/leagues",
     label: "League",
     value: (place ? ordinal(place) + " in " : "") + tierName(tier),
-    short: ["League", place ? ordinal(place) : tierName(tier)],
   },
   week: {
     href: "/dashboard/leagues",
     label: "XP this week",
     value: weekXp.toLocaleString("en-US"),
-    short: ["This week", weekXp.toLocaleString("en-US")],
   },
   cgpa: {
     href: "/dashboard/semesters",
     label: "CGPA",
     value: cgpa === undefined ? "No results yet" : showGpa(cgpa),
-    short: ["CGPA", cgpa === undefined ? "None" : showGpa(cgpa)],
   },
   today: {
     href: "/dashboard/pomodoro/stats",
     label: "Focus today",
     value: duration(focusToday),
-    short: ["Today", duration(focusToday)],
   },
   focus: {
     href: "/dashboard/pomodoro/stats",
     label: "Focus this week",
     value: duration(focusMinutes),
-    short: ["Focus", duration(focusMinutes)],
   },
 });
 
 /** The numbers a student chose to see, each a way to its page. */
 export default function OwnStats(props: Props) {
-  const { chosen, narrow } = props;
+  const { chosen } = props;
   if (!chosen.length) return null;
   // It is as tall as the lines, so nothing moves when they arrive.
-  const height = narrow
-    ? chosen.length * 46
-    : chosen.length * 36 + (chosen.includes("level") ? 6 : 0);
+  const height = chosen.length * 36 + (chosen.includes("level") ? 6 : 0);
   return (
     <Suspense fallback={<div style={{ height }} />}>
       <Lines {...props} />
@@ -93,25 +82,15 @@ export default function OwnStats(props: Props) {
   );
 }
 
-function Lines({ stats, chosen, onNavigate, guest, narrow }: Props) {
+function Lines({ stats, chosen, onNavigate, guest }: Props) {
   const own = use(stats);
   if (!own) return null;
   const all = lines(own);
   return (
     <ul aria-label="Your stats" className="grid tabular-nums">
       {chosen.map((key) => {
-        const {
-          href,
-          label,
-          value,
-          short: [name, brief],
-        } = all[key];
-        const content = narrow ? (
-          <>
-            <span className="text-muted-foreground">{name}</span>
-            <span className="text-ink text-center font-semibold">{brief}</span>
-          </>
-        ) : (
+        const { href, label, value } = all[key];
+        const content = (
           <>
             <span className="flex items-baseline justify-between gap-2">
               <span className="text-muted-foreground">{label}</span>
@@ -122,10 +101,8 @@ function Lines({ stats, chosen, onNavigate, guest, narrow }: Props) {
             )}
           </>
         );
-        const look = narrow
-          ? "min-h-11 items-center gap-0 py-1 text-xs leading-tight"
-          : "min-h-9 gap-1.5 px-2 py-1 text-sm max-lg:min-h-11";
-        const row = cn("flex flex-col justify-center rounded-lg", look);
+        const row =
+          "flex min-h-9 flex-col justify-center gap-1.5 rounded-lg px-2 py-1 text-sm max-lg:min-h-11";
         return (
           <li key={key}>
             {guest && !openToGuests(href) ? (
@@ -134,7 +111,6 @@ function Lines({ stats, chosen, onNavigate, guest, narrow }: Props) {
               <WarmLink
                 href={href}
                 onNavigate={() => onNavigate(href)}
-                title={narrow ? `${label}, ${value}` : undefined}
                 className={cn(row, "hover:bg-muted")}
               >
                 {content}

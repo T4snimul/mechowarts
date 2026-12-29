@@ -129,16 +129,21 @@ export default function DashboardSidebar({
             collapsed ? "p-1" : "p-3",
           )}
         >
-          {stats && (
+          {stats && !collapsed && (
             <OwnStats
               stats={stats}
               chosen={quick.chosen ?? []}
               onNavigate={onNavigate}
               guest={guest}
-              narrow={collapsed}
             />
           )}
-          <QuickSwitches {...quick} narrow={collapsed} side="right" />
+          <QuickSwitches
+            {...quick}
+            // There are no stats to choose while it is narrow.
+            chosen={collapsed ? undefined : quick.chosen}
+            narrow={collapsed}
+            side="right"
+          />
         </div>
         <div className={cn("border-line border-t p-3", guest && "hidden")}>
           <WarmLink

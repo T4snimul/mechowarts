@@ -92,7 +92,7 @@ export default function QuickSwitches({
               type="button"
               aria-label="Choose your stats"
               title="Choose your stats"
-              className={cn(look(), !narrow && "w-10 max-lg:w-11")}
+              className={cn(look(), "w-10 max-lg:w-11")}
             >
               <SlidersHorizontal aria-hidden />
             </button>

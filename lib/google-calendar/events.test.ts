@@ -50,7 +50,12 @@ function data(classTests: ClassTestView[] = [test]): SemesterData {
         title: "Sensors",
         type: "theory",
         teachers: [
-          { id: "t1", courseId: "theory", teacherName: "A. Karim" },
+          {
+            id: "t1",
+            courseId: "theory",
+            teacherName: "A. Karim",
+            shortName: "AK",
+          },
           { id: "t2", courseId: "theory", teacherName: "B. Sultana" },
         ],
       },
@@ -80,7 +85,7 @@ const named = (input: SemesterData, group: "first" | "second" = "first") =>
 
 describe("events for Google", () => {
   it("say what, when, where, who and which topics", () => {
-    const event = named(data()).get("MTE 2205 class test")!;
+    const event = named(data()).get("CT: MTE 2205 AK")!;
     expect(event).toMatchObject({
       location: "Room 3",
       start: { dateTime: "2026-12-17T10:00:00+06:00", timeZone: "Asia/Dhaka" },
@@ -96,7 +101,7 @@ describe("events for Google", () => {
   });
 
   it("read times of the database, which have seconds", () => {
-    expect(named(data()).get("MTE 2205 semester exam")).toMatchObject({
+    expect(named(data()).get("Final: MTE 2205")).toMatchObject({
       start: { dateTime: "2027-04-02T09:00:00+06:00" },
       end: { dateTime: "2027-04-02T12:00:00+06:00" },
       location: "",
@@ -105,7 +110,7 @@ describe("events for Google", () => {
 
   it("take the whole day for a test without a time", () => {
     const later = { ...test, customStartTime: null, customEndTime: null };
-    expect(named(data([later])).get("MTE 2205 class test")).toMatchObject({
+    expect(named(data([later])).get("CT: MTE 2205 AK")).toMatchObject({
       start: { date: "2026-12-17" },
       end: { date: "2026-12-18" },
     });
@@ -127,7 +132,7 @@ describe("events for Google", () => {
 
   it("leave out what is cancelled or not published", () => {
     expect(
-      named(data([{ ...test, state: "cancelled" }])).has("MTE 2205 class test"),
+      named(data([{ ...test, state: "cancelled" }])).has("CT: MTE 2205 AK"),
     ).toBe(false);
     const hidden = data();
     hidden.semester.testsPublishedAt = null;
@@ -157,7 +162,7 @@ describe("events for Google", () => {
       { name: "Winter vacation", start: "2026-12-26", end: "2026-12-30" },
     ];
     const events = [...calendarEvents(input, "first").values()];
-    const classes = events.filter((e) => e.summary === "MTE 2205 class");
+    const classes = events.filter((e) => e.summary === "MTE 2205 AK");
     const days = classes.map((e) =>
       (e.start as { dateTime: string }).dateTime.slice(0, 10),
     );
@@ -172,7 +177,9 @@ describe("events for Google", () => {
     expect(days).not.toContain("2026-12-26");
     expect(classes[0].description).toContain("view=day&week=2026-12-12");
     // Tests go to Google before the many classes.
-    expect(events.findIndex((e) => e.summary.endsWith("test"))).toBeLessThan(3);
+    expect(events.findIndex((e) => e.summary.startsWith("CT: "))).toBeLessThan(
+      3,
+    );
     expect(events.at(-1)).toMatchObject({
       summary: "Winter vacation",
       start: { date: "2026-12-26" },
@@ -203,20 +210,51 @@ describe("events for Google", () => {
         targetDate: "2026-12-12",
       },
     ] as unknown as SemesterData["calendarChanges"];
-    const changed = [...calendarEvents(input, "first").values()].filter(
-      (e) => e.summary === "MTE 2205 class",
+    const changed = [...calendarEvents(input, "first").values()].filter((e) =>
+      e.summary.startsWith("MTE 2205 "),
     );
     expect(changed).toHaveLength(26);
     expect(changed[0].start).toMatchObject({
       dateTime: "2026-12-14T08:50:00+06:00",
     });
     expect(changed.at(-1)).toMatchObject({
+      // No letters are known, so it is the whole name.
+      summary: "MTE 2205 B. Sultana",
       start: { dateTime: "2027-04-04T10:50:00+06:00" },
       location: "Room 9",
     });
 
     input.semester.routinePublishedAt = null;
     expect(named(input).size).toBe(1);
+  });
+
+  it("name a lab without its teachers, and a class with all of them", () => {
+    const input = data([]);
+    const teachers = input.courses[0].teachers;
+    input.courses.push({
+      ...input.courses[0],
+      id: "lab",
+      code: "MTE 2206",
+      type: "lab",
+      teachers: teachers.map((t) => ({ ...t, id: "lab-" + t.id })),
+    });
+    input.weeklyMeetings = [
+      ["theory", "Sat", "t1", "t2"],
+      ["lab", "Sun", "lab-t1", "lab-t2"],
+    ].map(([courseId, day, first, second]) => ({
+      id: courseId,
+      courseId,
+      teacherAssignmentId: first,
+      secondTeacherAssignmentId: second,
+      day,
+      firstPeriod: 1,
+      periodCount: 1,
+      labGroup: null,
+      room: "Room 1",
+    })) as unknown as SemesterData["weeklyMeetings"];
+    const names = [...named(input).keys()];
+    expect(names).toContain("MTE 2205 AK, B. Sultana");
+    expect(names).toContain("Lab: MTE 2206");
   });
 
   it("keep their id when they move, and only then change their hash", () => {

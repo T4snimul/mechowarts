@@ -13,6 +13,7 @@ import {
   classesOf,
   type Assessment,
 } from "@/lib/schedule/overview";
+import { shortName } from "@/lib/schedule/teachers";
 import type { SemesterData, Vacation } from "@/lib/schedule/types";
 import { siteUrl } from "@/lib/site";
 
@@ -70,6 +71,24 @@ const describe = (lines: (string | null | undefined)[], href: string) =>
     .map((line) => line.replaceAll("<", "&lt;"))
     .join("\n");
 
+/** What stands before the course. A class has nothing. */
+const labels: Record<string, string> = {
+  Lab: "Lab: ",
+  "Class test": "CT: ",
+  "Semester exam": "Final: ",
+  "Lab final": "Lab final: ",
+};
+
+/** Short, because a phone shows only the start: "CT: EEE 2287 MZH". */
+function nameOf({ kind, code, teachers }: Assessment) {
+  if (kind === "Viva") return kind;
+  const who = kind === "Class" || kind === "Class test" ? teachers : [];
+  return (
+    (labels[kind] ?? "") +
+    [code, who.map(shortName).join(", ")].join(" ").trim()
+  );
+}
+
 type Content = Omit<CalendarEvent, "extendedProperties">;
 
 function contentOf(item: Assessment): Content {
@@ -77,7 +96,7 @@ function contentOf(item: Assessment): Content {
   const viva = kind === "Viva";
   return {
     status: "confirmed",
-    summary: viva ? "Viva" : `${item.code} ${kind.toLowerCase()}`,
+    summary: nameOf(item),
     description: describe(
       [
         viva ? "Of all labs. Only the time it starts is known." : item.title,

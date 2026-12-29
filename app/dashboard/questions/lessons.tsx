@@ -5,6 +5,7 @@ import {
   type StudyLesson,
   type StudyPlan,
 } from "@/lib/lessons/study-plan";
+import type { Exam } from "@/lib/questions/marking";
 import type { PracticeCourse } from "@/lib/questions/practice";
 import { courseHref } from "@/lib/schedule/machines";
 import type { Chapter } from "@/lib/schedule/topics";
@@ -17,6 +18,10 @@ const lessonHref = (course: Course, { id }: StudyLesson) =>
 /** The lessons of a course, on its own page. */
 export const lessonsHref = (course: Course) =>
   `${courseHref(course)}&level=${course.level}&tab=lessons`;
+
+/** The questions of a course on its own page, or those of one kind of exam. */
+export const courseQuestionsHref = (course: Course, asked?: Exam) =>
+  `${courseHref(course)}&level=${course.level}&tab=questions${asked ? "&asked=" + asked : ""}`;
 
 /** Every topic of a course with the lessons about it. */
 const topicsOf = ({ chapters }: StudyPlan) =>

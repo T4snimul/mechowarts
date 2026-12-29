@@ -60,9 +60,11 @@ import {
   studyPlan,
   testLessons,
 } from "@/lib/lessons/study-plan";
+import { courseQuestions } from "@/lib/questions/practice";
 import AgainRows from "@/components/lessons/again-rows";
 import LessonView from "@/components/lessons/lesson-view";
 import CourseLessons from "./course-lessons";
+import CourseQuestions from "./course-questions";
 import CourseStudy from "./course-study";
 import CourseTest from "./course-test";
 import CourseTabs from "./course-tabs";
@@ -136,6 +138,7 @@ export default async function CourseResourceView({
   // everything about an opened course load in one round trip.
   const all = here && semesterCourseIds(here.id);
   const hasLessons = !!course && lessonsOf(course).length > 0;
+  const playable = type === "theory" && !closedToGuest("/dashboard/questions");
   const opened =
     here && course ? semesterCourseIds(here.id, { code: course, type }) : null;
   const [
@@ -151,6 +154,7 @@ export default async function CourseResourceView({
     data,
     steps,
     due,
+    questions,
   ] = await Promise.all([
     !here || isAdmin
       ? db
@@ -188,6 +192,10 @@ export default async function CourseResourceView({
     // What is finished of the lessons. An open lesson loads its own.
     course && !lessonId && hasLessons ? loadSteps(viewer) : undefined,
     course && !lessonId && hasLessons ? dueLessons(rollOf(viewer)) : [],
+    // Only a course of the student's own semester gives any.
+    course && !lessonId && playable && personal
+      ? courseQuestions(viewer, course)
+      : null,
   ]);
   const now = clock();
   const classes = data ? ownClasses(data, access.ownGroup) : [];
@@ -472,8 +480,6 @@ export default async function CourseResourceView({
     // What a class test needs comes before the rest of the course.
     const plan = { ...whole, next: forTest.next ?? whole.next };
     const focus = "/dashboard/pomodoro?course=" + localIds[0];
-    const playable =
-      type === "theory" && !closedToGuest("/dashboard/questions");
     const calendar =
       here && "id" in c
         ? "/dashboard/schedule/class-routine?" +
@@ -584,6 +590,15 @@ export default async function CourseResourceView({
                 href={page}
               />
             </CourseLessons>
+          }
+          questions={
+            !!questions?.rows.length && (
+              <CourseQuestions
+                course={c.code}
+                questions={questions}
+                href={page}
+              />
+            )
           }
           materials={
             <>

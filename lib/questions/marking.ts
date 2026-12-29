@@ -198,8 +198,18 @@ export const total = (items: Pick<MockItem, "got" | "outOf">[]) => ({
   left: items.filter(({ got }) => got === null).length,
 });
 
-export const examName = (exam: "final" | "ct") =>
+/** The two kinds of exam a question can come from, the bigger one first. */
+export const exams = ["final", "ct"] as const;
+export type Exam = (typeof exams)[number];
+export const isExam = (value?: string): value is Exam =>
+  exams.some((exam) => exam === value);
+
+export const examName = (exam: Exam) =>
   exam === "final" ? "Semester final" : "Class tests";
+export const examsName = (exam: Exam) =>
+  exam === "final" ? "Semester finals" : "Class tests";
+/** The name of the list with every question of one kind of exam. */
+export const allOf = (exam: Exam) => "All " + examsName(exam).toLowerCase();
 
 type Asked = { papers?: PaperRef[]; askedIn?: number[] };
 

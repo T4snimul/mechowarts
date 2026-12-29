@@ -3,22 +3,27 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { showWhole } from "./show-whole";
+import StayLink from "./stay-link";
 
 /** Two or three views of one page, each with its own address. */
 export default function ViewLinks({
   label,
   guide,
+  stay,
   links,
 }: {
   label: string;
   /** The name a page guide finds it by. */
   guide?: string;
+  /** All of them are on the page already, so there is nothing to load. */
+  stay?: boolean;
   links: { label: string; href: string; open: boolean }[];
 }) {
+  const To = stay ? StayLink : Link;
   return (
     <nav aria-label={label} className="flex gap-2" data-guide={guide}>
       {links.map(({ label, href, open }) => (
-        <Link
+        <To
           key={href}
           ref={open ? showWhole : undefined}
           href={href}
@@ -31,7 +36,7 @@ export default function ViewLinks({
           )}
         >
           {label}
-        </Link>
+        </To>
       ))}
     </nav>
   );

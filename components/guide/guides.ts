@@ -197,7 +197,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: '[data-guide="read-all"]',
       title: "Read them all at once",
-      text: "Options shows the whole paper or topic on one page, or only the quick or the written questions.",
+      text: "Options shows the whole paper or topic on one page, or only the questions of semester finals or class tests.",
     },
     {
       target: '[data-guide="save"]',

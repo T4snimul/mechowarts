@@ -3,6 +3,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, ArrowRight, Search as SearchIcon } from "lucide-react";
 import SendChallenge from "@/components/challenges/send-challenge";
+import {
+  goOn,
+  many,
+  PaperList,
+  partsOf,
+  TopicList,
+  triedOf,
+} from "@/components/questions/question-lists";
 import EmptyNote from "@/components/shared/empty-note";
 import ListRow, { ListSection } from "@/components/shared/list-row";
 import PageHeader from "@/components/shared/page-header";
@@ -11,8 +19,12 @@ import ViewLinks from "@/components/shared/view-links";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  allOf,
   examName,
+  exams,
+  examsName,
   FIX_XP,
+  isExam,
   MOST_READ,
   QUESTIONS,
   questionsHref,
@@ -23,7 +35,6 @@ import { finishMock } from "@/lib/questions/mock";
 import {
   countMistakes,
   courseQuestions,
-  inPaper,
   isQuick,
   listMocks,
   loadMistakes,
@@ -36,7 +47,6 @@ import {
   practiceCourses,
   runningMock,
   searchQuestions,
-  topicId,
   type MockRow,
 } from "@/lib/questions/practice";
 import { listChallenges, loadChallenge } from "@/lib/challenges/data";
@@ -55,7 +65,7 @@ import Challenge, {
 } from "./challenge";
 import CoursePicker from "./course-picker";
 import Gist from "./gist";
-import { LearnFrom, lessonCounts, lessonsHref } from "./lessons";
+import { courseQuestionsHref, LearnFrom, lessonsHref } from "./lessons";
 import MistakeList from "./mistakes";
 import Options from "./options";
 import PickTopics from "./pick-topics";
@@ -73,6 +83,10 @@ type Params = {
   view?: string;
   topic?: string;
   paper?: string;
+  /** Only those of semester finals ("final") or class tests ("ct"). */
+  exam?: string;
+  /** "course" when they came from the page of the course. */
+  from?: string;
   /** Which one, when they come one at a time. */
   n?: string;
   /** Which page, when all of them are read under each other. */
@@ -113,7 +127,10 @@ export default async function QuestionsPage({
           course={params.course}
           text={params.q.trim().slice(0, 80)}
         />
-      ) : params.topic || params.paper || lists[params.view ?? ""] ? (
+      ) : params.topic ||
+        params.paper ||
+        isExam(params.exam) ||
+        lists[params.view ?? ""] ? (
         <Practice access={access} params={params} />
       ) : (
         <Bank access={access} params={params} />
@@ -272,28 +289,45 @@ async function OneQuestion({
 /** One question after another, or all of them to read. */
 async function Practice({
   access,
-  params: { course = "", topic, paper, view, n, read, kind, since },
+  params: {
+    course = "",
+    topic,
+    paper,
+    exam,
+    from: origin,
+    view,
+    n,
+    read,
+    kind,
+    since,
+  },
 }: {
   access: ScheduleAccess;
   params: Params;
 }) {
-  const {
-    title,
-    topics,
-    rows,
-    chapters,
-    course: about,
-  } = await courseQuestions(access, course);
+  const questions = await courseQuestions(access, course);
+  const { title, topics, rows, chapters, course: about } = questions;
   if (!rows.length) return <Gone />;
-  const offered = partsOf(topics, rows);
+  const offered = partsOf(questions);
   const ids = topic?.split(",") ?? [];
   const chosen = offered.filter(({ id }) => ids.includes(id));
-  const every = pickRows(rows, topics, {
-    topic,
-    paper,
-    view,
-    since: Number(since ?? NaN),
-  });
+  const picked = { topic, paper, view, since: Number(since ?? NaN) };
+  const listed = pickRows(rows, topics, picked);
+  /** The kinds of exam to choose from. A paper is only of one. */
+  const asked = paper
+    ? []
+    : exams
+        .map((value) => ({
+          value,
+          rows: pickRows(rows, topics, { ...picked, exam: value }),
+        }))
+        .filter(({ rows }) => rows.length);
+  const chosenExam = asked.find(({ value }) => value === exam);
+  // Without a topic or a list, the exam is what they opened.
+  const whole = !topic && !paper && !view;
+  if (whole && !chosenExam) return <Gone />;
+  // An exam that didn't ask any of them shows all of them.
+  const every = chosenExam?.rows ?? listed;
   const quick = every.filter(isQuick);
   const written = every.filter((row) => !isQuick(row));
   // A kind that isn't there shows all of them.
@@ -325,14 +359,24 @@ async function Practice({
       </EmptyNote>
     );
   const here = (more: Record<string, string | number | undefined>) =>
-    questionsHref({ course, topic, paper, view, since, kind: only, ...more });
+    questionsHref({
+      course,
+      topic,
+      paper,
+      exam: chosenExam?.value,
+      from: origin,
+      view,
+      since,
+      kind: only,
+      ...more,
+    });
   const step = (to: number) => here({ n: to + 1 });
-  const whole = (value: string | undefined, most: number) =>
+  const within = (value: string | undefined, most: number) =>
     Math.min(most, Math.max(1, Math.trunc(Number(value)) || 1)) - 1;
   const pages = Math.ceil(list.length / MOST_READ);
-  const page = whole(read, pages);
+  const page = within(read, pages);
   // Without a number it goes on at the first new question.
-  const at = whole(n ?? String(goOn(list)), list.length);
+  const at = within(n ?? String(goOn(list)), list.length);
   const from = page * MOST_READ;
   const shown = await loadQuestions(
     access,
@@ -341,12 +385,17 @@ async function Practice({
     ),
   );
   if (!shown.length) return <Gone />;
-  const source = paper && papersOf(rows).find((p) => paperId(p) === paper);
+  const source = papersOf(rows).find((p) => paperId(p) === paper);
   const name = source
     ? `${examName(source.exam)} ${source.year}`
     : chosen.length > 1
       ? `Questions on ${chosen.length} topics`
-      : (chosen[0]?.name ?? lists[view ?? "all"]!);
+      : whole
+        ? allOf(chosenExam!.value)
+        : (chosen[0]?.name ?? lists[view ?? "all"]!);
+  /** The view of the course that this list was opened from. */
+  const shelf = source?.exam ?? (whole ? chosenExam!.value : undefined);
+  const start = read ? { read: 1 } : { n: 1 };
   const sorts = [
     { label: "All", count: every.length, value: undefined, name: undefined },
     {
@@ -369,13 +418,26 @@ async function Practice({
           {view === "wrong" || view === "saved" ? (
             <Back href={questionsHref({ course, view: "yours" })}>Yours</Back>
           ) : (
-            <Back href={questionsHref({ course, view: paper && "papers" })}>
+            <Back
+              href={
+                origin === "course" && about
+                  ? courseQuestionsHref(about, shelf)
+                  : questionsHref({ course, view: shelf })
+              }
+            >
               {title}
             </Back>
           )}
           <Options
             key={topic}
-            only={only && sorts.find(({ value }) => value === only)?.name}
+            only={
+              [
+                !whole && chosenExam && examsName(chosenExam.value) + " only",
+                only && sorts.find(({ value }) => value === only)?.name,
+              ]
+                .filter(Boolean)
+                .join(", ") || undefined
+            }
             pick={
               topic
                 ? {
@@ -403,15 +465,29 @@ async function Practice({
                 },
               ]}
             />
+            {!whole && asked.length > 1 && (
+              <ViewLinks
+                label="Kind of exam"
+                links={[
+                  {
+                    label: "All exams",
+                    href: here({ exam: undefined, ...start }),
+                    open: !chosenExam,
+                  },
+                  ...asked.map(({ value, rows }) => ({
+                    label: `${examsName(value)} ${rows.length}`,
+                    href: here({ exam: value, ...start }),
+                    open: value === chosenExam?.value,
+                  })),
+                ]}
+              />
+            )}
             {!!quick.length && !!written.length && (
               <ViewLinks
                 label="Kind of question"
                 links={sorts.map(({ label, count, value }) => ({
                   label: label + " " + count,
-                  href: here({
-                    kind: value,
-                    ...(read ? { read: 1 } : { n: 1 }),
-                  }),
+                  href: here({ kind: value, ...start }),
                   open: only === value,
                 }))}
               />
@@ -645,21 +721,27 @@ async function Bank({
     );
   // The lessons were a view of this page before.
   if (params.view === "lessons") redirect(lessonsHref(course));
-  const view = ["papers", "yours"].includes(params.view ?? "")
-    ? params.view
-    : undefined;
-  const [{ topics, rows, chapters }, tests] = await Promise.all([
+  const yours = params.view === "yours";
+  const [questions, tests] = await Promise.all([
     courseQuestions(access, code),
-    view === "yours" ? listMocks(access) : [],
+    yours ? listMocks(access) : [],
   ]);
+  const { topics, rows } = questions;
   const papers = papersOf(rows);
-  const tried = rows.filter((row) => row.right !== null).length;
+  const asked = exams.filter((exam) =>
+    papers.some((paper) => paper.exam === exam),
+  );
+  // Both kinds of exam were one view before, called "papers".
+  const exam =
+    params.view === "papers"
+      ? asked[0]
+      : asked.find((exam) => exam === params.view);
+  const view = yours ? "yours" : exam;
+  const tried = triedOf(rows);
   const quick = rows.filter(isQuick).length;
   const wrongs = pickRows(rows, topics, { view: "wrong" });
   const saved = pickRows(rows, topics, { view: "saved" });
   const since = openedNow();
-  const parts = partsOf(topics, rows);
-  const lessons = lessonCounts(code, chapters);
   const toLearn = lessonsOf(code).length;
   const turns = challenges.filter(isTurn).length;
   /** The names of the topics that have some of these questions. */
@@ -716,7 +798,7 @@ async function Bank({
           guide="question-views"
           links={[
             { label: "Topics", view: undefined },
-            { label: "Past papers", view: "papers" },
+            ...asked.map((exam) => ({ label: examsName(exam), view: exam })),
             { label: turns ? `Yours ${turns}` : "Yours", view: "yours" },
           ].map((link) => ({
             label: link.label,
@@ -725,7 +807,7 @@ async function Bank({
           }))}
         />
       </div>
-      {view === "yours" && (
+      {yours && (
         <>
           <ListSection title="Only you see these">
             <ListRow
@@ -774,130 +856,38 @@ async function Bank({
         </>
       )}
       {!view && (
-        <div className="flex items-center justify-between gap-4">
-          {toLearn ? (
-            <Link href={lessonsHref(course)} className="section-link text-base">
-              See its {counted(toLearn, "lesson")}
-            </Link>
-          ) : (
-            <p className="text-muted-foreground text-base">
-              Open a topic, or practise several together.
-            </p>
-          )}
-          <PickTopics
-            key={"topics " + code}
-            course={code}
-            topics={pickable(parts)}
-          />
+        <div className="grid grid-cols-1 gap-3">
+          <div className="flex items-center justify-between gap-4">
+            {toLearn ? (
+              <Link
+                href={lessonsHref(course)}
+                className="section-link text-base"
+              >
+                See its {counted(toLearn, "lesson")}
+              </Link>
+            ) : (
+              <p className="text-muted-foreground text-base">
+                Open a topic, or practise several together.
+              </p>
+            )}
+            <PickTopics
+              key={"topics " + code}
+              course={code}
+              topics={pickable(partsOf(questions))}
+            />
+          </div>
+          <TopicList course={code} questions={questions} />
         </div>
       )}
-      {!view &&
-        [...new Set(parts.map((topic) => topic.chapter))].map((chapter) => (
-          <ListSection key={chapter} title={chapter}>
-            {parts
-              .filter((topic) => topic.chapter === chapter)
-              .map((topic) => (
-                <ListRow
-                  key={topic.id}
-                  guide="question-topic"
-                  href={questionsHref({
-                    course: code,
-                    topic: topic.id,
-                    n: goOn(topic.rows),
-                  })}
-                  title={topic.name}
-                  detail={[
-                    many(topic.rows.length),
-                    !!lessons.get(topic.key) &&
-                      counted(lessons.get(topic.key)!, "lesson"),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                  aside={<Tried rows={topic.rows} />}
-                />
-              ))}
-          </ListSection>
-        ))}
-      {view === "papers" &&
-        (["final", "ct"] as const).map((exam) => {
-          const shown = papers.filter((paper) => paper.exam === exam);
-          return (
-            !!shown.length && (
-              <ListSection
-                key={exam}
-                title={exam === "final" ? "Semester finals" : "Class tests"}
-              >
-                {shown.map((paper) => (
-                  <ListRow
-                    key={paperId(paper)}
-                    href={questionsHref({
-                      course: code,
-                      paper: paperId(paper),
-                      n: goOn(inPaper(rows, paperId(paper))),
-                    })}
-                    title={String(paper.year)}
-                    detail={many(paper.count)}
-                    aside={paper.tried ? `${paper.tried} tried` : ""}
-                  />
-                ))}
-              </ListSection>
-            )
-          );
-        })}
+      {exam && <PaperList course={code} questions={questions} exam={exam} />}
     </>
   );
 }
-
-type Questions = Awaited<ReturnType<typeof courseQuestions>>;
-
-/** The topics of a course that have questions, and the questions of none. */
-const partsOf = (topics: Questions["topics"], rows: Questions["rows"]) =>
-  [
-    ...topics.map(({ key, text, chapter }) => ({
-      key,
-      id: topicId(key),
-      name: text.replace(/\.$/, ""),
-      chapter,
-    })),
-    {
-      key: "",
-      id: "other",
-      name: "Other questions",
-      chapter: "Everything else",
-    },
-  ]
-    .map((part) => ({
-      ...part,
-      rows: pickRows(rows, topics, { topic: part.id }),
-    }))
-    .filter((part) => part.rows.length);
 
 const pickable = (parts: ReturnType<typeof partsOf>) =>
   parts.map(({ id, name, rows }) => ({ id, name, count: rows.length }));
 
-/** Where to go on in a list: at its first new question. */
-const goOn = (rows: { right: boolean | null }[]) =>
-  Math.max(
-    0,
-    rows.findIndex((row) => row.right === null),
-  ) + 1;
-
 const openedNow = () => Date.now();
-
-const many = (count: number) =>
-  count === 1 ? "1 question" : count + " questions";
-
-function Tried({ rows }: { rows: { right: boolean | null }[] }) {
-  const tried = rows.filter((row) => row.right !== null).length;
-  if (!tried) return null;
-  const right = rows.filter((row) => row.right).length;
-  return (
-    <>
-      <span className="block font-semibold">{tried} tried</span>
-      <span className="text-muted-foreground">{right} right</span>
-    </>
-  );
-}
 
 function Tests({ rows }: { rows: MockRow[] }) {
   if (!rows.length)

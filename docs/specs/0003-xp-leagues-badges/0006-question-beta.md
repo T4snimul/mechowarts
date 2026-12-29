@@ -16,7 +16,7 @@ It comes before the championship. A championship needs answers that can be trust
 
 ## Practice
 
-Questions are practised by topic, by past paper, or through the whole course, one at a time. While a [championship](./0002-championship.md) that covers the course is open, the solutions of its questions stay closed and nobody can change them. The most asked ones of a topic come first. The number is in the address, so a reload stays in place, and a list opens at its first new question. The answer and solution are sent only after an attempt, or when a student who is reading asks for them. `question_tries` keeps how the last attempt went, for that student alone.
+Questions are practised by topic, by past paper, or through the whole course, one at a time. While a [championship](./0002-championship.md) that covers the course is open, the solutions of its questions stay closed and nobody can change them. The most asked ones of a topic come first. The question bank and the page of each course show the same lists: topics by chapter, semester finals and class tests. All finals, or all class tests, can also be practised together, topic by topic (`exam` in the address), and a topic can be narrowed to one kind of exam under Options. A question that only has a year is in neither. The number is in the address, so a reload stays in place, and a list opens at its first new question. The answer and solution are sent only after an attempt, or when a student who is reading asks for them. `question_tries` keeps how the last attempt went, for that student alone.
 
 ## Reading, saving and searching
 

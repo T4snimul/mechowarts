@@ -34,7 +34,7 @@ import { studentDirectory } from "@/lib/student-directory";
 import { rollOf } from "./change";
 import { hasWords, questionCourses, topicsOf, wordsIn } from "./data";
 import { drawFormulas } from "./formulas";
-import { askedWhere, gist, isRight, total } from "./marking";
+import { askedWhere, gist, isRight, total, type Exam } from "./marking";
 import { openCourses, practiceLevel } from "./semester";
 
 export { gist };
@@ -208,14 +208,12 @@ export async function courseQuestions(access: ScheduleAccess, code: string) {
     ),
   };
 }
-type Row = Awaited<ReturnType<typeof courseQuestions>>["rows"][number];
+export type CourseQuestions = Awaited<ReturnType<typeof courseQuestions>>;
+type Row = CourseQuestions["rows"][number];
 
 /** The questions on some topics, by their names. No topics means all of them. */
 export function onTopics(
-  {
-    topics,
-    rows,
-  }: Pick<Awaited<ReturnType<typeof courseQuestions>>, "topics" | "rows">,
+  { topics, rows }: Pick<CourseQuestions, "topics" | "rows">,
   chosen: string[],
 ) {
   if (!chosen.length) return rows;
@@ -225,7 +223,7 @@ export function onTopics(
   return rows.filter(({ topicKey }) => topicKey && keys.includes(topicKey));
 }
 
-export type Paper = { year: number; exam: "final" | "ct" };
+export type Paper = { year: number; exam: Exam };
 export const paperId = ({ year, exam }: Paper) => exam + year;
 
 /** The papers of a course, newest first, finals before class tests. */
@@ -268,11 +266,22 @@ export function pickRows(
   {
     topic,
     paper,
+    exam,
     view,
     since = NaN,
-  }: { topic?: string; paper?: string; view?: string; since?: number },
-) {
+  }: {
+    topic?: string;
+    paper?: string;
+    exam?: Exam;
+    view?: string;
+    since?: number;
+  },
+): Row[] {
   if (paper) return inPaper(rows, paper);
+  if (exam)
+    return pickRows(rows, topics, { topic, view, since }).filter((row) =>
+      row.papers.some((one) => one.exam === exam),
+    );
   if (topic) {
     // Several at once, from the topic picker or the championship page.
     const ids = topic.split(",");

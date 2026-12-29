@@ -7,13 +7,17 @@ import { cn } from "@/lib/utils";
 
 const tabs = {
   lessons: "Lessons",
+  questions: "Questions",
   materials: "Materials",
   syllabus: "Syllabus",
 };
 export type CourseTab = keyof typeof tabs;
-const names = Object.keys(tabs) as CourseTab[];
+const every = Object.keys(tabs) as CourseTab[];
 
-/** The three parts of a course. All are on the page, so they open at once. */
+/**
+ * The parts of a course. All are on the page, so they open at once. A part with
+ * nothing in it has no tab, such as the questions of another semester.
+ */
 export default function CourseTabs({
   href,
   first,
@@ -25,6 +29,7 @@ export default function CourseTabs({
   first: CourseTab;
 } & Record<CourseTab, ReactNode>) {
   const params = useSearchParams();
+  const names = every.filter((name) => parts[name]);
   // A link to a topic or a slide opens the tab that has it.
   const place = params.get("topic") ?? params.get("slide");
   const open =

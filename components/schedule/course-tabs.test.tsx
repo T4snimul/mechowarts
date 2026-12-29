@@ -31,11 +31,12 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const show = () => (
+const show = (questions: string | false = "All questions") => (
   <CourseTabs
     href="/course?a=1"
     first="lessons"
     lessons="All lessons"
+    questions={questions}
     materials="All slides"
     syllabus="All topics"
   />
@@ -53,9 +54,17 @@ const at = (query: string) => {
 
 it("opens the tab of the address, else the one that has the most to offer", () => {
   expect(at("")).toBe("Lessons");
+  expect(at("&tab=questions")).toBe("Questions");
   expect(at("&tab=materials")).toBe("Materials");
   expect(at("&tab=syllabus")).toBe("Syllabus");
   expect(at("&tab=toString")).toBe("Lessons");
+});
+
+it("has no tab for a part with nothing in it", () => {
+  window.history.replaceState(null, "", "/course?a=1&tab=questions");
+  render(show(false));
+  expect(screen.queryByRole("link", { name: "Questions" })).toBeNull();
+  expect(screen.getByRole("region", { name: "Lessons" })).toBeTruthy();
 });
 
 it("opens the tab that has the topic or the slide of a link", () => {

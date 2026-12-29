@@ -75,6 +75,21 @@ it("keeps a list as it was while someone works on it", () => {
   expect(ids(pickRows(list, [], { view: "saved" }))).toBe("d");
 });
 
+it("keeps only what one kind of exam asked", () => {
+  expect(ids(pickRows(rows, [], { exam: "final" }))).toBe("abd");
+  expect(ids(pickRows(rows, [], { exam: "ct" }))).toBe("c");
+  // Together with a topic or a list of their own.
+  const key = "a26744c0259a6a72c46d5ca23898c3badd66fa3e-0";
+  const list = rows.map((one) =>
+    one.id === "b" ? one : { ...one, topicKey: key },
+  );
+  const topic = topicId(key);
+  expect(ids(pickRows(list, [{ key }], { topic, exam: "final" }))).toBe("ad");
+  expect(ids(pickRows(list, [], { view: "wrong", exam: "final" }))).toBe("a");
+  // A paper is only of one exam already.
+  expect(ids(pickRows(rows, [], { paper: "ct2024", exam: "final" }))).toBe("c");
+});
+
 it("finds a topic, and what belongs to none", () => {
   const key = "a26744c0259a6a72c46d5ca23898c3badd66fa3e-0";
   const list = [

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import type { Chapter } from "@/lib/schedule/topics";
 
@@ -84,16 +85,12 @@ export default function SyllabusTopicsPicker({
                 </p>
               )}
               <label className="border-line flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-semibold">
-                <input
-                  type="checkbox"
-                  className="accent-primary size-4"
+                <Checkbox
                   aria-label={"Select entire chapter: " + chapter.title}
-                  checked={count === keys.length}
-                  ref={(node) => {
-                    if (node)
-                      node.indeterminate = count > 0 && count < keys.length;
-                  }}
-                  onChange={(event) => toggle(keys, event.target.checked)}
+                  checked={
+                    count === keys.length || (count > 0 && "indeterminate")
+                  }
+                  onCheckedChange={(checked) => toggle(keys, checked === true)}
                 />
                 <span className="min-w-0 flex-1">{chapter.title}</span>
                 <span className="text-muted-foreground font-normal">
@@ -105,12 +102,10 @@ export default function SyllabusTopicsPicker({
                   key={topic.key}
                   className="hover:bg-muted/50 flex cursor-pointer items-center gap-2 py-1.5 pr-3 pl-6 text-sm"
                 >
-                  <input
-                    type="checkbox"
-                    className="accent-primary size-4"
+                  <Checkbox
                     checked={selected.has(topic.key)}
-                    onChange={(event) =>
-                      toggle([topic.key], event.target.checked)
+                    onCheckedChange={(checked) =>
+                      toggle([topic.key], checked === true)
                     }
                   />
                   <span className="min-w-0 flex-1">{topic.text}</span>

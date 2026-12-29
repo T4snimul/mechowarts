@@ -7,6 +7,7 @@ import {
 } from "@/lib/schedule/topics";
 import Choice from "@/components/shared/choice";
 import { TopicMark } from "@/components/shared/topic-row";
+import { Checkbox } from "@/components/ui/checkbox";
 import { updateTopicsAction } from "@/lib/schedule/actions";
 import type { TeacherView } from "@/lib/schedule/types";
 import ActionError from "./action-error";
@@ -145,18 +146,13 @@ export default function TopicTracker({
           <section key={group[0]}>
             <div className="border-line flex flex-wrap items-center gap-2 border-b px-2 py-1.5">
               {editor && (
-                <input
-                  type="checkbox"
+                <Checkbox
                   aria-label={"Select chapter " + c.title}
-                  className="accent-primary size-4 shrink-0"
-                  checked={group.every((k) => chosen.has(k))}
-                  ref={(node) => {
-                    if (node)
-                      node.indeterminate =
-                        group.some((k) => chosen.has(k)) &&
-                        !group.every((k) => chosen.has(k));
-                  }}
-                  onChange={() => toggle(group)}
+                  checked={
+                    group.every((k) => chosen.has(k)) ||
+                    (group.some((k) => chosen.has(k)) && "indeterminate")
+                  }
+                  onCheckedChange={() => toggle(group)}
                 />
               )}
               <h3 className="min-w-0 flex-[1_1_12rem] text-sm font-semibold">
@@ -179,14 +175,12 @@ export default function TopicTracker({
                       (chosen.has(t.key) ? "bg-secondary" : "hover:bg-muted/50")
                     }
                   >
-                    <label className="flex min-w-0 flex-[1_1_12rem] items-center gap-2 text-sm font-normal has-[input]:cursor-pointer">
+                    <label className="flex min-w-0 flex-[1_1_12rem] items-center gap-2 text-sm font-normal has-[button]:cursor-pointer">
                       {editor && (
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           aria-label={t.text}
-                          className="accent-primary size-4 shrink-0"
                           checked={chosen.has(t.key)}
-                          onChange={() => toggle([t.key])}
+                          onCheckedChange={() => toggle([t.key])}
                         />
                       )}
                       <span className="min-w-0 flex-1">{t.text}</span>

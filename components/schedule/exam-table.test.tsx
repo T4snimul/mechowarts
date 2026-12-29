@@ -407,9 +407,7 @@ it("opens an existing class test from its chip", async () => {
     course: "course",
     week: "2026-11-22",
   });
-  expect((screen.getByLabelText("Sensors") as HTMLInputElement).checked).toBe(
-    true,
-  );
+  screen.getByRole("checkbox", { name: "Sensors", checked: true });
   expect(screen.queryByLabelText("State")).toBeNull();
 });
 

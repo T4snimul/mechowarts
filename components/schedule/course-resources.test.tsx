@@ -419,21 +419,15 @@ it("selects a whole chapter from a filtered result without losing other selectio
   expect(modal.getByText("3 selected")).toBeTruthy();
   await user.clear(search);
   await user.type(search, "motors");
-  expect((modal.getByLabelText("Torque") as HTMLInputElement).checked).toBe(
-    true,
-  );
+  modal.getByRole("checkbox", { name: "Torque", checked: true });
   await user.click(modal.getByLabelText("Speed"));
   expect(
-    (
-      modal.getByRole("checkbox", {
-        name: "Select entire chapter: Motors",
-      }) as HTMLInputElement
-    ).indeterminate,
-  ).toBe(true);
+    modal
+      .getByRole("checkbox", { name: "Select entire chapter: Motors" })
+      .getAttribute("aria-checked"),
+  ).toBe("mixed");
   await user.clear(search);
-  expect(
-    (modal.getByLabelText("Angular displacement") as HTMLInputElement).checked,
-  ).toBe(true);
+  modal.getByRole("checkbox", { name: "Angular displacement", checked: true });
 });
 
 it("only offers the selected teacher's topics and unassigned topics for slide links", async () => {
@@ -468,9 +462,7 @@ it("only offers the selected teacher's topics and unassigned topics for slide li
   expect(modal.queryByLabelText("Angular displacement")).toBeNull();
   expect(modal.getByLabelText("Speed")).toBeTruthy();
   expect(modal.getByText("1 selected")).toBeTruthy();
-  expect((modal.getByLabelText("Light") as HTMLInputElement).checked).toBe(
-    true,
-  );
+  modal.getByRole("checkbox", { name: "Light", checked: true });
 });
 
 it("asks what happens to the topics when a slide goes to another teacher", async () => {

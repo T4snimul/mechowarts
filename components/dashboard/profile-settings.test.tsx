@@ -3,8 +3,18 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { rollLogout, setOwnPassword } from "@/lib/roll-actions";
+import {
+  removeCalendarAddress,
+  saveCalendarAddress,
+} from "@/lib/google-calendar/actions";
 import ProfileSettings from "./profile-settings";
 
+vi.mock("@/lib/google-calendar/actions", () => ({
+  saveCalendarAddress: vi.fn(),
+  removeCalendarAddress: vi.fn(),
+}));
+const router = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/lib/roll-actions", () => ({
   rollLogout: vi.fn(),
   setOwnPassword: vi.fn(),
@@ -78,4 +88,61 @@ it("lets a Google student set a password, and change it later", async () => {
   expect(
     screen.getByRole("button", { name: /^Change your password/ }).textContent,
   ).toContain("Saved. You can sign in with it now.");
+});
+
+const none = { email: null, link: null, refused: false, on: true };
+const link = "https://calendar.google.com/calendar/render?cid=a";
+
+it("shares the calendar with an address, and forgets it again", async () => {
+  const save = vi.mocked(saveCalendarAddress);
+  save.mockResolvedValueOnce({ ok: false, error: "Try later." });
+  save.mockResolvedValueOnce({
+    ok: true,
+    data: { ...none, email: "rafi@gmail.com", link },
+  });
+  vi.mocked(removeCalendarAddress).mockResolvedValueOnce({ ok: true });
+  const user = userEvent.setup();
+  render(<ProfileSettings calendar={none} toggleEditing={vi.fn()} />);
+  await user.click(screen.getByRole("button", { name: /^Google Calendar/ }));
+  expect(screen.queryByRole("button", { name: "Remove address" })).toBeNull();
+  const field = screen.getByLabelText("Your Google address");
+  await user.type(field, "rafi@gmail.com");
+  await user.click(screen.getByRole("button", { name: "Save address" }));
+  // What was typed stays.
+  expect((await screen.findByRole("alert")).textContent).toContain("Try later");
+  expect((field as HTMLInputElement).value).toBe("rafi@gmail.com");
+  await user.click(screen.getByRole("button", { name: "Save address" }));
+  expect(save).toHaveBeenLastCalledWith("rafi@gmail.com");
+  const add = await screen.findByRole("link", {
+    name: "Add to Google Calendar",
+  });
+  expect(add.getAttribute("href")).toBe(link);
+  await user.click(screen.getByRole("button", { name: "Remove address" }));
+  expect(await screen.findByLabelText("Your Google address")).toBeTruthy();
+});
+
+it("says that Google is waited for, and asks for another address if refused", async () => {
+  const user = userEvent.setup();
+  const waiting = { ...none, email: "rafi@gmail.com" };
+  const { rerender } = render(
+    <ProfileSettings calendar={waiting} toggleEditing={vi.fn()} />,
+  );
+  await user.click(screen.getByRole("button", { name: /Waiting for Google/ }));
+  expect(screen.getByText(/You don’t have to do anything/)).toBeTruthy();
+  expect(screen.queryByRole("link")).toBeNull();
+  // It may be shared by now.
+  expect(router.refresh).toHaveBeenCalled();
+  rerender(
+    <ProfileSettings
+      calendar={{ ...waiting, refused: true }}
+      toggleEditing={vi.fn()}
+    />,
+  );
+  expect(screen.getByText(/can’t share with rafi@gmail.com/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Save address" })).toBeTruthy();
+});
+
+it("shows no calendar where a series has none", () => {
+  render(<ProfileSettings calendar={null} toggleEditing={vi.fn()} />);
+  expect(screen.queryByText("Google Calendar")).toBeNull();
 });

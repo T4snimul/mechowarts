@@ -1,3 +1,4 @@
+import { catchUp } from "@/lib/google-calendar/sync";
 import { loadNotifications } from "@/lib/notifications/load";
 import { getScheduleAccess } from "@/lib/schedule/access";
 
@@ -15,6 +16,7 @@ export async function GET() {
         { error: "Sign in again." },
         { status: 401, headers },
       );
+    catchUp(access.ownSeries);
     return Response.json(await loadNotifications(access), { headers });
   } catch (error) {
     console.error(

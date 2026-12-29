@@ -41,6 +41,7 @@ import { rollPattern } from "@/lib/roll-credentials";
 import { approvedRoll, verifiedClerkStudent } from "@/lib/student-directory";
 import { notifySchedulePublished } from "@/lib/notifications/events";
 import { forgetRoleNews, tellRoleTaken } from "@/lib/notifications/role-news";
+import { queueCalendarSync, queuePerson } from "@/lib/google-calendar/sync";
 import { tellSemester } from "@/lib/notifications/tell";
 
 import { canEditContent, type ScheduleAccess } from "./access";
@@ -137,7 +138,9 @@ function requireContentEditor(access: ScheduleAccess, seriesCode: string) {
 type ScheduleDb = ReturnType<typeof getScheduleDb>;
 type ScheduleTx = Parameters<Parameters<ScheduleDb["transaction"]>[0]>[0];
 
+/** Every change of a series starts here, so its Google calendar follows. */
 async function lockSeries(tx: ScheduleTx, seriesCode: string) {
+  queueCalendarSync(seriesCode);
   await tx.execute(
     sql`select pg_advisory_xact_lock(hashtext(${`schedule-series:${seriesCode}`}))`,
   );
@@ -685,6 +688,7 @@ export async function placeStudentAction(
           set: { ...place, createdAt: new Date() },
         });
     }
+    queuePerson(roll);
     return undefined;
   });
 }

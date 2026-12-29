@@ -33,6 +33,7 @@ import {
 import { labFinalIssue, labFinalOptions } from "@/lib/schedule/lab-finals";
 import { courseSessions, ownClasses } from "@/lib/schedule/attendance";
 import { buildWeekEntries, cancelledEntries } from "@/lib/schedule/routine";
+import { calendarIsOn } from "@/lib/google-calendar/sync";
 import { requireStudent } from "@/lib/student-session";
 
 function value(value: string | string[] | undefined) {
@@ -72,6 +73,8 @@ export default async function ClassRoutinePage({
     data,
   } = context;
   const { ownSeries, ownGroup, isAdmin } = context.access;
+  const googleOn =
+    ownSeries === selectedSeries && (await calendarIsOn(ownSeries));
   const initialWeek = defaultWeekStart(data, value(params.week));
   const own = !isAdmin && ownSeries === selectedSeries ? ownGroup : null;
   // Students start on their own half. Whoever plans the week needs both.
@@ -316,6 +319,7 @@ export default async function ClassRoutinePage({
           group={group}
           own={own}
           home={home}
+          google={googleOn}
           showGroups={
             !!group ||
             all.some((e) => e.labGroup === "first" || e.labGroup === "second")

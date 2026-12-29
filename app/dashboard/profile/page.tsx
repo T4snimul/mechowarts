@@ -21,6 +21,7 @@ import { labLabels, placeOf } from "@/lib/schedule/groups";
 import { awardBadges, loadBadges } from "@/lib/badges/data";
 import { settleDue } from "@/lib/championship/settle";
 import { clock } from "@/lib/clock";
+import { calendarSetting } from "@/lib/google-calendar/data";
 import { loadXp } from "@/lib/xp/data";
 import Badges from "./badges";
 import Level from "./level";
@@ -45,6 +46,7 @@ export default async function ProfilePage() {
     awardBadges(roll, now).then(() => loadBadges(roll)),
     !rollAccount && approvedRoll(roll),
   ]);
+  const calendar = access && (await calendarSetting(access));
   const audience = rows.find((r) => r.fieldKey === "profile")?.visibility;
   const initial = {} as Record<
     ProfileFieldKey,
@@ -113,6 +115,7 @@ export default async function ProfilePage() {
       </div>
       <ProfileSettings
         google={rollAccount ? undefined : { roll, password: !!password }}
+        calendar={calendar}
         editing={access?.isAdmin ? !!dashboard?.isAdmin : undefined}
         toggleEditing={toggleDashboardEdit}
       />

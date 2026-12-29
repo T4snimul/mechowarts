@@ -145,18 +145,19 @@ export default function PrivacyPage() {
 
           <Section title="Google Calendar">
             <p>
-              We are building a way to see your class calendar in Google
-              Calendar. It is not open yet. This is how it will treat your
-              information:
+              Where your series has it, you can see your tests and exams in
+              Google Calendar. This is what happens to your information:
             </p>
             <Points>
               <li>
-                It is your choice. You type the Gmail address that should get
-                the calendar, and you can remove it again.
+                It is your choice. You type the Google address that should get
+                the calendar. When you remove it, we take it off the calendar
+                and delete it.
               </li>
               <li>
                 We use that address only to share your class calendar with you.
-                Other students can’t see it in the app.
+                Nobody else sees it in the app. The administrator only sees how
+                many students use this.
               </li>
               <li>
                 The calendars belong to Mechowarts’ own Google account. We do

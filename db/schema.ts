@@ -1496,3 +1496,56 @@ export const memories = pgTable(
   },
   (t) => [index("memories_series_idx").on(t.seriesCode, t.takenOn)],
 );
+
+/**
+ * The Google calendar of one half of a series. There is a row once the
+ * administrator turned it on. It says what Google has, so a sync knows what is
+ * left to do.
+ */
+export const googleCalendars = pgTable(
+  "google_calendars",
+  {
+    seriesCode: varchar("series_code", { length: 2 })
+      .notNull()
+      .references(() => series.code, { onDelete: "cascade" }),
+    labGroup: labGroup("lab_group").notNull(),
+    calendarId: text("calendar_id"),
+    /** No link to `semesters`, because a draft can be deleted. */
+    semesterId: uuid("semester_id"),
+    semesterVersion: integer("semester_version"),
+    syncedAt: timestamp("synced_at", { withTimezone: true }),
+    /** Somebody is writing to it until then. */
+    busyUntil: timestamp("busy_until", { withTimezone: true }),
+    /** Nothing is tried before that. */
+    retryAt: timestamp("retry_at", { withTimezone: true }),
+    problem: varchar("problem", { length: 12 }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.seriesCode, t.labGroup] }),
+    check(
+      "google_calendars_group_known",
+      sql`${t.labGroup} in ('first', 'second')`,
+    ),
+  ],
+);
+
+/** The Google address of a student, and which calendar it can read. */
+export const googleCalendarPeople = pgTable(
+  "google_calendar_people",
+  {
+    roll: varchar("roll", { length: 7 }).primaryKey(),
+    /** Empty once it is to be taken off. Then the row goes too. */
+    email: varchar("email", { length: 254 }),
+    sharedEmail: varchar("shared_email", { length: 254 }),
+    sharedCalendarId: text("shared_calendar_id"),
+    /** Nothing is tried before that. Whoever works on it sets it as well. */
+    retryAt: timestamp("retry_at", { withTimezone: true }),
+    problem: varchar("problem", { length: 12 }),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    check("google_people_roll_format", sql`${t.roll} ~ '^[0-9]{2}08[0-9]{3}$'`),
+  ],
+);

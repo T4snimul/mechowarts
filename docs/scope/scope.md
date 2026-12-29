@@ -19,6 +19,7 @@ _These are recommendations to keep your build orderly. You can skip anything tha
 | 6   | Alumni and Memories                             | Slice 5 | in-progress |
 | 7   | Focus together                                  | Slice 6 | in-progress |
 | 8   | Challenges                                      | Slice 7 | in-progress |
+| 9   | Class calendar in Google Calendar               | Slice 8 | in-progress |
 
 ## Slice 1: Schedule
 
@@ -150,6 +151,24 @@ Students send classmates the same questions from the question bank, each answers
 - [x] Test it: `/test Challenges`
       Spec [0009](../specs/0009-challenges/index.md)
       Code [lib/challenges](../../lib/challenges)
+
+## Slice 8: Where students already look
+
+### 9. Class calendar in Google Calendar · in-progress
+
+A student adds a Google address and sees the calendar of their half in Google Calendar. What a representative changes in the app changes there too.
+**Done when:** A student of the 24 series has the calendar on their own phone, a change saved in the app is there within a minute, and saving never waits for Google.
+
+- [x] Design it (spec): Class calendar in Google Calendar
+- [ ] Build it: `/develop Class calendar in Google Calendar`
+  - [x] Try the link, bringing events back and wrong addresses with Google itself (AC-5, AC-7)
+  - [x] Tests and exams in Google, for a series the administrator turned on (AC-1, AC-3 to AC-6, AC-11 to AC-13)
+  - [x] The address, sharing, and losing access (AC-7 to AC-10)
+  - [ ] Classes, labs and vacations (AC-2)
+- [ ] Verify it: `/check verify Class calendar in Google Calendar`
+- [ ] Test it: `/test Class calendar in Google Calendar`
+      Spec [0010](../specs/0010-google-calendar/index.md)
+      Code [lib/google-calendar](../../lib/google-calendar)
 
 ## Legend
 

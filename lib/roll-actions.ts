@@ -11,10 +11,12 @@ import {
   rollAttempts,
   rollSessions,
   series,
+  googleCalendarPeople,
   pushSubscriptions,
   studentDataLinks,
   studentRoles,
 } from "@/db/schema";
+import { queuePerson } from "@/lib/google-calendar/sync";
 import { forgetWaitingNews, tellWaitingBuyers } from "@/lib/notes/buyers";
 import { getScheduleAccess, noAccessReason } from "@/lib/schedule/access";
 import { ActionError, runAction } from "@/lib/schedule/run-action";
@@ -257,7 +259,7 @@ export async function reviewRoll(input: {
     if (!id.success) throw new ActionError("Invalid account.");
     const { decision } = input;
     const mine = eq(rollAccounts.id, id.data);
-    await getScheduleDb().transaction(async (tx) => {
+    const left = await getScheduleDb().transaction(async (tx) => {
       const [account] = await tx
         .select({
           roll: rollAccounts.roll,
@@ -318,7 +320,14 @@ export async function reviewRoll(input: {
       await tx
         .delete(pushSubscriptions)
         .where(eq(pushSubscriptions.roll, account.roll));
+      await tx
+        .update(googleCalendarPeople)
+        .set({ email: null, updatedAt: new Date() })
+        .where(eq(googleCalendarPeople.roll, account.roll));
+      return account.roll;
     });
+    // They can't read the calendar of their half any more either.
+    if (left) queuePerson(left);
     revalidatePath("/dashboard/admin/roll-access");
     return undefined;
   });

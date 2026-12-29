@@ -15,6 +15,8 @@ import { setGuides, useGuides } from "@/components/guide/store";
 import { Switch } from "@/components/ui/switch";
 import { rollLogout } from "@/lib/roll-actions";
 import { useHydrated } from "@/lib/use-hydrated";
+import type { CalendarSetting } from "@/lib/google-calendar/data";
+import CalendarAddress from "./calendar-address";
 import OwnPassword from "./own-password";
 
 const row =
@@ -23,6 +25,7 @@ const row =
 /** How the app looks and works for you, and the way out. */
 export default function ProfileSettings({
   google,
+  calendar,
   editing,
   toggleEditing,
 }: {
@@ -31,6 +34,8 @@ export default function ProfileSettings({
    * rather than with that password.
    */
   google?: { roll: string; password: boolean };
+  /** Where their class calendar is shared, if their series has one. */
+  calendar?: CalendarSetting | null;
   /** Whether an administrator is editing. Undefined for everyone else. */
   editing?: boolean;
   toggleEditing: () => Promise<void>;
@@ -89,6 +94,11 @@ export default function ProfileSettings({
                 onCheckedChange={() => start(toggleEditing)}
               />
             </label>
+          </li>
+        )}
+        {calendar && (
+          <li id="google-calendar" className="scroll-mt-24">
+            <CalendarAddress setting={calendar} className={row + " group"} />
           </li>
         )}
         {google && (

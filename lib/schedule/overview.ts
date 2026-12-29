@@ -25,7 +25,10 @@ export type AgendaItem = {
   href?: string;
 };
 
-type Assessment = AgendaItem & { date: string };
+export type Assessment = AgendaItem & {
+  date: string;
+  topics?: string | null;
+};
 
 // Long enough to look past a weekend and a one-week vacation.
 const LOOK_AHEAD_DAYS = 14;
@@ -40,20 +43,25 @@ export function visibleTests(data: SemesterData) {
   );
 }
 
-export function overview(
-  data: SemesterData | null,
-  group: Half,
-  today: string,
-) {
-  const visible = data?.semester.routinePublishedAt
+/** The data with only what a student may see, once there is a timetable. */
+const shown = (data: SemesterData | null) =>
+  data?.semester.routinePublishedAt
     ? { ...data, classTests: visibleTests(data) }
     : null;
-  const classes = visible ? ownClasses(visible, group) : [];
 
-  const course = (id: string) => data?.courses.find((c) => c.id === id);
-  const assessments: Assessment[] = (
-    data ? calendarFinals(data, false) : []
-  ).map((e) => ({
+/**
+ * The tests and exams that one half of a series may see. Today and Google
+ * Calendar both show this list.
+ */
+export function assessments(
+  data: SemesterData | null,
+  group: Half,
+  visible = shown(data),
+  classes = visible ? ownClasses(visible, group) : [],
+): Assessment[] {
+  if (!data) return [];
+  const course = (id: string) => data.courses.find((c) => c.id === id);
+  const list: Assessment[] = calendarFinals(data, false).map((e) => ({
     id: e.id,
     date: e.examDate,
     time: e.startTime,
@@ -63,10 +71,11 @@ export function overview(
     kind: "Semester exam",
     room: e.room ?? "",
     teachers: course(e.courseId)?.teachers ?? [],
+    topics: e.syllabus,
   }));
   const viva = visible?.semester.labFinals?.viva;
   if (viva)
-    assessments.push({
+    list.push({
       id: "viva",
       date: viva.date,
       time: viva[group],
@@ -80,7 +89,7 @@ export function overview(
   for (const t of visible?.classTests ?? [])
     if (t.state === "confirmed" && t.confirmedDate) {
       const range = classTestTimeRange(t);
-      assessments.push({
+      list.push({
         id: "test:" + t.id,
         date: t.confirmedDate,
         time: range?.startTime ?? periodStartTime(1),
@@ -93,10 +102,39 @@ export function overview(
           course(t.courseId)?.teachers.filter(
             (teacher) => teacher.id === t.teacherAssignmentId,
           ) ?? [],
+        topics: t.topics,
       });
     }
   for (const e of classes)
-    if (e.labFinal) assessments.push({ ...routineItem(e), date: e.date });
+    if (e.labFinal) list.push({ ...routineItem(e, data), date: e.date });
+  return list;
+}
+
+function routineItem(e: RoutineGridEntry, data: SemesterData): AgendaItem {
+  const { start, end } = entryTimes(e);
+  return {
+    id: e.key,
+    code: e.courseCode,
+    title: e.courseTitle,
+    kind: e.labFinal ? "Lab final" : routineKinds[e.kind],
+    time: start,
+    end,
+    room: e.room,
+    teachers: namedTeachers(
+      e.teacherNames,
+      data.courses.find((c) => c.id === e.courseId)?.teachers,
+    ),
+  };
+}
+
+export function overview(
+  data: SemesterData | null,
+  group: Half,
+  today: string,
+) {
+  const visible = shown(data);
+  const classes = visible ? ownClasses(visible, group) : [];
+  const exams = assessments(data, group, visible, classes);
 
   const teaching = visible ? teachingWeekStarts(visible) : [];
   const weeks = new Map<string, RoutineGridEntry[]>();
@@ -111,11 +149,11 @@ export function overview(
   function agendaFor(date: string): AgendaItem[] {
     const routine = week(weekStartFor(date))
       .filter((e) => e.date === date && groupsOverlap(group, e.labGroup))
-      .map(routineItem);
+      .map((e) => routineItem(e, visible!));
     const listed = new Set(routine.map((e) => e.id));
     return [
       ...routine,
-      ...assessments.filter((e) => e.date === date && !listed.has(e.id)),
+      ...exams.filter((e) => e.date === date && !listed.has(e.id)),
     ].sort((a, b) => a.time.localeCompare(b.time));
   }
   let next: { date: string; items: AgendaItem[] } | null = null;
@@ -126,18 +164,4 @@ export function overview(
   }
 
   return { group, agenda: agendaFor(today), next, classes };
-
-  function routineItem(e: RoutineGridEntry): AgendaItem {
-    const { start, end } = entryTimes(e);
-    return {
-      id: e.key,
-      code: e.courseCode,
-      title: e.courseTitle,
-      kind: e.labFinal ? "Lab final" : routineKinds[e.kind],
-      time: start,
-      end,
-      room: e.room,
-      teachers: namedTeachers(e.teacherNames, course(e.courseId)?.teachers),
-    };
-  }
 }

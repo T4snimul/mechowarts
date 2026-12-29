@@ -397,7 +397,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: '[data-guide="settings"]',
       title: "Settings live here",
-      text: "Dark mode, these guides, your password and signing out.",
+      text: "Dark mode, these guides, your password and Google Calendar.",
     },
   ],
   Questions: [
@@ -422,6 +422,11 @@ export const guides: Record<string, GuideStep[]> = {
       target: '[data-guide="semester-courses"]',
       title: "Courses and teachers",
       text: "A dashed card still needs a teacher. Open one to change it.",
+    },
+    {
+      target: '[data-guide="google-calendar"]',
+      title: "Tests in Google Calendar",
+      text: "Turn it on once for a series. After that it follows every change.",
     },
   ],
   Users: [

@@ -55,7 +55,9 @@ function toIso(value: Date | null) {
   return value ? value.toISOString() : null;
 }
 
-function mapSemester(row: typeof semesters.$inferSelect): SemesterOption {
+export function mapSemester(
+  row: typeof semesters.$inferSelect,
+): SemesterOption {
   return {
     id: row.id,
     seriesCode: row.seriesCode,

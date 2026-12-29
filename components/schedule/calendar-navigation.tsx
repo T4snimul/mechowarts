@@ -6,7 +6,7 @@ import {
   PopoverContent,
 } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ListFilter } from "lucide-react";
+import { CalendarSync, ListFilter } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -45,6 +45,7 @@ export default function CalendarNavigation({
   group,
   own,
   home,
+  google,
 }: {
   filters: CalendarFilters;
   courses: { id: string; code: string; title: string }[];
@@ -65,6 +66,8 @@ export default function CalendarNavigation({
   own: string | null;
   /** The half that shows when the address names none. */
   home: string | null;
+  /** The student can have it in Google Calendar. */
+  google?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -221,6 +224,15 @@ export default function CalendarNavigation({
                 <Checkbox name="weekends" defaultChecked={filters.weekends} />
                 Show weekends
               </label>
+              {google && (
+                <Link
+                  href="/dashboard/profile#google-calendar"
+                  className="text-primary flex min-h-11 items-center gap-3 text-base underline underline-offset-4"
+                >
+                  <CalendarSync className="size-5 shrink-0" aria-hidden />
+                  See tests and exams in Google Calendar
+                </Link>
+              )}
             </div>
             <div className="border-line flex justify-between gap-2 border-t p-4">
               <Button

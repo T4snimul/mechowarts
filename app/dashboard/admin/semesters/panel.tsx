@@ -8,13 +8,15 @@ import { getScheduleDb } from "@/db";
 import { teachers, curriculum } from "@/db/schema";
 import { requireStudent } from "@/lib/student-session";
 import { getScheduleAccess } from "@/lib/schedule/access";
-import { todayInDhaka } from "@/lib/schedule/dates";
+import { DHAKA_TIME_ZONE, todayInDhaka } from "@/lib/schedule/dates";
 import { getSchedulePageContext } from "@/lib/schedule/page-data";
 import { loadSemesterData } from "@/lib/schedule/queries";
 import { semesterSteps } from "@/lib/schedule/semester-rules";
 import SchedulePickers from "@/components/schedule/schedule-pickers";
 import NewSemesterButton from "@/components/schedule/new-semester-button";
 import SemesterSetup from "@/components/schedule/semester-setup";
+import GoogleCalendar from "@/components/admin/google-calendar";
+import { calendarStatus } from "@/lib/google-calendar/sync";
 
 export const metadata = { title: "Semesters" };
 
@@ -45,7 +47,7 @@ export default async function SemesterPage({
         ? access.ownSeries
         : access.editableSeries[0];
   const db = getScheduleDb();
-  const [context, directory, catalog] = await Promise.all([
+  const [context, directory, catalog, google] = await Promise.all([
     getSchedulePageContext({ series: selectedSeries, semester }, access),
     db
       .select({
@@ -66,6 +68,7 @@ export default async function SemesterPage({
       })
       .from(curriculum)
       .orderBy(asc(curriculum.code)),
+    access.isAdmin ? calendarStatus(selectedSeries) : null,
   ]);
   if (!context?.canEdit) return <NoAccess />;
   const { data, semesterOptions, seriesOptions } = context;
@@ -147,6 +150,25 @@ export default async function SemesterPage({
         <EmptyNote title="No semester yet">
           Choose New semester to start from the curriculum.
         </EmptyNote>
+      )}
+      {google && (
+        <GoogleCalendar
+          key={selectedSeries}
+          seriesCode={selectedSeries}
+          status={{
+            ...google,
+            synced:
+              !!google.syncedAt &&
+              new Intl.DateTimeFormat("en-GB", {
+                timeZone: DHAKA_TIME_ZONE,
+                day: "numeric",
+                month: "long",
+                hour: "numeric",
+                minute: "2-digit",
+                hour12: true,
+              }).format(google.syncedAt),
+          }}
+        />
       )}
     </div>
   );

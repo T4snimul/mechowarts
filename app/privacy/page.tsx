@@ -117,7 +117,8 @@ export default function PrivacyPage() {
               <li>
                 <strong>Whoever you choose:</strong> each detail on your profile
                 has its own setting, from only you to every student, and so have
-                your badges. Your level is shown with a profile you share.
+                your badges. Your level is shown with a profile you share, and
+                so are your badges until you choose something else.
               </li>
               <li>
                 <strong>Your series:</strong> its chat and its album, your XP of

@@ -17,19 +17,20 @@ export default function BadgeAudience({
 }: {
   audience: ProfileVisibility;
 }) {
-  const [shown, setShown] = useState(audience);
+  // Until they choose, it follows the setting of the profile.
+  const [chosen, setChosen] = useState<ProfileVisibility | null>(null);
   const action = useScheduleAction();
   return (
     <>
       <Choice
         label="Who can see your badges"
-        value={shown}
+        value={chosen ?? audience}
         options={PROFILE_VISIBILITIES.map(
           (option) => [option, audienceLabels[option]] as const,
         )}
         onChange={async (next) => {
-          setShown(next as ProfileVisibility);
-          if (!(await action.run(() => shareBadges(next)))) setShown(shown);
+          setChosen(next as ProfileVisibility);
+          if (!(await action.run(() => shareBadges(next)))) setChosen(chosen);
         }}
         className="text-muted-foreground hover:text-ink border-0 px-0"
       />

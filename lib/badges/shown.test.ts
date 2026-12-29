@@ -36,12 +36,25 @@ beforeEach(() => {
   ];
 });
 
-it("keeps badges private until they are shared", async () => {
+it("shows badges to whoever sees the profile, from the start", async () => {
+  const profile = [shares(senior, "series_and_juniors", "profile")];
+  expect(badgeAudience(profile)).toBe("series_and_juniors");
+  expect(await shownBadges(profile, me)).toEqual(
+    new Map([[senior, ["titanium"]]]),
+  );
+  // Seniors of theirs don't see the profile, so not the badges either.
+  expect(await shownBadges(profile, "2208001")).toEqual(new Map());
+});
+
+it("keeps them private with a private profile, or when they chose it", async () => {
   expect(badgeAudience([])).toBe("private");
   expect(await shownBadges([], me)).toEqual(new Map());
-  // Sharing the profile, or another detail, does not share the badges.
-  const rows = [shares(mate, "public", "profile"), shares(mate, "private")];
-  expect(await shownBadges(rows, me)).toEqual(new Map());
+  // Sharing one detail shares neither the profile nor the badges.
+  const detail = [shares(mate, "public", "hometown")];
+  expect(await shownBadges(detail, me)).toEqual(new Map());
+  const chosen = [shares(mate, "public", "profile"), shares(mate, "private")];
+  expect(badgeAudience(chosen)).toBe("private");
+  expect(await shownBadges(chosen, me)).toEqual(new Map());
 });
 
 it("shows them to whom they were shared with, in the order of the list", async () => {

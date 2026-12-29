@@ -11,26 +11,36 @@ import {
 import { badges, type BadgeId } from "./list";
 
 /**
- * The badges of these people that the viewer may see. They are private until a
- * student shares them. Supporter shows by itself, except for whoever gave
- * without a name.
+ * Who may see a student's badges: whoever sees their profile, until they choose
+ * something else beside the badges.
+ */
+export const badgeAudience = (
+  rows: { fieldKey: string; visibility: string }[],
+): ProfileVisibility => {
+  const saved = (key: string) =>
+    rows.find(({ fieldKey }) => fieldKey === key)?.visibility;
+  const audience = saved("badges") ?? saved("profile");
+  return isProfileVisibility(audience) ? audience : "private";
+};
+
+/**
+ * The badges of these people that the viewer may see. Supporter shows by
+ * itself, except for whoever gave without a name.
  */
 export async function shownBadges(
   /** What each of them shares, from `directoryRows`. */
   rows: { roll: string; fieldKey: string; visibility: string }[],
   viewer: string,
 ): Promise<Map<string, BadgeId[]>> {
-  const audience = new Map<string, ProfileVisibility>();
-  for (const { roll, fieldKey, visibility } of rows)
-    if (fieldKey === "badges" && isProfileVisibility(visibility))
-      audience.set(roll, visibility);
-  const open = [...audience]
-    .filter(
-      ([roll, visibility]) =>
-        visibility !== "private" &&
-        profileFieldVisible(viewer, roll, visibility),
-    )
-    .map(([roll]) => roll);
+  const open = [...Map.groupBy(rows, ({ roll }) => roll)].flatMap(
+    ([roll, own]) => {
+      const audience = badgeAudience(own);
+      return audience !== "private" &&
+        profileFieldVisible(viewer, roll, audience)
+        ? [roll]
+        : [];
+    },
+  );
   const [donors, earned] = await Promise.all([
     namedDonors(),
     open.length
@@ -54,11 +64,3 @@ export async function shownBadges(
       if (badge === id) shown.set(roll, [...(shown.get(roll) ?? []), id]);
   return shown;
 }
-
-/** Who may see a student's own badges. Only they, until they choose. */
-export const badgeAudience = (
-  rows: { fieldKey: string; visibility: string }[],
-): ProfileVisibility => {
-  const saved = rows.find(({ fieldKey }) => fieldKey === "badges")?.visibility;
-  return isProfileVisibility(saved) ? saved : "private";
-};

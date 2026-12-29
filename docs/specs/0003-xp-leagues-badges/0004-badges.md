@@ -36,7 +36,7 @@ None depends on a class mark or attendance, and none is for a streak that breaks
 
 `loadBadges(roll)` returns the list with dates. Only the student themselves can call it.
 
-`shownBadges(rows, viewer)` returns what others may see on People. Some badges say how far private topics are, so a student's badges are private until they choose who sees them, beside the list on Profile. The choice is the row `badges` in `student_profile_fields`, like the one of every detail. Supporter shows by itself with a profile that is shared, but never for whoever asked not to show that they donated.
+`shownBadges(rows, viewer)` returns what others may see on People. Whoever sees a student's profile sees their badges, from the start. Some badges say how far private topics are, so the student can choose another audience, or nobody, beside the list on Profile. The choice is the row `badges` in `student_profile_fields`, like the one of every detail. Without that row the row `profile` decides, so a private profile keeps its badges private. Supporter shows by itself with a profile that is shared, but never for whoever asked not to show that they donated.
 
 ## Screen
 
@@ -49,4 +49,4 @@ A grid on Profile. An earned badge is solid brass with its name and date. One st
 - Learning the last topic on the day of the test does not give Ready early, verifies **AC-17**
 - A test or course with no topics gives no badge, verifies **AC-17**
 - Running the check twice at once adds one row, verifies **AC-17**
-- Another student only sees badges that were shared with them, and Supporter, verifies **AC-17**
+- Another student sees badges with a profile shared with them, unless the owner chose otherwise, and Supporter, verifies **AC-17**

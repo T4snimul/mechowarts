@@ -2,6 +2,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { badges, type BadgeId } from "@/lib/badges/list";
+import type { ProfileVisibility } from "@/lib/student-profile";
 import Badges from "./badges";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh() {} }) }));
@@ -27,6 +28,19 @@ it("counts the badges and gives earned ones their day in Dhaka", () => {
   expect(items).toHaveLength(13);
   expect(items[0].textContent).toBe("First fitEarned on 26 Dec 2026");
   expect(screen.getByText("2 May 2026")).toBeTruthy();
+});
+
+it("follows the setting of the profile until they choose", () => {
+  const page = (audience: ProfileVisibility) => (
+    <Badges badges={[]} audience={audience} />
+  );
+  const { rerender } = render(page("private"));
+  const choice = screen.getByRole("combobox", {
+    name: "Who can see your badges",
+  });
+  expect(choice.textContent).toContain("Only me");
+  rerender(page("public"));
+  expect(choice.textContent).toContain("Every student");
 });
 
 it("says what to do for each one still to earn", () => {

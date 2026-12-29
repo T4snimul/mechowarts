@@ -82,7 +82,7 @@ Question beta
 
 Badges and design
 
-- **AC-17**: Thirteen badges can be earned. Each is given once, with its date, and is not taken away. Only the student sees their own badges, until they choose to share them on People.
+- **AC-17**: Thirteen badges can be earned. Each is given once, with its date, and is not taken away. They show on People with a profile that is shared, until the student chooses who else may see them, or nobody.
 - **AC-18**: Today and the course pages show no XP, level, league or badge. Today may list the championship as an event on Friday. XP may show where it is earned: inside an open lesson, and while adding semester results.
 - **AC-19**: Every new page works by keyboard, at 320px wide, in dark mode and with reduced motion, and has a page guide and a loading hint.
 

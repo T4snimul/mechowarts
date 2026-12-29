@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeftRight,
   Check,
@@ -20,6 +20,7 @@ import {
 import type { StudentProfile } from "@/lib/student-session";
 import { cn } from "@/lib/utils";
 import { openToGuests } from "@/lib/guest-rules";
+import GoToButton from "./go-to-button";
 import OwnStats, { LevelBadge, type StatsPromise } from "./own-stats";
 import { profilePlace, tabHref, type Place, type Tab } from "./places";
 import QuickSwitches, { type QuickProps } from "./quick-switches";
@@ -45,6 +46,8 @@ export default function DashboardHeader({
   quick,
   navigating,
   onNavigate,
+  onGoTo,
+  onReachGoTo,
 }: {
   place: Place | undefined;
   tab: Tab | undefined;
@@ -59,12 +62,16 @@ export default function DashboardHeader({
   /** Another page is loading, so this page's tools no longer apply. */
   navigating: boolean;
   onNavigate: (href: string) => void;
+  /** Opens "Go to". Afterwards the focus is on what is given here. */
+  onGoTo: (from: HTMLElement | null) => void;
+  onReachGoTo: () => void;
 }) {
   const [open, setOpen] = useState(false);
   // It stays as the student left it while they move between pages.
   const [toolsFirst, setToolsFirst] = useState(true);
   const [more, setMore] = useState(false);
   const [yours, setYours] = useState(false);
+  const picture = useRef<HTMLButtonElement>(null);
   const chat = place?.href === "/dashboard/chat";
   const own = place === profilePlace;
   const tabs =
@@ -263,6 +270,7 @@ export default function DashboardHeader({
         <Popover open={yours} onOpenChange={setYours}>
           <PopoverTrigger asChild>
             <button
+              ref={picture}
               type="button"
               data-guide="you"
               aria-label="Your profile and stats"
@@ -295,6 +303,13 @@ export default function DashboardHeader({
               </span>
               <span className="text-action shrink-0 text-sm">Profile</span>
             </WarmLink>
+            <GoToButton
+              onOpen={() => {
+                setYours(false);
+                onGoTo(picture.current);
+              }}
+              onReach={onReachGoTo}
+            />
             <div className="border-line grid gap-1 border-t pt-2">
               {stats && (
                 <OwnStats

@@ -232,6 +232,8 @@ export default function Player({
     // A button that was just pressed keeps the space bar for itself.
     const button = event.target !== stage.current;
     if (asking !== undefined) return;
+    // Ctrl K opens "Go to", and Alt with an arrow is the browser's way back.
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === "k" || (event.key === " " && !button)) toggle();
     else if (event.key === "ArrowLeft") goTo(at - 1);
     else if (event.key === "ArrowRight") goTo(at + 1);

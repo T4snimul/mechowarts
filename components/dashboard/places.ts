@@ -163,7 +163,7 @@ export const profilePlace: Place = {
 };
 
 // Reached from the top bar instead of the main menu.
-const chat: Place = { label: "Chat", href: "/dashboard/chat", tabs: [] };
+export const chat: Place = { label: "Chat", href: "/dashboard/chat", tabs: [] };
 
 /** The place and tab for an address such as "/dashboard/theories?level=2-2". */
 export function locate(address: string) {

@@ -36,15 +36,18 @@ function CommandDialog({
   description,
   children,
   className,
+  onCloseAutoFocus,
   ...props
-}: React.ComponentProps<typeof Dialog> & {
-  title: string;
-  description: string;
-  className?: string;
-}) {
+}: React.ComponentProps<typeof Dialog> &
+  Pick<React.ComponentProps<typeof DialogContent>, "onCloseAutoFocus"> & {
+    title: string;
+    description: string;
+    className?: string;
+  }) {
   return (
     <Dialog {...props}>
       <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
         className={cn(
           "gap-0 p-0 max-sm:px-0 max-sm:pt-[env(safe-area-inset-top)] max-sm:pb-[env(safe-area-inset-bottom)] sm:top-1/4 sm:max-w-lg sm:translate-y-0 sm:overflow-hidden",
           "[&>[data-slot=dialog-close]]:top-2 [&>[data-slot=dialog-close]]:right-2 [&>[data-slot=dialog-close]]:z-20 max-sm:[&>[data-slot=dialog-close]]:top-[calc(env(safe-area-inset-top)+0.375rem)]",

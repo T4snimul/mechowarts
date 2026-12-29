@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   memo,
@@ -8,6 +9,7 @@ import {
   useEffect,
   useMemo,
   useOptimistic,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -20,6 +22,7 @@ import type { ColoursId } from "@/lib/donations/colours";
 import { cn } from "@/lib/utils";
 import DashboardHeader from "./dashboard-header";
 import DashboardSidebar, { TabBar } from "./dashboard-sidebar";
+import { loadCourses } from "./go-to-courses";
 import GuestBar from "./guest-bar";
 import type { StatsPromise } from "./own-stats";
 import {
@@ -48,6 +51,25 @@ const FULL_SCREEN = [
 ];
 
 const NONE: string[] = [];
+
+// Most visits never open it, so its code waits until somebody reaches for it.
+const loadGoTo = () => import("./go-to");
+const GoTo = dynamic(loadGoTo, { ssr: false });
+
+/** Ctrl K, or Command K. A Bangla keyboard has another letter on that key. */
+const isGoToKey = (event: KeyboardEvent) =>
+  (event.ctrlKey || event.metaKey) &&
+  !event.altKey &&
+  !event.shiftKey &&
+  (/^[a-z]$/i.test(event.key)
+    ? event.key.toLowerCase() === "k"
+    : event.code === "KeyK");
+
+/** Something is open that a jump to another page would take away. */
+const inTheWay = () =>
+  !!document.querySelector(
+    '[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"], [data-test-running]',
+  );
 
 /** Keeps a choice on this device, where the layout finds it next time. */
 function remember(cookie: string, value: string) {
@@ -113,6 +135,31 @@ export default function DashboardShell({
     if (opened !== defaultOpened) remember(OPENED_COOKIE, writeOpened(opened));
   }, [opened, defaultOpened]);
 
+  // Nothing until it is opened for the first time.
+  const [finding, setFinding] = useState<boolean>();
+  const finder = useRef<HTMLElement>(null);
+  const openGoTo = useCallback((from?: HTMLElement | null) => {
+    const active = document.activeElement;
+    finder.current = from ?? (active instanceof HTMLElement ? active : null);
+    setFinding(true);
+  }, []);
+  const openFromSidebar = useCallback(() => openGoTo(), [openGoTo]);
+  const reachGoTo = useCallback(() => {
+    void loadGoTo();
+    // It says so itself when they can't be loaded.
+    if (!guest) loadCourses().catch(() => {});
+  }, [guest]);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!isGoToKey(event) || (!finding && inTheWay())) return;
+      event.preventDefault();
+      if (finding) setFinding(false);
+      else openGoTo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [finding, openGoTo]);
+
   const [chosen, setChosen] = useState(defaultStats ?? readStats(undefined));
   const quick = useMemo(
     () => ({
@@ -144,6 +191,8 @@ export default function DashboardShell({
         guest={guest}
         collapsed={collapsed}
         onToggleCollapse={toggleCollapse}
+        onGoTo={openFromSidebar}
+        onReachGoTo={reachGoTo}
       />
       <TopBarProvider>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -160,6 +209,8 @@ export default function DashboardShell({
             quick={quick}
             navigating={navigating}
             onNavigate={onNavigate}
+            onGoTo={openGoTo}
+            onReachGoTo={reachGoTo}
           />
           {navigating && (
             <div className="min-h-0 flex-1 overflow-hidden px-4.5 py-6 lg:px-7.5">
@@ -191,6 +242,19 @@ export default function DashboardShell({
           />
         </div>
       </TopBarProvider>
+      {finding !== undefined && (
+        <GoTo
+          open={finding}
+          onOpenChange={setFinding}
+          returnTo={finder}
+          place={place}
+          tab={tab}
+          params={params}
+          can={can}
+          guest={guest}
+          onNavigate={onNavigate}
+        />
+      )}
       <PageGuide key={guide} name={guide} ready={!navigating} />
     </div>
   );

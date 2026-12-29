@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import type { StudentProfile } from "@/lib/student-session";
 import { cn } from "@/lib/utils";
 import { openToGuests } from "@/lib/guest-rules";
+import GoToButton from "./go-to-button";
 import OwnStats, { type StatsPromise } from "./own-stats";
 import { places, profilePlace } from "./places";
 import QuickSwitches, { type QuickProps } from "./quick-switches";
@@ -38,12 +39,16 @@ export default function DashboardSidebar({
   quick,
   collapsed,
   onToggleCollapse,
+  onGoTo,
+  onReachGoTo,
 }: MenuProps & {
   profile: StudentProfile | null;
   stats?: StatsPromise;
   quick: QuickProps;
   collapsed: boolean;
   onToggleCollapse: () => void;
+  onGoTo: () => void;
+  onReachGoTo: () => void;
 }) {
   const own = current === profilePlace.label;
   const name = profile?.fullName ?? profilePlace.label;
@@ -99,6 +104,13 @@ export default function DashboardSidebar({
       </div>
       <nav aria-label="Main menu" className="flex min-h-0 flex-1 flex-col">
         <div className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
+          <div className="mb-2">
+            <GoToButton
+              narrow={collapsed}
+              onOpen={onGoTo}
+              onReach={onReachGoTo}
+            />
+          </div>
           {shown(guest).map(({ label, href, icon: Icon }) => {
             const active = label === current;
             return (

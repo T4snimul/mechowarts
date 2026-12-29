@@ -52,6 +52,8 @@ export function TestBar({
   return (
     <div
       ref={bar}
+      // Nothing opens over it by accident, such as "Go to".
+      data-test-running
       className="bg-background border-line sticky -top-6 z-10 -mx-4.5 border-b px-4.5 py-3 lg:mx-0 lg:px-0"
     >
       <div className="flex items-center justify-between gap-4">

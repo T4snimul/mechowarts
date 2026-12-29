@@ -1,12 +1,6 @@
 import type { Meter, Usage } from "@/lib/donations/usage";
-import { DHAKA_TIME_ZONE } from "@/lib/schedule/dates";
 import { cn } from "@/lib/utils";
-
-const clock = new Intl.DateTimeFormat("en-US", {
-  timeZone: DHAKA_TIME_ZONE,
-  hour: "numeric",
-  minute: "2-digit",
-});
+import { when } from "./when";
 
 const written = (value: number, unit: string) =>
   value.toLocaleString("en", {
@@ -78,7 +72,7 @@ export default async function Meters({
         ))}
       </ul>
       <p className="text-muted-foreground text-sm">
-        {period}. Read at {clock.format(read.at)}.
+        {period}. Read on {when(new Date(read.at))}.
       </p>
     </div>
   );

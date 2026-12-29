@@ -1,4 +1,4 @@
-import Link from "next/link";
+import WarmLink from "@/components/shared/warm-link";
 import TeacherNames from "@/components/schedule/teacher-names";
 import { formatTime12 } from "@/lib/schedule/dates";
 import type { ShownTeacher } from "@/lib/schedule/teachers";
@@ -23,7 +23,8 @@ export default function ClassRow({
   done?: boolean;
 }) {
   return (
-    <Link
+    <WarmLink
+      cold
       href={href}
       className="border-line group flex items-start gap-4 border-t py-3"
     >
@@ -58,6 +59,6 @@ export default function ClassRow({
           {status}
         </span>
       )}
-    </Link>
+    </WarmLink>
   );
 }

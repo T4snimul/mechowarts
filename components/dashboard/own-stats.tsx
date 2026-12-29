@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { Suspense, use } from "react";
 import ProgressTrack from "@/components/shared/progress-track";
+import WarmLink from "@/components/shared/warm-link";
 import { duration } from "@/lib/focus/format";
 import { openToGuests } from "@/lib/guest-rules";
 import { ordinal, tierName } from "@/lib/leagues/rules";
@@ -131,14 +131,14 @@ function Lines({ stats, chosen, onNavigate, guest, narrow }: Props) {
             {guest && !openToGuests(href) ? (
               <div className={row}>{content}</div>
             ) : (
-              <Link
+              <WarmLink
                 href={href}
                 onNavigate={() => onNavigate(href)}
                 title={narrow ? `${label}, ${value}` : undefined}
                 className={cn(row, "hover:bg-muted")}
               >
                 {content}
-              </Link>
+              </WarmLink>
             )}
           </li>
         );

@@ -9,11 +9,13 @@ const PASSING = 60;
 /**
  * A link that asks for its page, with the data, once somebody points at it. By
  * the time they press, most of the wait is over. Only for pages that change
- * nothing when they are read.
+ * nothing when they are read, and where a press shows by itself that the page is
+ * loading, as in the menu.
  *
- * In a long list use `cold`. Nothing is asked for a row until somebody points at
- * it, and then only the frame of its page, or a page of rows would cost the
- * server a page for each of them.
+ * Until then it asks for nothing. Next would load the frame of every page in
+ * sight, which was almost half the work of the server for a visit.
+ *
+ * With `cold` it only asks for that frame, for rows in a list.
  */
 export default function WarmLink({
   cold = false,
@@ -30,7 +32,7 @@ export default function WarmLink({
   return (
     <Link
       {...props}
-      prefetch={cold ? (warm ? null : false) : warm || null}
+      prefetch={warm && (cold ? null : true)}
       onPointerEnter={({ pointerType }) => {
         // A finger that touches is already pressing.
         if (pointerType !== "mouse") return setWarm(true);

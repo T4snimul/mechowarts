@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, ChevronDown, MessageSquare } from "lucide-react";
 import NotificationMenu from "@/components/notifications/notification-menu";
@@ -215,7 +214,7 @@ export default function DashboardHeader({
           size="icon-lg"
           className={chat ? "bg-selected text-action" : "text-muted-foreground"}
         >
-          <Link
+          <WarmLink
             href="/dashboard/chat"
             onNavigate={() => onNavigate("/dashboard/chat")}
             aria-label="Chat"
@@ -223,7 +222,7 @@ export default function DashboardHeader({
             title="Chat"
           >
             <MessageSquare className="size-5" aria-hidden />
-          </Link>
+          </WarmLink>
         </Button>
         {!guest && <NotificationMenu onNavigate={onNavigate} />}
         <Popover open={yours} onOpenChange={setYours}>
@@ -247,7 +246,7 @@ export default function DashboardHeader({
             </button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-64 gap-2 p-2 lg:hidden">
-            <Link
+            <WarmLink
               href={profilePlace.href}
               onNavigate={() => leave(profilePlace.href)}
               aria-current={own ? "page" : undefined}
@@ -260,7 +259,7 @@ export default function DashboardHeader({
                 {profile?.fullName ?? "Your profile"}
               </span>
               <span className="text-action shrink-0 text-sm">Profile</span>
-            </Link>
+            </WarmLink>
             <div className="border-line grid gap-1 border-t pt-2">
               {stats && (
                 <OwnStats

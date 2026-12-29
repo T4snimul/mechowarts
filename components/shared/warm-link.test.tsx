@@ -32,13 +32,13 @@ it("loads a page once the pointer rests on its link", () => {
   // It only passed over.
   fireEvent.pointerLeave(link());
   wait(100);
-  expect(link().dataset.prefetch).toBe("null");
+  expect(link().dataset.prefetch).toBe("false");
 
   fireEvent.pointerEnter(link(), { pointerType: "mouse" });
   wait(60);
   expect(link().dataset.prefetch).toBe("true");
   fireEvent.pointerLeave(link());
-  expect(link().dataset.prefetch).toBe("null");
+  expect(link().dataset.prefetch).toBe("false");
 });
 
 it("does not wait for a finger or for the keyboard", () => {

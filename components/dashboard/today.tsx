@@ -1,4 +1,5 @@
 import Link from "next/link";
+import WarmLink from "@/components/shared/warm-link";
 import { Play } from "lucide-react";
 import Agenda from "@/components/dashboard/agenda";
 import FocusDays from "@/components/dashboard/focus-days";
@@ -134,9 +135,9 @@ export default function Today({
         >
           <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 pb-2">
             <h2 className="text-section text-ink">Classes today</h2>
-            <Link className="section-link" href={calendar + today}>
+            <WarmLink cold className="section-link" href={calendar + today}>
               Open calendar
-            </Link>
+            </WarmLink>
           </div>
           <Agenda
             today={today}

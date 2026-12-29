@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import FocusBadge from "@/components/focus/focus-badge";
 import PersonAvatar from "@/components/schedule/teacher-avatar";
@@ -78,9 +77,13 @@ export default function DashboardSidebar({
           </button>
         ) : (
           <>
-            <Link href="/dashboard" aria-label="Mechowarts, go to Today">
+            <WarmLink
+              cold
+              href="/dashboard"
+              aria-label="Mechowarts, go to Today"
+            >
               <Brand />
-            </Link>
+            </WarmLink>
             <Button
               variant="ghost"
               size="icon"

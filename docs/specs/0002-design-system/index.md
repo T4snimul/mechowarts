@@ -35,7 +35,7 @@ Added on 28 December 2026, after students said that there was too much at once. 
 - **AC-12**: Each place of the menu shows its two main pages. Its other pages are under More, with a line that says what each is for, and the one opened last stays in the bar on that device. Phones list all of them in the menu under the page's name.
 - **AC-13**: At most one page guide a day opens by itself, with at most three steps. A student who turns guides on again sees all of them without waiting.
 - **AC-14**: Today suggests at most two lessons, folds the classes that are over once there are two, and opens the parts of the machine only when asked. A student who has not begun reads how the machine works instead of two zeros.
-- **AC-15**: The question bank shows three buttons and four views. To try again, Saved, My tests, Challenges and Reported mistakes are under Yours. Links to them from before still work.
+- **AC-15**: The question bank shows two buttons and three views, and one link to the lessons of the course. To try again, Saved, My tests, Challenges and Reported mistakes are under Yours. Links to them from before still work.
 - **AC-16**: While practising, only the question and its progress are on the page. The ways to go through the questions are behind Options, which says when some are left out.
 
 ## Decision

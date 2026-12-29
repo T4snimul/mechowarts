@@ -36,6 +36,14 @@ import {
 } from "@/lib/questions/marking";
 import type { PracticeQuestion } from "@/lib/questions/practice";
 
+/** Stands with the solutions, where a mistake is noticed. */
+export const BetaNote = () => (
+  <p className="text-muted-foreground text-sm">
+    This is a beta, so an answer may be wrong. Report it and you earn XP once it
+    is fixed.
+  </p>
+);
+
 /** Tell the others that something is wrong. */
 export function ReportMistake({ question }: { question: PracticeQuestion }) {
   const [open, setOpen] = useState(false);

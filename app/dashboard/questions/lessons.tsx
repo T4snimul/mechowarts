@@ -1,10 +1,6 @@
 import Link from "next/link";
-import { Check, Play } from "lucide-react";
-import LessonRow from "@/components/lessons/lesson-row";
-import { ListSection } from "@/components/shared/list-row";
-import type { Step } from "@/lib/lessons/lessons";
+import { Play } from "lucide-react";
 import {
-  lessonShelves,
   studyPlan,
   type StudyLesson,
   type StudyPlan,
@@ -17,6 +13,10 @@ type Course = Pick<PracticeCourse, "code" | "type" | "level">;
 
 const lessonHref = (course: Course, { id }: StudyLesson) =>
   `${courseHref(course)}&level=${course.level}&lesson=${id}`;
+
+/** The lessons of a course, on its own page. */
+export const lessonsHref = (course: Course) =>
+  `${courseHref(course)}&level=${course.level}&tab=lessons`;
 
 /** Every topic of a course with the lessons about it. */
 const topicsOf = ({ chapters }: StudyPlan) =>
@@ -33,53 +33,6 @@ export const lessonCounts = (course: string, chapters: Chapter[]) =>
       ({ key, lessons }) => [key, lessons.length],
     ),
   );
-
-/** The lessons of a course, to learn a topic before practising it. */
-export function Lessons({
-  course,
-  chapters,
-  steps,
-}: {
-  course: Course;
-  chapters: Chapter[];
-  steps: ReadonlyMap<string, Step[]>;
-}) {
-  const shelves = lessonShelves(course.code, chapters, steps);
-  if (!shelves.length)
-    return (
-      <p className="text-muted-foreground max-w-prose text-base">
-        This course has no lessons yet.
-      </p>
-    );
-  return shelves.map(({ title, lessons }) => (
-    <ListSection key={title} title={title}>
-      {lessons.map((lesson) => (
-        <LessonRow
-          key={lesson.id}
-          href={lessonHref(course, lesson)}
-          title={lesson.title}
-          detail={[
-            lesson.rare && lesson.rare[0].toUpperCase() + lesson.rare.slice(1),
-            ...lesson.topics.map(({ text }) => text),
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-          aside={
-            lesson.done === lesson.steps ? (
-              <span className="flex items-center gap-1.5">
-                <Check aria-hidden className="size-4" /> Done
-              </span>
-            ) : lesson.done ? (
-              `${lesson.done} of ${lesson.steps} steps`
-            ) : (
-              lesson.minutes + " min"
-            )
-          }
-        />
-      ))}
-    </ListSection>
-  ));
-}
 
 /** More than this is no help while practising. */
 const MOST = 3;

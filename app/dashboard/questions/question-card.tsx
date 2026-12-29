@@ -14,7 +14,7 @@ import { rateQuestion, tryQuestion } from "@/lib/questions/community";
 import { letter } from "@/lib/questions/letter";
 import type { PracticeQuestion, Solution } from "@/lib/questions/practice";
 import { cn } from "@/lib/utils";
-import { FixNotice, ReportAnswer, ReportMistake } from "./report";
+import { BetaNote, FixNotice, ReportAnswer, ReportMistake } from "./report";
 import SaveButton from "./save-button";
 
 /** What it is about, what it is worth and where it was asked. */
@@ -300,6 +300,7 @@ export default function QuestionCard({
           </p>
         )
       )}
+      {result && <BetaNote />}
       <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
         <ReportMistake question={question} />
         <SaveButton question={question} />

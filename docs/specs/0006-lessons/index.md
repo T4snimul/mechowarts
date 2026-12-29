@@ -76,14 +76,14 @@ A lesson is data in `data/lessons/<course>/<id>.ts`: words, drawings, questions.
 - The Lessons tab of the course page lists what is due above the lessons, three at most. `&lesson=<id>&again=1` opens it. When the lesson is not due, this address shows the whole lesson.
 - The seed also decides which two tasks are asked, so the server knows what to check. A lesson without tasks asks two questions of its viva. At the moment every lesson has tasks.
 - The page of a course has three tabs: Lessons, Materials and Syllabus. `&tab=` names one, `&topic=` opens the syllabus at a topic, and `&slide=` opens the materials at a slide.
-- `lib/lessons/study-plan.ts` joins lessons and syllabus by the words in `topics`. `lessonShelves` puts every lesson once in the chapter of its first topic, for the Lessons tab and the question bank. `studyPlan` puts each topic beside its lessons and slides, for the Syllabus tab. A lesson that names no topic of the syllabus is in "More lessons", and shows its own names.
+- `lib/lessons/study-plan.ts` joins lessons and syllabus by the words in `topics`. `lessonShelves` puts every lesson once in the chapter of its first topic, for the Lessons tab. `studyPlan` puts each topic beside its lessons and slides, for the Syllabus tab. A lesson that names no topic of the syllabus is in "More lessons", and shows its own names.
 - A syllabus can change while other series and the question bank still use the old one. A lesson keeps its names in both, `topics` and `before`, and the syllabus on the page decides which of them count. When a name could mean two topics, it means none.
 - A lesson card marks a topic only when it is learned.
 - Saving a course joins the lines of its syllabus that end in the middle of a sentence (`unwrapLines`). Text copied from a PDF has such lines, and they would cut topics in two. Marks and slides follow the topics.
 - The picture of a lesson is the drawing that most of its lines point at, at its fullest moment. `components/lessons/lesson-picture.tsx` draws it, so a new lesson needs no picture of its own.
 - The first finished lesson that names a whole topic ticks it as learned. Where a missing full stop joined two topics, it takes a lesson for each part. `lib/lessons/topics.ts` has the rules. A student can also tick a topic by hand.
 - Starting a lesson starts the focus timer for its course, once for each visit. A timer that runs goes on, and a paused one goes on from where it was. The minute of a lesson that came back does not start it.
-- Today recommends lessons with `lib/lessons/next.ts`. The question bank lists the lessons of a course too, and offers those about the question on the page.
+- Today recommends lessons with `lib/lessons/next.ts`. The question bank links to the lessons of a course, and offers those about the question on the page.
 - The first lesson, `equation-to-circuit`, has a stage and circuits of its own in `components/lessons/`.
 
 `node scripts/lessons/check.mjs` finds mistakes in all lessons: topics that are not in the syllabus, lines that are too long, cues to parts that don't exist, words that leave a drawing or lie on each other, plays that can't be won, questions without a right answer. With `--sheet` it draws every line on one picture. The tests run the same checks.

@@ -12,7 +12,7 @@ import { openSolutions } from "@/lib/questions/community";
 import { questionHref } from "@/lib/questions/marking";
 import type { PracticeQuestion, Solution } from "@/lib/questions/practice";
 import { About, NumberAnswer, Options } from "./question-card";
-import { ReportAnswer, ReportMistake } from "./report";
+import { BetaNote, ReportAnswer, ReportMistake } from "./report";
 import SaveButton from "./save-button";
 
 /** Many questions under each other, with their solutions closed at first. */
@@ -69,6 +69,11 @@ export default function ReadList({
         </Button>
       </div>
       <ActionError error={action.error} />
+      {open.size > 0 && (
+        <div className="pt-4">
+          <BetaNote />
+        </div>
+      )}
       <ol className="divide-line border-line grid grid-cols-1 divide-y border-b">
         {questions.map((question, i) => {
           const { id, kind, body, held } = question;

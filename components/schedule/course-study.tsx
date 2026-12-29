@@ -3,14 +3,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ChevronDown, FileText, Play } from "lucide-react";
+import { FileText, Play } from "lucide-react";
 import { TopicMark } from "@/components/shared/topic-row";
-import { Button } from "@/components/ui/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 import type {
   StudyChapter,
   StudyLesson,
@@ -23,7 +17,11 @@ import { counted } from "@/lib/schedule/names";
 import type { TopicStudy } from "@/lib/schedule/topics";
 import { cn } from "@/lib/utils";
 import ActionError from "./action-error";
+import Chapters from "./chapters";
 import { useScheduleAction } from "./use-schedule-action";
+
+const hint =
+  "A finished lesson ticks its topics. Tick the ones you already know yourself.";
 
 /**
  * The syllabus of a course, by chapter. Each topic stands beside the lessons
@@ -77,7 +75,6 @@ export default function CourseStudy({
     const chapter = wanted ? chapterOf(wanted) : -1;
     if (chapter >= 0) setOpen(new Set(open).add(chapter));
   }
-  const all = open.size === chapters.length;
   useEffect(() => {
     if (!wanted) return;
     // A chapter that was closed is on the page one moment later.
@@ -120,59 +117,23 @@ export default function CourseStudy({
 
   return (
     <div data-guide="syllabus" className="flex flex-col gap-3">
-      {(tick || chapters.length > 1) && (
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
-          <p className="text-muted-foreground text-sm">
-            {tick &&
-              "A finished lesson ticks its topics. Tick the ones you already know yourself."}
-          </p>
-          {chapters.length > 1 && (
-            <Button
-              variant="ghost"
-              className="text-action -mx-3 px-3"
-              onClick={() => setOpen(new Set(all ? [] : chapters.keys()))}
-            >
-              {all ? "Close all" : "Open all"}
-            </Button>
-          )}
-        </div>
+      {tick && chapters.length === 1 && (
+        <p className="text-muted-foreground text-sm">{hint}</p>
       )}
       <ActionError error={action.error} />
       {chapters.length > 1 ? (
-        <div className="border-line divide-line divide-y border-y">
-          {chapters.map((chapter, i) => (
-            <Collapsible
-              key={chapter.units[0]?.topics[0]?.key ?? chapter.title}
-              open={open.has(i)}
-              onOpenChange={(next) =>
-                setOpen((now) => {
-                  const rest = new Set(now);
-                  if (next) rest.add(i);
-                  else rest.delete(i);
-                  return rest;
-                })
-              }
-            >
-              <h2>
-                <CollapsibleTrigger className="group/chapter hover:bg-muted flex min-h-14 w-full items-center gap-3 py-3 text-left text-base lg:px-2">
-                  <ChevronDown
-                    aria-hidden
-                    className="size-4 shrink-0 -rotate-90 transition-transform group-data-[state=open]/chapter:rotate-0 motion-reduce:transition-none"
-                  />
-                  <span className="min-w-0 flex-1 font-semibold wrap-anywhere">
-                    {chapter.title}
-                  </span>
-                  <span className="text-muted-foreground shrink-0 text-sm tabular-nums">
-                    {progress(chapter)}
-                  </span>
-                </CollapsibleTrigger>
-              </h2>
-              <CollapsibleContent className="lg:pl-7">
-                {units(chapter)}
-              </CollapsibleContent>
-            </Collapsible>
-          ))}
-        </div>
+        <Chapters
+          chapters={chapters.map((chapter) => ({
+            key: chapter.units[0]?.topics[0]?.key ?? chapter.title,
+            title: chapter.title,
+            progress: progress(chapter),
+            content: units(chapter),
+          }))}
+          open={open}
+          onOpen={setOpen}
+          note={tick && hint}
+          className="lg:pl-7"
+        />
       ) : (
         <div className="border-line border-b *:*:first:border-t-0">
           {units(chapters[0])}

@@ -43,6 +43,9 @@ export default function SendChallenge({
   name,
   small,
   className,
+  open,
+  onOpenChange,
+  onClosed,
   ...start
 }: Start & {
   /** Who it is for, when that is one person. */
@@ -50,27 +53,41 @@ export default function SendChallenge({
   /** Only the picture on phones, where there is no room for the word. */
   small?: boolean;
   className?: string;
+  /** Whether it is open, when something else opens it. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Gives the focus back to what opened it. */
+  onClosed?: () => void;
 }) {
   const early = () => void loadOptions();
   return (
-    <Sheet>
-      <SheetTrigger asChild>
-        <Button
-          variant="outline"
-          data-guide="challenge"
-          aria-label={name && "Challenge " + name}
-          title={small ? "Challenge" : undefined}
-          className={cn(small && "max-sm:size-11 max-sm:p-0", className)}
-          onPointerEnter={early}
-          onFocus={early}
-        >
-          <Swords aria-hidden />
-          <span className={small ? "max-sm:sr-only" : undefined}>
-            Challenge
-          </span>
-        </Button>
-      </SheetTrigger>
-      <SheetContent className="sm:max-w-lg">
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      {open === undefined && (
+        <SheetTrigger asChild>
+          <Button
+            variant="outline"
+            data-guide="challenge"
+            aria-label={name && "Challenge " + name}
+            title={small ? "Challenge" : undefined}
+            className={cn(small && "max-sm:size-11 max-sm:p-0", className)}
+            onPointerEnter={early}
+            onFocus={early}
+          >
+            <Swords aria-hidden />
+            <span className={small ? "max-sm:sr-only" : undefined}>
+              Challenge
+            </span>
+          </Button>
+        </SheetTrigger>
+      )}
+      <SheetContent
+        className="sm:max-w-lg"
+        onCloseAutoFocus={(event) => {
+          if (!onClosed) return;
+          event.preventDefault();
+          onClosed();
+        }}
+      >
         <SheetHeader>
           <SheetTitle>Challenge classmates</SheetTitle>
           <SheetDescription>

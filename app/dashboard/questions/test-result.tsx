@@ -17,7 +17,7 @@ import type {
 import { cn } from "@/lib/utils";
 import LateAnswers from "./late-answers";
 import { About, NumberAnswer, Options } from "./question-card";
-import { FixNotice, ReportAnswer, ReportMistake } from "./report";
+import { BetaNote, FixNotice, ReportAnswer, ReportMistake } from "./report";
 import SaveButton from "./save-button";
 
 /** A finished test: the marks, and the solution of every question. */
@@ -51,6 +51,7 @@ export default function TestResult({
       />
       <LateAnswers id={`test ${test.id} ${test.roll}`} />
       {children}
+      {marks && <BetaNote />}
       <ol className="divide-line border-line grid grid-cols-1 divide-y border-y">
         {test.questions.map((question, i) => (
           <SolvedQuestion

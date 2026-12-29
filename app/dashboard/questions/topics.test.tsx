@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import curriculum from "@/data/curriculum.json";
-import { lessonsOf, STEPS, type Step } from "@/lib/lessons/lessons";
 import { splitSyllabus } from "@/lib/schedule/syllabus";
-import { LearnFrom, lessonCounts, Lessons } from "./lessons";
+import { LearnFrom, lessonCounts, lessonsHref } from "./lessons";
 import Options from "./options";
 import PickTopics from "./pick-topics";
 
@@ -84,40 +83,15 @@ const course = { code: "EEE 2287", type: "theory" as const, level: "2-2" };
 const chapters = splitSyllabus(
   curriculum.find(({ code }) => code === course.code)!.syllabus,
 );
-const [first, second] = lessonsOf(course.code);
 
-it("lists each lesson of a course once, with how far it is", () => {
-  const steps = new Map<string, Step[]>([
-    [first.id, [...STEPS]],
-    [second.id, ["watch"]],
-  ]);
-  render(<Lessons course={course} chapters={chapters} steps={steps} />);
-  const links = screen.getAllByRole("link");
-  expect(links).toHaveLength(lessonsOf(course.code).length);
-  for (const link of links)
-    expect(link.querySelector(".lucide-play")).toBeTruthy();
-  const row = (title: string) =>
-    links.find(({ textContent }) => textContent?.includes(title))!;
-  expect(within(row(first.title)).getByText("Done")).toBeTruthy();
-  expect(within(row(second.title)).getByText("1 of 3 steps")).toBeTruthy();
-  const query = new URL(row(first.title).getAttribute("href")!, "http://x");
+it("leads to the lessons on the page of the course", () => {
+  const query = new URL(lessonsHref(course), "http://x");
   expect(query.pathname).toBe("/dashboard/theories");
   expect(Object.fromEntries(query.searchParams)).toEqual({
     course: course.code,
     level: course.level,
-    lesson: first.id,
+    tab: "lessons",
   });
-});
-
-it("says so when a course has no lessons", () => {
-  render(
-    <Lessons
-      course={{ ...course, code: "HUM 1101" }}
-      chapters={[]}
-      steps={new Map()}
-    />,
-  );
-  expect(screen.getByText("This course has no lessons yet.")).toBeTruthy();
 });
 
 it("offers the lessons about the topics that are practised", () => {

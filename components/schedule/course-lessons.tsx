@@ -9,9 +9,16 @@ import { lessonsOf } from "@/lib/lessons/lessons";
 import type { Shelf, StudyLesson } from "@/lib/lessons/study-plan";
 import type { TopicStudy } from "@/lib/schedule/topics";
 import { cn } from "@/lib/utils";
+import { FoldedChapters } from "./chapters";
 import Meter from "./meter";
 
-/** The lessons of a course by chapter, each with its picture and its topics. */
+/** So few lessons are all open, whatever chapter they are in. */
+const FEW = 6;
+
+/**
+ * The lessons of a course by chapter, each with its picture and its topics.
+ * Only the chapter to go on with is open at first.
+ */
 export default function CourseLessons({
   course,
   shelves,
@@ -77,28 +84,47 @@ export default function CourseLessons({
         )}
       </div>
       {children}
-      {shelves.map(({ title, lessons }) => (
-        <section key={title} aria-label={title} className="grid gap-4">
-          <h2
-            className={
-              // One title for all of them would only repeat the tab.
-              shelves.length === 1
-                ? "sr-only"
-                : "text-section flex flex-wrap items-baseline justify-between gap-x-4"
-            }
-          >
-            {title}
-            <span className="text-muted-foreground text-sm font-normal tabular-nums">
-              {finished(lessons)} of {lessons.length} done
-            </span>
+      {shelves.length > 1 ? (
+        <FoldedChapters
+          chapters={shelves.map(({ title, lessons }) => ({
+            key: title,
+            title,
+            progress: progress(lessons),
+            content: grid(lessons),
+          }))}
+          first={
+            all.length <= FEW
+              ? [...shelves.keys()]
+              : shelves.flatMap(({ lessons }, i) =>
+                  lessons.some(({ id }) => id === next?.id) ? [i] : [],
+                )
+          }
+          className="pt-3 pb-8"
+        />
+      ) : (
+        <section aria-label={shelves[0].title}>
+          {/* One title for all of them would only repeat the tab. */}
+          <h2 className="sr-only">
+            {shelves[0].title}
+            <span>{progress(shelves[0].lessons)}</span>
           </h2>
-          <ul className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-            {lessons.map(card)}
-          </ul>
+          {grid(shelves[0].lessons)}
         </section>
-      ))}
+      )}
     </>
   );
+
+  function progress(lessons: StudyLesson[]) {
+    return `${finished(lessons)} of ${lessons.length} done`;
+  }
+
+  function grid(lessons: Shelf["lessons"]) {
+    return (
+      <ul className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+        {lessons.map(card)}
+      </ul>
+    );
+  }
 
   function card({
     id,

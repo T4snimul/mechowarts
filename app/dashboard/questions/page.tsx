@@ -1,5 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowLeft, ArrowRight, Search as SearchIcon } from "lucide-react";
 import SendChallenge from "@/components/challenges/send-challenge";
 import EmptyNote from "@/components/shared/empty-note";
@@ -40,7 +41,7 @@ import {
 } from "@/lib/questions/practice";
 import { listChallenges, loadChallenge } from "@/lib/challenges/data";
 import { challengeHref } from "@/lib/challenges/rules";
-import { loadSteps } from "@/lib/lessons/data";
+import { lessonsOf } from "@/lib/lessons/lessons";
 import { counted } from "@/lib/schedule/names";
 import { getScheduleAccess, type ScheduleAccess } from "@/lib/schedule/access";
 import { formatShortDate, todayInDhaka } from "@/lib/schedule/dates";
@@ -54,7 +55,7 @@ import Challenge, {
 } from "./challenge";
 import CoursePicker from "./course-picker";
 import Gist from "./gist";
-import { LearnFrom, lessonCounts, Lessons } from "./lessons";
+import { LearnFrom, lessonCounts, lessonsHref } from "./lessons";
 import MistakeList from "./mistakes";
 import Options from "./options";
 import PickTopics from "./pick-topics";
@@ -499,16 +500,17 @@ function Steps({ back, next }: { back: string | false; next: string | false }) {
   );
 }
 
-/** On a phone it is one button, which grows when it is pressed. */
+/** It is one button, which grows when it is pressed. */
 function SearchBox({ course, text }: { course?: string; text?: string }) {
   return (
     <Form
       action={QUESTIONS}
       role="search"
       className={cn(
-        "relative w-full sm:w-72",
-        !text &&
-          "max-sm:w-11 max-sm:shrink-0 max-sm:focus-within:w-3/5 max-sm:has-[[type=search]:not(:placeholder-shown)]:w-3/5",
+        "relative",
+        text
+          ? "w-full sm:w-72"
+          : "w-11 shrink-0 focus-within:w-3/5 has-[[type=search]:not(:placeholder-shown)]:w-3/5 sm:focus-within:w-72 sm:has-[[type=search]:not(:placeholder-shown)]:w-72",
       )}
       data-guide="search-questions"
     >
@@ -526,7 +528,11 @@ function SearchBox({ course, text }: { course?: string; text?: string }) {
         placeholder="Search all questions"
         enterKeyHint="search"
         maxLength={80}
-        className="pl-9 max-sm:not-focus:pr-0 max-sm:not-focus:placeholder:text-transparent"
+        title="Search all questions"
+        className={cn(
+          "pl-9",
+          !text && "not-focus:pr-0 not-focus:placeholder:text-transparent",
+        )}
       />
     </Form>
   );
@@ -637,13 +643,14 @@ async function Bank({
         )}
       </>
     );
-  const view = ["lessons", "papers", "yours"].includes(params.view ?? "")
+  // The lessons were a view of this page before.
+  if (params.view === "lessons") redirect(lessonsHref(course));
+  const view = ["papers", "yours"].includes(params.view ?? "")
     ? params.view
     : undefined;
-  const [{ topics, rows, chapters }, tests, steps] = await Promise.all([
+  const [{ topics, rows, chapters }, tests] = await Promise.all([
     courseQuestions(access, code),
     view === "yours" ? listMocks(access) : [],
-    view === "lessons" ? loadSteps(access) : null,
   ]);
   const papers = papersOf(rows);
   const tried = rows.filter((row) => row.right !== null).length;
@@ -653,6 +660,7 @@ async function Bank({
   const since = openedNow();
   const parts = partsOf(topics, rows);
   const lessons = lessonCounts(code, chapters);
+  const toLearn = lessonsOf(code).length;
   const turns = challenges.filter(isTurn).length;
   /** The names of the topics that have some of these questions. */
   const topicsWith = (some: typeof rows) => [
@@ -676,7 +684,6 @@ async function Bank({
               ? `You tried ${tried} of ${many(rows.length)}`
               : `${many(rows.length)} to practise`
           }
-          detail="This is a beta, so some answers may still be wrong. Report one and you earn XP."
         />
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild className="max-sm:w-full">
@@ -701,7 +708,6 @@ async function Bank({
               }))}
             className="max-sm:flex-1"
           />
-          <SendChallenge course={code} className="max-sm:flex-1" />
         </div>
       </div>
       <div className="no-scrollbar -mx-4.5 overflow-x-auto px-4.5 whitespace-nowrap *:w-max lg:mx-0 lg:px-0">
@@ -711,7 +717,6 @@ async function Bank({
           links={[
             { label: "Topics", view: undefined },
             { label: "Past papers", view: "papers" },
-            { label: "Lessons", view: "lessons" },
             { label: turns ? `Yours ${turns}` : "Yours", view: "yours" },
           ].map((link) => ({
             label: link.label,
@@ -746,7 +751,7 @@ async function Bank({
             <ListRow
               href={questionsHref({ course: code, view: "challenges" })}
               title={own.challenges}
-              detail="The same questions for you and your classmates"
+              detail="Send one, or see how yours went"
               aside={
                 turns ? (
                   <span className="text-action font-semibold">
@@ -770,9 +775,15 @@ async function Bank({
       )}
       {!view && (
         <div className="flex items-center justify-between gap-4">
-          <p className="text-muted-foreground text-base">
-            Open a topic, or practise several together.
-          </p>
+          {toLearn ? (
+            <Link href={lessonsHref(course)} className="section-link text-base">
+              See its {counted(toLearn, "lesson")}
+            </Link>
+          ) : (
+            <p className="text-muted-foreground text-base">
+              Open a topic, or practise several together.
+            </p>
+          )}
           <PickTopics
             key={"topics " + code}
             course={code}
@@ -833,7 +844,6 @@ async function Bank({
             )
           );
         })}
-      {steps && <Lessons course={course} chapters={chapters} steps={steps} />}
     </>
   );
 }

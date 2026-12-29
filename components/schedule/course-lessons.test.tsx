@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 import curriculum from "@/data/curriculum.json";
 import { lessons, lessonsOf, STEPS, type Step } from "@/lib/lessons/lessons";
@@ -35,6 +36,8 @@ const show = (
       <p>To go over again</p>
     </CourseLessons>,
   );
+const openAll = () =>
+  userEvent.click(screen.getByRole("button", { name: "Open all" }));
 const card = (title: string) =>
   within(
     screen
@@ -42,7 +45,23 @@ const card = (title: string) =>
       .closest<HTMLElement>("li")!,
   );
 
-it("shows each lesson with its picture, how far it is and its topics", () => {
+it("opens only the chapter of the next lesson", () => {
+  const shelves = lessonShelves(code, chapters, new Map());
+  const at = shelves.findIndex(({ lessons }) =>
+    lessons.some(({ id }) => id === second.id),
+  );
+  show(code, new Map<string, Step[]>([[second.id, ["watch"]]]));
+  expect(
+    screen
+      .getAllByRole("button", { name: /of \d+ done$/ })
+      .map((button) => button.getAttribute("aria-expanded")),
+  ).toEqual(shelves.map((_, i) => String(i === at)));
+  expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(
+    shelves[at].lessons.length,
+  );
+});
+
+it("shows each lesson with its picture, how far it is and its topics", async () => {
   const known = lessonShelves(code, chapters, new Map())[0].lessons[0]
     .topics[0];
   const { container } = show(
@@ -53,6 +72,7 @@ it("shows each lesson with its picture, how far it is and its topics", () => {
     ]),
     new Map([[known.key!, "Learned" as const]]),
   );
+  await openAll();
   expect(
     container.querySelectorAll("li svg[viewBox='0 -14 680 434']").length,
   ).toBe(lessonsOf(code).length);
@@ -80,7 +100,7 @@ it("shows each lesson with its picture, how far it is and its topics", () => {
   expect(screen.getByText("To go over again")).toBeTruthy();
 });
 
-it("names each topic once, and marks only those that are learned", () => {
+it("names each topic once, and marks only those that are learned", async () => {
   // The way it was typed for one series, with lines that break in a topic.
   const typed = splitSyllabus(
     "Transformer: Equivalent circuit, Single and three phase transformer,\n" +
@@ -95,6 +115,7 @@ it("names each topic once, and marks only those that are learned", () => {
       study={new Map([[typed[0].topics[0].key, "Learned" as const]])}
     />,
   );
+  await openAll();
   for (const list of screen.getAllByRole("list", { name: "Topics" })) {
     const names = within(list)
       .getAllByRole("listitem")

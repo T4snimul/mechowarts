@@ -14,6 +14,7 @@ import SchedulePickers from "./schedule-pickers";
 import LevelPicker from "./level-picker";
 import { asc, eq, inArray } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
+import CourseActions from "./course-actions";
 import CourseBooks from "./course-books";
 import { curriculum, courses, courseBooks } from "@/db/schema";
 import {
@@ -433,6 +434,9 @@ export default async function CourseResourceView({
     );
     const done = steps ?? new Map();
     const plan = studyPlan(c.code, chapters, courseSlides, done, study);
+    const focus = "/dashboard/pomodoro?course=" + localIds[0];
+    const playable =
+      type === "theory" && !closedToGuest("/dashboard/questions");
     const calendar =
       here && "id" in c
         ? "/dashboard/schedule/class-routine?" +
@@ -477,18 +481,23 @@ export default async function CourseResourceView({
             actions={
               (own || editors) && (
                 <>
-                  {own && (
-                    <Button asChild variant={plan.next ? "outline" : "default"}>
-                      <Link href={"/dashboard/pomodoro?course=" + localIds[0]}>
-                        <Timer aria-hidden /> Start focus
-                      </Link>
-                    </Button>
-                  )}
                   {own &&
-                    type === "theory" &&
-                    !closedToGuest("/dashboard/questions") && (
-                      <SendChallenge course={c.code} />
-                    )}
+                    // A lesson starts the timer by itself.
+                    (plan.next && playable ? (
+                      <CourseActions course={c.code} focus={focus} />
+                    ) : (
+                      <>
+                        <Button
+                          asChild
+                          variant={plan.next ? "outline" : "default"}
+                        >
+                          <Link href={focus}>
+                            <Timer aria-hidden /> Start focus
+                          </Link>
+                        </Button>
+                        {playable && <SendChallenge course={c.code} />}
+                      </>
+                    ))}
                   {editors}
                 </>
               )

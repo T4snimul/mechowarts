@@ -6,6 +6,7 @@ import { ImagePlus, X } from "lucide-react";
 import { useAskFirst } from "@/components/shared/use-ask-first";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
 import {
   Sheet,
   SheetBody,
@@ -266,6 +267,13 @@ function Chosen({ code, onDone }: { code: string; onDone: () => void }) {
         </ul>
         {!!items.length && (
           <SheetFooter>
+            {sent && (
+              <Progress
+                aria-label="Photos added"
+                value={sent.done}
+                max={sent.all}
+              />
+            )}
             <Button disabled={busy}>
               {sent
                 ? `Adding ${Math.min(sent.done + 1, sent.all)} of ${sent.all}…`

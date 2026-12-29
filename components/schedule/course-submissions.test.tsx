@@ -171,8 +171,15 @@ it("takes the deadline from a teaching week and a day, or from a date", async ()
 it("tries only the PDFs again that failed, without a second submission", async () => {
   const user = userEvent.setup();
   send.mockImplementationOnce(async () => Response.json({ ok: true }));
-  send.mockImplementationOnce(async () =>
-    Response.json({ error: "There is no room." }, { status: 409 }),
+  let refuse = () => {};
+  send.mockImplementationOnce(
+    () =>
+      new Promise((answer) => {
+        refuse = () =>
+          answer(
+            Response.json({ error: "There is no room." }, { status: 409 }),
+          );
+      }),
   );
   render(show([], true));
   await user.click(screen.getByRole("button", { name: "Add submission" }));
@@ -184,9 +191,14 @@ it("tries only the PDFs again that failed, without a second submission", async (
   ]);
   const save = screen.getByRole("button", { name: "Save submission" });
   await user.click(save);
+  await screen.findByRole("button", { name: "Adding PDF 2 of 2…" });
+  const bar = screen.getByRole("progressbar", { name: "PDFs added" });
+  expect(bar.getAttribute("aria-valuenow")).toBe("1");
+  refuse();
   expect(
     await screen.findByText(/is saved, but b.pdf is not. There is no room./),
   ).toBeTruthy();
+  expect(screen.queryByRole("progressbar")).toBeNull();
   expect(refresh).toHaveBeenCalled();
   await user.click(save);
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

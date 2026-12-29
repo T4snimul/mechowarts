@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import {
   deleteSubmissionAction,
@@ -399,7 +400,8 @@ function SubmissionEditor({
   const [removed, setRemoved] = useState<string[]>([]);
   const [added, setAdded] = useState<File[]>([]);
   const [refused, setRefused] = useState<string[]>([]);
-  const [sending, setSending] = useState("");
+  /** The PDF that is on its way now, counted from 0. */
+  const [sending, setSending] = useState<number>();
   const latest = submissions.find(({ id, key }) =>
     known ? id === known.id : key === submission?.key,
   );
@@ -452,11 +454,11 @@ function SubmissionEditor({
     setRemoved([]);
     // One after the other, so that they keep their order.
     for (const [index, file] of added.entries()) {
-      setSending(`Adding PDF ${index + 1} of ${added.length}…`);
+      setSending(index);
       const problem = await sendPdf(id, file);
       if (!problem) continue;
       setAdded(added.slice(index));
-      setSending("");
+      setSending(undefined);
       router.refresh();
       return {
         ok: false,
@@ -618,6 +620,13 @@ function SubmissionEditor({
                 : action.error
             }
           />
+          {action.pending && sending !== undefined && (
+            <Progress
+              aria-label="PDFs added"
+              value={sending}
+              max={added.length}
+            />
+          )}
           <DialogFooter>
             <DialogClose asChild>
               <Button
@@ -630,7 +639,11 @@ function SubmissionEditor({
               </Button>
             </DialogClose>
             <Button type="submit" size="sm" disabled={action.pending}>
-              {action.pending ? sending || "Saving…" : "Save submission"}
+              {!action.pending
+                ? "Save submission"
+                : sending === undefined
+                  ? "Saving…"
+                  : `Adding PDF ${sending + 1} of ${added.length}…`}
             </Button>
           </DialogFooter>
         </form>

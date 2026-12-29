@@ -161,10 +161,19 @@ it("sends chosen photos and keeps the ones that did not arrive", async () => {
 
   const answer = (ok: boolean, error?: string) =>
     ({ ok, json: async () => ({ error }) }) as Response;
+  let refuse = () => {};
   vi.mocked(fetch)
     .mockResolvedValueOnce(answer(true))
-    .mockResolvedValueOnce(answer(false, "This photo is too big."));
+    .mockImplementationOnce(
+      () =>
+        new Promise((done) => {
+          refuse = () => done(answer(false, "This photo is too big."));
+        }),
+    );
   await user.click(panel.getByRole("button", { name: "Add 2 photos" }));
+  const bar = await panel.findByRole("progressbar", { name: "Photos added" });
+  await vi.waitFor(() => expect(bar.getAttribute("aria-valuenow")).toBe("1"));
+  refuse();
   expect(await panel.findByText("This photo is too big.")).toBeTruthy();
   const sent = vi.mocked(fetch).mock.calls[0][1]!.body as FormData;
   expect(Object.fromEntries(sent)).toMatchObject({
@@ -172,6 +181,7 @@ it("sends chosen photos and keeps the ones that did not arrive", async () => {
     caption: "Main gate",
     takenOn: "2025-03-14",
   });
+  expect(bar.isConnected).toBe(false);
   // Only the one that failed is still there, to try again.
   expect(panel.queryByLabelText("Caption for one.jpg")).toBeNull();
   vi.mocked(fetch).mockResolvedValueOnce(answer(true));

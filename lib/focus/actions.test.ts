@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import { focusSessions, studentPlacements } from "@/db/schema";
 import { todayInDhaka } from "@/lib/schedule/dates";
-import { addSession, changeTimer, removeSession } from "./actions";
+import { addSession, changeTimer, editSession, removeSession } from "./actions";
 import { focusingNow, focusToday, recentSessions } from "./data";
 
 const state = vi.hoisted(() => ({ db: null as unknown, roll: "", series: "" }));
@@ -144,6 +144,7 @@ it.runIf(process.env.FOCUS_DB_TEST)(
 
 const session = (minutes: number, manual = false) => ({
   id: String(minutes),
+  courseId: null,
   course: null,
   minutes,
   manual,
@@ -180,6 +181,18 @@ it("only adds a session of the last seven days that is over", async () => {
   expect(await add(-1, "later")).toMatch(/Give a day, a time/);
   await expect(removeSession("9908002", "any")).rejects.toThrow(
     "Sign in again",
+  );
+  const change = {
+    courseId: null,
+    minutes: 25,
+    date: todayInDhaka(new Date(Date.now() - 7 * 24 * 60 * MINUTE)),
+    time: "00:00",
+  };
+  await expect(editSession("9908002", "any", change)).rejects.toThrow(
+    "Sign in again",
+  );
+  expect(await editSession("9908001", "any", change)).toBe(
+    "Only the last seven days can be changed.",
   );
 });
 
@@ -246,10 +259,33 @@ it.runIf(process.env.FOCUS_DB_TEST)(
         ]);
         expect(saved[2]).toMatchObject({ date: yesterday, time: "14:05" });
 
-        // Nobody else can delete it.
+        const read = async (id: string) =>
+          (await recentSessions(roll)).find((one) => one.id === id)!;
+        const edit = async (id: string, part: { minutes?: number }) => {
+          const { courseId, minutes, date, time } = await read(id);
+          const typed = { courseId, minutes, date, time, ...part };
+          return editSession(state.roll, id, typed);
+        };
+        // Less time is still the time of the timer. More of it is not.
+        expect(await edit(running, { minutes: 10 })).toBe("");
+        expect(await read(running)).toMatchObject({
+          minutes: 10,
+          manual: false,
+        });
+        expect(await edit(running, { minutes: 11 })).toBe("");
+        expect(await read(running)).toMatchObject({
+          minutes: 11,
+          manual: true,
+        });
+
+        // Nobody else can change or delete it.
         state.roll = "9908002";
+        expect(await edit(paused, { minutes: 1 })).toBe(
+          "That session is not there any more.",
+        );
         await removeSession("9908002", paused);
         state.roll = roll;
+        expect((await read(paused)).minutes).toBe(90);
         expect(await recentSessions(roll)).toHaveLength(3);
         await removeSession(roll, paused);
         expect(await recentSessions(roll)).toHaveLength(2);

@@ -27,6 +27,8 @@ import { cn } from "@/lib/utils";
 const PAGE = "/dashboard/pomodoro";
 /** How far one press of an arrow key moves it. */
 const STEP = 24;
+/** A finger that presses may slip this far, in pixels, before it drags. */
+const SLIP = 4;
 const arrows: Record<string, [right: number, bottom: number]> = {
   ArrowLeft: [STEP, 0],
   ArrowRight: [-STEP, 0],
@@ -57,6 +59,8 @@ export default function FocusWindow({
     undefined,
   );
   const [moving, setMoving] = useState<{ right: number; bottom: number }>();
+  /** The press that just ended moved it, so it is not a click. */
+  const dragged = useRef(false);
   useEffect(restoreWindow, []);
 
   // Until the browser has its own copy of the timer, there is no page to be on.
@@ -75,16 +79,18 @@ export default function FocusWindow({
   const drag = {
     onPointerDown: (event: PointerEvent) => {
       if (event.button) return;
+      dragged.current = false;
       held.current = { x: event.clientX, y: event.clientY, ...here() };
       event.currentTarget.setPointerCapture(event.pointerId);
     },
     onPointerMove: ({ clientX, clientY }: PointerEvent) => {
       const from = held.current;
-      if (from)
-        setMoving({
-          right: from.right - (clientX - from.x),
-          bottom: from.bottom - (clientY - from.y),
-        });
+      if (!from) return;
+      const x = clientX - from.x;
+      const y = clientY - from.y;
+      if (!dragged.current && Math.hypot(x, y) < SLIP) return;
+      dragged.current = true;
+      setMoving({ right: from.right - x, bottom: from.bottom - y });
     },
     onLostPointerCapture: () => {
       held.current = undefined;
@@ -108,6 +114,10 @@ export default function FocusWindow({
   };
   const place = moving ?? saved.place;
   const paused = !!session && !session.endsAt;
+  // How much of the screen it needs to stay in view: less while it is hidden.
+  const [width, height] = saved.hidden
+    ? ["8rem", "3.5rem"]
+    : ["15rem", "8.5rem"];
   const time = <span className="tabular-nums">{countdown(left)}</span>;
 
   return createPortal(
@@ -119,8 +129,8 @@ export default function FocusWindow({
       style={
         place && {
           top: "auto",
-          right: `clamp(0.5rem, ${place.right}px, 100vw - 15rem)`,
-          bottom: `clamp(0.5rem, ${place.bottom}px, 100dvh - 8.5rem)`,
+          right: `clamp(0.5rem, ${place.right}px, 100vw - ${width})`,
+          bottom: `clamp(0.5rem, ${place.bottom}px, 100dvh - ${height})`,
         }
       }
       className="focus-window fixed z-40"
@@ -128,9 +138,18 @@ export default function FocusWindow({
       {saved.hidden ? (
         <Button
           variant="outline"
-          className="rounded-full text-base shadow-lg"
+          className={cn(
+            "touch-none rounded-full text-base shadow-lg",
+            moving && "cursor-grabbing",
+          )}
           aria-label="Show the timer"
-          onClick={() => setWindow({ ...saved, hidden: false })}
+          title="Press to show, drag to move"
+          {...drag}
+          onClick={(event) => {
+            // A key press is always a click, and has no `detail`.
+            if (dragged.current && event.detail) return;
+            setWindow({ ...saved, hidden: false });
+          }}
         >
           {paused ? <Pause aria-hidden /> : <Timer aria-hidden />}
           {time}

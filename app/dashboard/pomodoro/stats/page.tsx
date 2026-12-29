@@ -141,7 +141,7 @@ export default async function FocusStatsPage() {
           Your sessions
         </h2>
         <p className="text-muted-foreground mb-4 text-sm">
-          The last seven days. Add what the timer missed, or delete what is
+          The last seven days. Add what the timer missed, or correct what is
           wrong.
         </p>
         <Sessions

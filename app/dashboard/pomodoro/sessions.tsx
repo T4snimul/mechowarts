@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { useRef, useState, useTransition, type ReactElement } from "react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import Choice from "@/components/shared/choice";
 import ConfirmAction from "@/components/shared/confirm-action";
 import { Button } from "@/components/ui/button";
@@ -16,9 +16,14 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { addSession, removeSession } from "@/lib/focus/actions";
+import { addSession, editSession, removeSession } from "@/lib/focus/actions";
 import type { RecentSession, tags } from "@/lib/focus/data";
-import { duration, LONGEST_ADDED, RECENT_DAYS } from "@/lib/focus/format";
+import {
+  duration,
+  keepsXp,
+  LONGEST_ADDED,
+  RECENT_DAYS,
+} from "@/lib/focus/format";
 import {
   addDays,
   formatDateLabel,
@@ -36,20 +41,48 @@ function dayName(date: string, today: string) {
   return formatDateLabel(date).replace(/ \d{4}$/, "");
 }
 
-function AddSession({ roll, courses }: { roll: string; courses: Courses }) {
+/** The form of one session: a new one, or the `session` to correct. */
+function SessionForm({
+  roll,
+  courses,
+  session,
+  children,
+}: {
+  roll: string;
+  courses: Courses;
+  session?: RecentSession;
+  /** The button that opens it. */
+  children: ReactElement;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
+  /** The change takes the XP of a session that the timer counted. */
+  const [losesXp, setLosesXp] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const [pending, start] = useTransition();
-  function add(form: FormData) {
-    const text = (name: string) => String(form.get(name));
+  const read = () => {
+    const data = new FormData(form.current!);
+    const text = (name: string) => String(data.get(name));
+    return {
+      courseId: text("course") || null,
+      minutes: Number(text("minutes")),
+      date: text("date"),
+      time: text("time"),
+    };
+  };
+  function check(part?: { date: string }) {
+    if (!session || session.manual) return;
+    const { minutes, date, time } = { ...read(), ...part };
+    const sameEnd = date === session.date && time === session.time;
+    setLosesXp(!keepsXp(session.minutes, minutes, sameEnd));
+  }
+  function save() {
+    const typed = read();
     start(async () => {
-      const problem = await addSession(roll, {
-        courseId: text("course") || null,
-        minutes: Number(text("minutes")),
-        date: text("date"),
-        time: text("time"),
-      }).catch(() => FAILED);
+      const problem = await (
+        session ? editSession(roll, session.id, typed) : addSession(roll, typed)
+      ).catch(() => FAILED);
       setError(problem);
       if (problem) return;
       setOpen(false);
@@ -64,29 +97,30 @@ function AddSession({ roll, courses }: { roll: string; courses: Courses }) {
       onOpenChange={(next) => {
         if (pending) return;
         setError("");
+        setLosesXp(false);
         setOpen(next);
       }}
     >
-      <DialogTrigger asChild>
-        <Button variant="outline">
-          <Plus aria-hidden />
-          Add session
-        </Button>
-      </DialogTrigger>
+      <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add a focus session</DialogTitle>
+          <DialogTitle>
+            {session ? "Edit this session" : "Add a focus session"}
+          </DialogTitle>
           <DialogDescription>
-            For time you studied without the timer. It counts in your stats, but
-            earns no XP.
+            {session
+              ? "Your stats change with it."
+              : "For time you studied without the timer. It counts in your stats, but earns no XP."}
           </DialogDescription>
         </DialogHeader>
         {open && (
           <form
+            ref={form}
             className="grid gap-4"
+            onChange={() => check()}
             onSubmit={(event) => {
               event.preventDefault();
-              add(new FormData(event.currentTarget));
+              save();
             }}
           >
             <div className="grid gap-1">
@@ -96,9 +130,15 @@ function AddSession({ roll, courses }: { roll: string; courses: Courses }) {
                 label="Course"
                 name="course"
                 className="w-full"
+                defaultValue={session?.courseId ?? ""}
                 options={[
                   ["", "General study"],
                   ...courses.map(({ id, code }) => [id, code] as const),
+                  // It may be from the last semester.
+                  ...(session?.courseId &&
+                  !courses.some(({ id }) => id === session.courseId)
+                    ? [[session.courseId, session.course ?? "Course"] as const]
+                    : []),
                 ]}
               />
             </div>
@@ -112,7 +152,7 @@ function AddSession({ roll, courses }: { roll: string; courses: Courses }) {
                 required
                 min={1}
                 max={LONGEST_ADDED}
-                defaultValue={25}
+                defaultValue={session?.minutes ?? 25}
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -123,7 +163,9 @@ function AddSession({ roll, courses }: { roll: string; courses: Courses }) {
                   label="Day"
                   name="date"
                   className="w-full"
-                  defaultValue={today}
+                  defaultValue={session?.date ?? today}
+                  // A menu is no field, so the form doesn't hear of it.
+                  onChange={(date) => check({ date })}
                   options={Array.from({ length: RECENT_DAYS }, (_, i) => {
                     const date = addDays(today, -i);
                     return [date, dayName(date, today)] as const;
@@ -137,17 +179,29 @@ function AddSession({ roll, courses }: { roll: string; courses: Courses }) {
                   name="time"
                   type="time"
                   required
-                  defaultValue={timeInDhaka(new Date())}
+                  defaultValue={session?.time ?? timeInDhaka(new Date())}
                 />
               </div>
             </div>
+            {losesXp && (
+              <p role="status" className="text-muted-foreground text-sm">
+                With more minutes or another time, it counts as added by you and
+                its XP is taken off.
+              </p>
+            )}
             {error && (
               <p role="alert" className="text-destructive text-sm">
                 {error}
               </p>
             )}
             <Button disabled={pending}>
-              {pending ? "Adding…" : "Add session"}
+              {session
+                ? pending
+                  ? "Saving…"
+                  : "Save changes"
+                : pending
+                  ? "Adding…"
+                  : "Add session"}
             </Button>
           </form>
         )}
@@ -185,7 +239,12 @@ export default function Sessions({
   }
   return (
     <div className="grid justify-items-start gap-4">
-      <AddSession roll={roll} courses={courses} />
+      <SessionForm roll={roll} courses={courses}>
+        <Button variant="outline">
+          <Plus aria-hidden />
+          Add session
+        </Button>
+      </SessionForm>
       {failed && (
         <p role="alert" className="text-destructive text-sm">
           {FAILED}
@@ -193,19 +252,34 @@ export default function Sessions({
       )}
       {sessions.length ? (
         <ul className="border-line divide-line w-full divide-y border-y tabular-nums">
-          {sessions.map(({ id, course, minutes, date, time, manual }) => {
+          {sessions.map((session) => {
+            const { id, course, minutes, date, time, manual } = session;
             const name = course ?? "General study";
             const when = dayName(date, today) + ", " + formatTime12(time);
             return (
-              <li key={id} className="flex items-center gap-3 py-2">
-                <span className="min-w-0 flex-1 wrap-anywhere">
+              <li key={id} className="flex items-center py-2">
+                <span className="min-w-0 flex-1 pr-3 wrap-anywhere">
                   <span className="block text-base">{name}</span>
                   <span className="text-muted-foreground block text-sm">
                     {when}
                     {manual && " · Added by you"}
                   </span>
                 </span>
-                <span className="shrink-0 text-sm">{duration(minutes)}</span>
+                <span className="shrink-0 pr-1 text-sm">
+                  {duration(minutes)}
+                </span>
+                <SessionForm roll={roll} courses={courses} session={session}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    disabled={pending}
+                    className="text-muted-foreground"
+                    aria-label={`Edit ${name}, ${when}`}
+                    title="Edit"
+                  >
+                    <Pencil aria-hidden />
+                  </Button>
+                </SessionForm>
                 <ConfirmAction
                   title="Delete this session?"
                   description={

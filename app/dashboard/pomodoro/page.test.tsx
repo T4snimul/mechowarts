@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/focus/actions", () => ({
   changeTimer: vi.fn(),
   addSession: vi.fn(),
+  editSession: vi.fn(),
   removeSession: vi.fn(),
 }));
 vi.mock("@/lib/focus/data", () => ({
@@ -26,6 +27,7 @@ vi.mock("@/lib/focus/data", () => ({
   recentSessions: async () => [
     {
       id: "last",
+      courseId: "one",
       course: "MTE 3101",
       minutes: 25,
       manual: true,

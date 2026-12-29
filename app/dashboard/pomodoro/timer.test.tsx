@@ -16,7 +16,12 @@ import { useFocus } from "@/lib/focus/store";
 import { choose } from "@/test/choose";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("@/lib/focus/actions", () => ({ changeTimer: vi.fn() }));
+vi.mock("@/lib/focus/actions", () => ({
+  changeTimer: vi.fn(),
+  addSession: vi.fn(),
+  editSession: vi.fn(),
+  removeSession: vi.fn(),
+}));
 vi.mock("@/lib/focus/chime", () => ({ prepareChime: vi.fn() }));
 beforeEach(() => {
   localStorage.clear();

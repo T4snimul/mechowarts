@@ -13,6 +13,7 @@ import {
 } from "@/lib/schedule/dates";
 import { endToJoin, running, tags } from "./data";
 import {
+  keepsXp,
   LONGEST,
   LONGEST_ADDED,
   minutesLeft,
@@ -149,12 +150,9 @@ const added = z.object({
   date: z.string().refine(isDateString),
   time: z.string().refine(isTimeString),
 });
-/** Adds a session that the timer missed. Says what is wrong with it, if any. */
-export async function addSession(
-  expectedRoll: string,
-  input: z.input<typeof added>,
-) {
-  const access = await ownAccess(expectedRoll);
+type Added = z.input<typeof added>;
+/** What a student typed in, or what is wrong with it. */
+function readAdded(input: Added) {
   const parsed = added.safeParse(input);
   if (!parsed.success)
     return `Give a day, a time and 1 to ${LONGEST_ADDED} minutes.`;
@@ -164,26 +162,76 @@ export async function addSession(
   if (endsAt > now) return "That time is still to come.";
   if (date < addDays(todayInDhaka(now), 1 - RECENT_DAYS))
     return "Only the last seven days can be changed.";
+  return { courseId, minutes, endsAt };
+}
+const NO_COURSE = "That course is not in your semester any more.";
+const inSemester = async (series: string, courseId: string) =>
+  (await tags(series)).some(({ id }) => id === courseId);
+/** One of the student's own sessions. The running timer is not one. */
+const finished = (roll: string, id: string) =>
+  and(
+    eq(focusSessions.id, z.uuid().parse(id)),
+    eq(focusSessions.roll, roll),
+    lte(focusSessions.endsAt, new Date()),
+  );
+/** Adds a session that the timer missed. Says what is wrong with it, if any. */
+export async function addSession(expectedRoll: string, input: Added) {
+  const access = await ownAccess(expectedRoll);
+  const session = readAdded(input);
+  if (typeof session === "string") return session;
   if (
-    courseId &&
-    !(await tags(access.ownSeries)).some(({ id }) => id === courseId)
+    session.courseId &&
+    !(await inSemester(access.ownSeries, session.courseId))
   )
-    return "That course is not in your semester any more.";
+    return NO_COURSE;
   await getScheduleDb()
     .insert(focusSessions)
-    .values({ roll: expectedRoll, courseId, minutes, endsAt, manual: true });
+    .values({ roll: expectedRoll, ...session, manual: true });
   return "";
+}
+/** Corrects a session. Says what is wrong with the change, if anything. */
+export async function editSession(
+  expectedRoll: string,
+  id: string,
+  input: Added,
+) {
+  const access = await ownAccess(expectedRoll);
+  const session = readAdded(input);
+  if (typeof session === "string") return session;
+  const { courseId, minutes } = session;
+  const own = finished(expectedRoll, id);
+  return getScheduleDb().transaction(async (tx) => {
+    const [old] = await tx
+      .select()
+      .from(focusSessions)
+      .where(own)
+      .for("update");
+    if (!old) return "That session is not there any more.";
+    // A course of the last semester may stay, but not be chosen.
+    if (
+      courseId &&
+      courseId !== old.courseId &&
+      !(await inSemester(access.ownSeries, courseId))
+    )
+      return NO_COURSE;
+    // The form has no seconds, so the same minute is the same time.
+    const sameEnd =
+      Math.floor(old.endsAt!.getTime() / 60_000) ===
+      session.endsAt.getTime() / 60_000;
+    await tx
+      .update(focusSessions)
+      .set({
+        courseId,
+        minutes,
+        endsAt: sameEnd ? old.endsAt : session.endsAt,
+        manual: old.manual || !keepsXp(old.minutes, minutes, sameEnd),
+      })
+      .where(own);
+    return "";
+  });
 }
 /** Deletes one of the student's own sessions. The running timer is not one. */
 export async function removeSession(expectedRoll: string, id: string) {
   await ownAccess(expectedRoll);
-  await getScheduleDb()
-    .delete(focusSessions)
-    .where(
-      and(
-        eq(focusSessions.id, z.uuid().parse(id)),
-        eq(focusSessions.roll, expectedRoll),
-        lte(focusSessions.endsAt, new Date()),
-      ),
-    );
+  await getScheduleDb().delete(focusSessions).where(finished(expectedRoll, id));
 }

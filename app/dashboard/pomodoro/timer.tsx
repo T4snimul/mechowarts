@@ -8,6 +8,7 @@ import {
   Pause,
   Play,
   Share2,
+  Square,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -67,6 +68,26 @@ function RoundButton({
     >
       <span className="bg-action text-on-action group-hover:bg-primary-hover grid size-18 place-items-center rounded-full transition-colors">
         <Icon aria-hidden className="size-7 fill-current" />
+      </span>
+      {label}
+    </button>
+  );
+}
+
+/** A quiet button beside the round one, with its name on the same line. */
+function SideButton({
+  icon: Icon,
+  label,
+  ...props
+}: { icon: LucideIcon; label: string } & React.ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      className="text-muted-foreground hover:text-ink flex flex-col items-center justify-self-center rounded-xl text-sm font-medium transition-colors disabled:opacity-60"
+      {...props}
+    >
+      <span className="grid size-11 place-items-center">
+        <Icon aria-hidden className="size-5" />
       </span>
       {label}
     </button>
@@ -236,7 +257,8 @@ export default function FocusTimer({
   const breakFirst = finished === "focus";
   return (
     <div className="mx-auto grid min-h-full max-w-6xl content-center lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-x-8 xl:grid-cols-[1fr_22rem_1fr]">
-      <section className="mx-auto flex w-full max-w-sm min-w-0 flex-col items-center gap-6 xl:col-start-2">
+      {/* The rows keep their height, so the dial never jumps. */}
+      <section className="relative mx-auto grid w-full max-w-sm min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(2.75rem,auto)_6.5rem_minmax(1.5rem,auto)] justify-items-center gap-y-3 xl:col-start-2">
         <h1 className="sr-only">Focus timer</h1>
         <div className="flex max-w-full justify-center gap-2">
           <Choice
@@ -270,7 +292,9 @@ export default function FocusTimer({
             ]}
           />
         </div>
-        <div className="@container relative grid aspect-square w-full max-w-[clamp(12rem,calc(100dvh-33rem),24rem)] place-items-center">
+        {/* As large as the screen has room for, so that nobody has to scroll. A
+            phone has its tabs below too. */}
+        <div className="@container relative grid aspect-square w-full max-w-[clamp(12rem,calc(100dvh-28rem),24rem)] place-items-center lg:max-w-[clamp(12rem,calc(100dvh-24rem),24rem)]">
           <Dial
             left={left / 60000}
             total={total / 60000}
@@ -284,17 +308,20 @@ export default function FocusTimer({
               role="timer"
               className={cn(
                 "leading-none font-semibold tracking-tight tabular-nums",
-                // Three figures for the minutes need more room.
-                left > 99 * 60000
-                  ? "text-[clamp(2.25rem,19cqw,4.5rem)]"
-                  : "text-[clamp(3.25rem,min(17vw,11dvh),5.5rem)]",
+                // It stays clear of the marks. The second ring, and a third
+                // figure for the minutes, leave less room.
+                total <= 60 * 60000
+                  ? "text-[clamp(1.75rem,23cqw,5.5rem)]"
+                  : left > 99 * 60000
+                    ? "text-[clamp(1.75rem,16cqw,5.5rem)]"
+                    : "text-[clamp(1.75rem,19cqw,5.5rem)]",
               )}
             >
               {countdown(left)}
             </div>
             {/* Room for the faces, so the time never moves when they come. Wide
               screens have the list beside the dial instead. */}
-            <div className="mt-1 grid h-8 place-items-center">
+            <div className="mt-1 grid h-8 place-items-center lg:hidden">
               <Sheet open={showing} onOpenChange={setShowing}>
                 {(!!faces.length || open) && (
                   <SheetTrigger asChild>
@@ -338,11 +365,13 @@ export default function FocusTimer({
             </div>
           </div>
         </div>
-        {/* Hidden rather than removed, so the dial never jumps. */}
         <div
           role="group"
           aria-label="Session length"
-          className={"flex gap-2 " + (active ? "invisible" : "")}
+          className={cn(
+            "col-start-1 row-start-3 flex gap-2",
+            active && "invisible",
+          )}
         >
           {LENGTHS.map((m) => (
             <button
@@ -357,7 +386,29 @@ export default function FocusTimer({
             </button>
           ))}
         </div>
-        <div className="flex min-h-36 flex-col items-center gap-2">
+        <div className="col-start-1 row-start-4 grid w-full grid-cols-[1fr_auto_1fr] items-end gap-2">
+          <Sheet>
+            <SheetTrigger asChild>
+              <SideButton icon={History} label="Your sessions" />
+            </SheetTrigger>
+            <SheetContent>
+              <SheetHeader>
+                <SheetTitle>Your sessions</SheetTitle>
+                <SheetDescription>
+                  The last seven days. Add what the timer missed, or correct
+                  what is wrong.
+                </SheetDescription>
+              </SheetHeader>
+              <SheetBody>
+                <Sessions
+                  roll={roll}
+                  sessions={sessions}
+                  courses={courses}
+                  today={date}
+                />
+              </SheetBody>
+            </SheetContent>
+          </Sheet>
           {session ? (
             <>
               <RoundButton
@@ -372,20 +423,18 @@ export default function FocusTimer({
                 }
               />
               {/* It doesn't ask first: the time so far is kept. */}
-              <Button
+              <SideButton
+                icon={Square}
+                label="Stop"
                 disabled={pending}
-                variant="ghost"
-                className="text-muted-foreground text-base"
                 onClick={() => void run({ type: "stop", id: session.id })}
-              >
-                Stop
-              </Button>
+              />
             </>
           ) : rest ? (
             <Button
               size="lg"
               variant="outline"
-              className="text-base"
+              className="self-center text-base"
               onClick={() => setBreak(null)}
             >
               End break
@@ -398,20 +447,22 @@ export default function FocusTimer({
                 disabled={pending}
                 onClick={breakFirst ? startBreak : startFocus}
               />
-              <Button
-                variant="ghost"
-                className="text-muted-foreground text-base"
+              <SideButton
+                icon={breakFirst ? Play : Coffee}
+                label={breakFirst ? "Start focus" : "5 min break"}
                 disabled={pending}
                 onClick={breakFirst ? startFocus : startBreak}
-              >
-                {breakFirst ? "Start focus" : "5 min break"}
-              </Button>
+              />
             </>
           )}
         </div>
         <p
           role="status"
-          className="text-muted-foreground text-center text-base"
+          className={cn(
+            "text-muted-foreground col-start-1 text-center text-base",
+            // While it runs there are no lengths to choose, so it takes their place.
+            active ? "row-start-3 self-center" : "row-start-5",
+          )}
         >
           {notice ||
             (session && together.length
@@ -422,38 +473,15 @@ export default function FocusTimer({
                   today.count +
                   (today.count === 1 ? " session." : " sessions.") +
                   limit
-                : "Turn the dial to set your time.")}
+                : active
+                  ? ""
+                  : "Turn the dial to set your time.")}
         </p>
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="ghost" className="text-muted-foreground -mt-4">
-              <History aria-hidden />
-              Your sessions
-            </Button>
-          </SheetTrigger>
-          <SheetContent>
-            <SheetHeader>
-              <SheetTitle>Your sessions</SheetTitle>
-              <SheetDescription>
-                The last seven days. Add what the timer missed, or delete what
-                is wrong.
-              </SheetDescription>
-            </SheetHeader>
-            <SheetBody>
-              <Sessions
-                roll={roll}
-                sessions={sessions}
-                courses={courses}
-                today={date}
-              />
-            </SheetBody>
-          </SheetContent>
-        </Sheet>
       </section>
       <aside
         aria-label="Study together"
         // It starts beside the top of the dial and stays there as people come.
-        className="border-line mt-16 self-start border-l pl-6 max-lg:hidden xl:max-w-80"
+        className="border-line mt-14 self-start border-l pl-6 max-lg:hidden xl:max-w-80"
       >
         {list()}
       </aside>

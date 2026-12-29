@@ -149,6 +149,35 @@ it("moves with the arrow keys and by dragging", async () => {
   expect(localStorage.getItem("mechowarts:focus-window")).toContain("300");
 });
 
+it("moves while it is hidden too, and only a press opens it", async () => {
+  useFocus.setState({ window: { hidden: true } });
+  localStorage.setItem("mechowarts:focus-window", '{"hidden":true}');
+  render(page);
+  const pill = await screen.findByRole("button", { name: /Show the timer/ });
+  vi.spyOn(box()!, "getBoundingClientRect").mockReturnValue({
+    right: innerWidth - 300,
+    bottom: innerHeight - 200,
+  } as DOMRect);
+  pill.setPointerCapture = vi.fn();
+  const press = (to: number) => {
+    fireEvent.pointerDown(pill, { clientX: 500, clientY: 500, button: 0 });
+    fireEvent.pointerMove(pill, { clientX: to, clientY: 500 });
+    const { right } = box()!.style;
+    fireEvent.lostPointerCapture(pill);
+    // The browser sends a click after a drag as well.
+    fireEvent.click(pill, { detail: 1 });
+    return right;
+  };
+  expect(press(400)).toContain("400px");
+  expect(useFocus.getState().window).toEqual({
+    hidden: true,
+    place: { right: 300, bottom: 200 },
+  });
+  // A finger never holds quite still.
+  press(498);
+  expect(useFocus.getState().window.hidden).toBe(false);
+});
+
 it("stays away without a timer, and on the page of the timer", async () => {
   path.now = "/dashboard/pomodoro";
   const { rerender } = render(page);

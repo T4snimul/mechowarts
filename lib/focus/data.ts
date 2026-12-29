@@ -151,6 +151,7 @@ export async function recentSessions(roll: string, now = new Date()) {
   const rows = await getScheduleDb()
     .select({
       id: sessions.id,
+      courseId: sessions.courseId,
       course: courses.code,
       minutes: sessions.minutes,
       manual: sessions.manual,

@@ -11,6 +11,12 @@ export const SHORTEST = 5;
 export const LONGEST = 120;
 /** The longest session that can be added by hand, in minutes. */
 export const LONGEST_ADDED = 480;
+/**
+ * Whether a session of the timer still earns XP after a correction. More time,
+ * or another time of day, is only the word of the student.
+ */
+export const keepsXp = (before: number, after: number, sameEnd: boolean) =>
+  sameEnd && after <= before;
 /** How many days of sessions a student can see and change, with today. */
 export const RECENT_DAYS = 7;
 /** Begun minutes count, so somebody who joins sees the whole time that is left. */

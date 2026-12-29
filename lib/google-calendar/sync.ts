@@ -402,7 +402,7 @@ export async function calendarStatus(seriesCode: string) {
   return {
     on: rows.length > 0,
     /** Of the half that is furthest behind. Empty until both were made. */
-    syncedAt: Math.min(...times) || null,
+    syncedAt: (times.length && Math.min(...times)) || null,
     problem: rows.find((row) => row.problem)?.problem ?? null,
     ...used,
   };

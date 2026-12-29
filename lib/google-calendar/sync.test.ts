@@ -76,6 +76,25 @@ it("does nothing on a computer of ours, even with the keys", async () => {
   site.siteUrl = live;
 });
 
+it("has no last change for a series that is off", async () => {
+  const none = { where: async () => [] };
+  state.db = {
+    select: () => ({
+      from: () => ({
+        ...none,
+        leftJoin: () => ({ where: async () => [{ people: 0, limited: 0 }] }),
+      }),
+    }),
+  };
+  expect(await calendarStatus("99")).toEqual({
+    on: false,
+    syncedAt: null,
+    problem: null,
+    people: 0,
+    limited: 0,
+  });
+});
+
 it("lets only the administrator turn a series on", async () => {
   state.admin = false;
   state.db = null;

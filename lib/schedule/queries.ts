@@ -255,6 +255,81 @@ export async function getLectureSlides(
     version: row.version,
   }));
 }
+
+/** What a whole series shares of a semester. Nothing in it is about one student. */
+async function readShared(semesterId: string) {
+  const db = getScheduleDb();
+  // Every query selects its courses with the same subquery, so the whole
+  // semester loads in one round trip instead of three.
+  const courseIds = semesterCourseIds(semesterId);
+  const [courseRows, teacherRows, meetingRows, changeRows, testRows, examRows] =
+    await Promise.all([
+      db
+        .select()
+        .from(courses)
+        .where(eq(courses.semesterId, semesterId))
+        .orderBy(asc(courses.code)),
+      getCourseTeachers(courseIds),
+      db
+        .select()
+        .from(weeklyMeetings)
+        .where(inArray(weeklyMeetings.courseId, courseIds)),
+      db
+        .select()
+        .from(calendarChanges)
+        .where(eq(calendarChanges.semesterId, semesterId))
+        .orderBy(desc(calendarChanges.createdAt)),
+      db
+        .select()
+        .from(classTests)
+        .where(inArray(classTests.courseId, courseIds))
+        .orderBy(asc(classTests.slotNumber)),
+      db
+        .select()
+        .from(finalExams)
+        .where(inArray(finalExams.courseId, courseIds))
+        .orderBy(asc(finalExams.examDate)),
+    ]);
+  return {
+    courseRows,
+    teacherRows,
+    meetingRows,
+    changeRows,
+    testRows,
+    examRows,
+  };
+}
+
+/** A script can write to these tables without a new version. */
+const SHARED_MS = 60 * 60_000;
+const MOST_SHARED = 30;
+const kept = new Map<
+  string,
+  { version: number; at: number; rows: ReturnType<typeof readShared> }
+>();
+
+/**
+ * The same, read once for each version of the semester. Every page and every
+ * look of the bell needs it, and Neon counts each byte it sends. So whatever
+ * changes one of these tables must raise the version of the semester. Nobody
+ * may change the rows: everyone gets the same ones.
+ */
+function sharedRows({ id, version }: SemesterOption) {
+  const known = kept.get(id);
+  // A request that read the semester a moment earlier may use the newer rows.
+  if (known && known.version >= version && known.at + SHARED_MS > Date.now())
+    return known.rows;
+  const entry = { version, at: Date.now(), rows: readShared(id) };
+  kept.delete(id);
+  if (kept.size >= MOST_SHARED) kept.delete(kept.keys().next().value!);
+  kept.set(id, entry);
+  // The next one asks again.
+  entry.rows.catch(() => {
+    if (kept.get(id) === entry) kept.delete(id);
+  });
+  return entry.rows;
+}
+
 export async function loadSemesterData(
   semester: SemesterOption,
   resultsUserId: string | null,
@@ -263,52 +338,16 @@ export async function loadSemesterData(
   includeTestResources = false,
 ): Promise<SemesterData> {
   const db = getScheduleDb();
-  const semesterId = semester.id;
-  // Every query selects its courses with the same subquery, so the whole
-  // semester loads in one round trip instead of three.
-  const courseIds = semesterCourseIds(semesterId);
+  const courseIds = semesterCourseIds(semester.id);
   const [
-    courseRows,
-    teacherRows,
-    meetingRows,
-    changeRows,
-    testRows,
-    finalRows,
+    { courseRows, teacherRows, meetingRows, changeRows, testRows, examRows },
     assignments,
     slides,
     attendanceRows,
     finalMarks,
     resultRows,
   ] = await Promise.all([
-    db
-      .select()
-      .from(courses)
-      .where(eq(courses.semesterId, semesterId))
-      .orderBy(asc(courses.code)),
-    getCourseTeachers(courseIds),
-    db
-      .select()
-      .from(weeklyMeetings)
-      .where(inArray(weeklyMeetings.courseId, courseIds)),
-    db
-      .select()
-      .from(calendarChanges)
-      .where(eq(calendarChanges.semesterId, semesterId))
-      .orderBy(desc(calendarChanges.createdAt)),
-
-    db
-      .select()
-      .from(classTests)
-      .where(inArray(classTests.courseId, courseIds))
-      .orderBy(asc(classTests.slotNumber)),
-
-    !routineOnly || includeFinals
-      ? db
-          .select()
-          .from(finalExams)
-          .where(inArray(finalExams.courseId, courseIds))
-          .orderBy(asc(finalExams.examDate))
-      : [],
+    sharedRows(semester),
     includeTestResources
       ? db
           .select({
@@ -369,6 +408,7 @@ export async function loadSemesterData(
           )
       : [],
   ]);
+  const finalRows = !routineOnly || includeFinals ? examRows : [];
   const marksByExam = new Map(
     finalMarks.map((r) => [
       r.finalExamId,

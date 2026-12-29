@@ -10,7 +10,16 @@ import {
 } from "./class-tests";
 import { splitSyllabus, unwrapLines } from "./syllabus";
 import { statuses, type TopicStudyStatus, type TopicStatus } from "./topics";
-import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  or,
+  sql,
+  type SQLWrapper,
+} from "drizzle-orm";
 
 import { getScheduleDb } from "@/db";
 import {
@@ -174,14 +183,26 @@ async function getSemesterForEdit(
   return semester;
 }
 
-async function bumpSemesterVersion(tx: ScheduleTx, semesterId: string) {
+/**
+ * Says that a semester changed. Call it after every change to its courses,
+ * teachers, classes, tests or exams, or students keep seeing the old ones.
+ */
+async function bumpSemesterVersion(
+  tx: ScheduleTx,
+  semesterId: string | SQLWrapper,
+) {
   await tx
     .update(semesters)
     .set({
       version: sql`${semesters.version} + 1`,
       updatedAt: new Date(),
     })
-    .where(eq(semesters.id, semesterId));
+    .where(
+      inArray(
+        semesters.id,
+        typeof semesterId === "string" ? [semesterId] : semesterId,
+      ),
+    );
 }
 
 /**
@@ -1091,23 +1112,37 @@ export async function updateTeacherProfileAction(input: {
       if (!faculty.some((p) => p.profile === input.ruetProfile))
         throw new ActionError("Select a RUET faculty profile.");
     }
-    const [saved] = await getScheduleDb()
-      .update(teachers)
-      .set({
-        ruetProfile: input.ruetProfile,
-        fullName: requireText(input.fullName, "Full name", 160),
-        updatedAt: new Date(),
-        version: input.expectedVersion + 1,
-      })
-      .where(
-        and(
-          eq(teachers.name, input.name),
-          eq(teachers.version, input.expectedVersion),
-        ),
-      )
-      .returning({ name: teachers.name });
-    if (!saved)
-      throw changedMeanwhile("Somebody changed this teacher meanwhile.");
+    await getScheduleDb().transaction(async (tx) => {
+      const [saved] = await tx
+        .update(teachers)
+        .set({
+          ruetProfile: input.ruetProfile,
+          fullName: requireText(input.fullName, "Full name", 160),
+          updatedAt: new Date(),
+          version: input.expectedVersion + 1,
+        })
+        .where(
+          and(
+            eq(teachers.name, input.name),
+            eq(teachers.version, input.expectedVersion),
+          ),
+        )
+        .returning({ name: teachers.name });
+      if (!saved)
+        throw changedMeanwhile("Somebody changed this teacher meanwhile.");
+      // Their name shows in every semester they teach.
+      await bumpSemesterVersion(
+        tx,
+        tx
+          .select({ id: courses.semesterId })
+          .from(courses)
+          .innerJoin(
+            teacherAssignments,
+            eq(teacherAssignments.courseId, courses.id),
+          )
+          .where(eq(teacherAssignments.teacherName, input.name)),
+      );
+    });
     return undefined;
   });
 }

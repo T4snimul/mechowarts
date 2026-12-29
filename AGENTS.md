@@ -46,6 +46,7 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md`. Specs: `docs/specs/
 - Alumni map: `public/map/world.json` and `data/places.json` are made by `scripts/map/build.mjs`. Never edit them by hand. Only the series itself may see its `memories`, and the administrator while admin editing is on: ask `canSeeAlbum` in `lib/memories/data.ts` with `getDashboardAccess()`. Never put a photo of students in `public/`.
 - Photos and other files are in a private Cloudflare R2 bucket, only through `lib/storage.ts`. The database keeps facts about them, never the file. Whoever has a `fileLink` can open the file, so check who asks before you make one. Delete the files with their row. `scripts/storage.mjs` checks the bucket, and Vercel runs it before each live build.
 - Donations: `docs/specs/0011-donations`. `app/api/bkash` believes whoever has the secret, so never log or show it. Never store or log a bKash message, and never put the bKash number in the code: the repository is public. Prices are in `lib/donations/upgrades.ts`.
+- `loadSemesterData` keeps the courses, teachers, classes, tests and exams of a semester until its `version` goes up. Whatever changes them must call `bumpSemesterVersion`, or students keep seeing the old ones.
 - What a page asks for by itself goes through `useBeat` in `lib/use-beat.ts`, which stops when nobody uses the tab. Use `cold` links in long lists.
 - Design system: build all UI to `design.md` (art direction and the maximalist product bar); token values live in CSS.
 

@@ -53,7 +53,23 @@ export async function settleLeagues(series: string, now = clock()) {
       .where(eq(leagueWeeks.seriesCode, series));
     return row?.week ? addDays(row.week, 7) : FIRST_WEEK;
   };
-  if ((await nextWeek(db)) >= thisWeek) return;
+  const open = await nextWeek(db);
+  if (open >= thisWeek) return;
+  const earned = (from: string, until: string) =>
+    and(
+      ofSeries(series),
+      inArray(xpDaily.source, SERIES_SOURCES),
+      gte(xpDaily.day, from),
+      lt(xpDaily.day, until),
+    );
+  // Without XP there is nothing to close, and the weeks stay open. This runs
+  // for every page, so find that out before anyone has to wait for the lock.
+  const some = await db
+    .select({ day: xpDaily.day })
+    .from(xpDaily)
+    .where(earned(open, thisWeek))
+    .limit(1);
+  if (!some.length) return;
   await db.transaction(async (tx) => {
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtext(${"league:" + series}))`,
@@ -80,14 +96,7 @@ export async function settleLeagues(series: string, now = clock()) {
         amount: xpDaily.amount,
       })
       .from(xpDaily)
-      .where(
-        and(
-          ofSeries(series),
-          inArray(xpDaily.source, SERIES_SOURCES),
-          gte(xpDaily.day, from),
-          lt(xpDaily.day, until),
-        ),
-      );
+      .where(earned(from, until));
     if (!days.length) return;
     const weeks = new Map<string, Map<string, number>>();
     for (const { roll, day, amount } of days) {

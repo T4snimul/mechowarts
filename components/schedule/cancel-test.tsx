@@ -6,23 +6,23 @@ import ConfirmAction from "@/components/shared/confirm-action";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { saveClassTestAction } from "@/lib/schedule/actions";
 import { savedTest } from "@/lib/schedule/class-tests";
-import type { ClassTestView, SemesterData } from "@/lib/schedule/types";
-import type { useScheduleAction } from "./use-schedule-action";
+import type { ClassTestView } from "@/lib/schedule/types";
+import type { useScheduleEdit } from "./use-schedule-draft";
 
 /** Calls a class test off. It stays with its topics and can come back. */
 export default function CancelTest({
   test,
   quiz = false,
-  semester,
+  published,
   action,
   close,
 }: {
   test: ClassTestView;
   quiz?: boolean;
-  semester: SemesterData["semester"];
-  action: ReturnType<typeof useScheduleAction>;
+  /** Students see the class tests. */
+  published: boolean;
+  action: ReturnType<typeof useScheduleEdit>;
   close: () => void;
 }) {
   const [reason, setReason] = useState("");
@@ -31,7 +31,7 @@ export default function CancelTest({
     <ConfirmAction
       title={quiz ? "Cancel this lab quiz?" : "Cancel this class test?"}
       description={
-        (quiz || semester.testsPublishedAt ? "Students are told. " : "") +
+        (quiz || published ? "Students are told when you save. " : "") +
         "It stays in the class tests with its topics, crossed out, and you can restore it."
       }
       fields={
@@ -49,21 +49,18 @@ export default function CancelTest({
       confirm={"Cancel " + name}
       keep={"Keep " + name}
       onConfirm={() =>
-        void action.run(
-          () =>
-            saveClassTestAction({
-              ...savedTest(test),
-              semesterId: semester.id,
-              seriesCode: semester.seriesCode,
-              expectedVersion: semester.version,
-              state: "cancelled",
-              cancellationNotice: reason.trim() || null,
-            }),
+        action.run(
+          "saveTest",
+          {
+            ...savedTest(test),
+            state: "cancelled",
+            cancellationNotice: reason.trim() || null,
+          },
           close,
         )
       }
     >
-      <Button variant="ghost" className="text-danger" disabled={action.pending}>
+      <Button variant="ghost" className="text-danger">
         {"Cancel " + name}
       </Button>
     </ConfirmAction>

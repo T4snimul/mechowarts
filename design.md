@@ -154,6 +154,7 @@ Profile is not in the list, because your own picture opens it. It holds your det
 - **Running championship:** the same as a running test. A lost connection is one quiet line under the time, and the answers are sent again by themselves, also from any other page. Until 10 PM it never says how it went.
 - **Dialog and side panel:** one shared height limit, 88% of the screen, with the actions always visible. Full screen on phones. In a side panel, put what scrolls in `SheetBody` and the buttons in the `SheetFooter` at its end. An error goes in the footer too, beside the button that was pressed.
 - **Select, card, badge and table:** use the shared component in `components/ui/`. Do not style a raw element. For a simple list of options use `Choice`, which also shows its value while the page loads. A lint rule blocks raw selects, custom text sizes and capital letter labels.
+- **Unsaved changes:** what is changed in the calendar, the timetable, the class tests or the exams shows at once, but only to its editor. `SaveBar` stands along the bottom as long as there is something to save: how many changes, Undo, Discard and one filled "Save changes". The button of a form there says "Add" or "Update", never "Save". What is wrong is said in the form, before saving. Other pages show one quiet line that leads back.
 - **Asking first:** use `ConfirmAction` before deleting something, never the browser's own pop up. The button that opens it is plain red text, not a red block.
 
 ## States

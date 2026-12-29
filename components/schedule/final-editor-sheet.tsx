@@ -22,10 +22,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import {
-  deleteFinalExamAction,
-  saveFinalExamAction,
-} from "@/lib/schedule/actions";
 import { examClashes } from "@/lib/schedule/clashes";
 import {
   dayNameForDate,
@@ -37,7 +33,7 @@ import type { FinalExamView, SemesterData } from "@/lib/schedule/types";
 
 import ActionError from "./action-error";
 import ClashNote from "./clash-note";
-import { useScheduleAction } from "./use-schedule-action";
+import { useScheduleEdit } from "./use-schedule-draft";
 
 export default function FinalEditorSheet({
   editing,
@@ -55,7 +51,6 @@ export default function FinalEditorSheet({
   initialDate?: string;
   initialCourseId?: string;
 }) {
-  const { semester } = data;
   const label = "Semester exam";
   const courses = data.courses.filter(
     (c) =>
@@ -76,7 +71,8 @@ export default function FinalEditorSheet({
     normalizeTime(editing?.endTime) ?? "17:00",
   );
   const [room, setRoom] = useState(editing?.room ?? "");
-  const action = useScheduleAction(
+  const action = useScheduleEdit(
+    data,
     JSON.stringify([courseId, examDate, startTime, endTime, room]),
   );
   const clashes = isDateString(examDate)
@@ -89,37 +85,16 @@ export default function FinalEditorSheet({
         end: endTime,
       })
     : [];
-  const save = async () => {
+  const save = () => {
     if (!courseId) {
       action.setError({ message: "Choose a course." });
       return;
     }
-    const ok = await action.run(() =>
-      saveFinalExamAction({
-        id: editing?.id,
-        semesterId: semester.id,
-        seriesCode: semester.seriesCode,
-        courseId,
-        examDate,
-        startTime,
-        endTime,
-        room,
-        expectedVersion: semester.version,
-      }),
+    action.run(
+      "saveFinal",
+      { id: editing?.id, courseId, examDate, startTime, endTime, room },
+      close,
     );
-    if (ok) close();
-  };
-
-  const remove = async (id: string) => {
-    const ok = await action.run(() =>
-      deleteFinalExamAction({
-        id,
-        semesterId: semester.id,
-        seriesCode: semester.seriesCode,
-        expectedVersion: semester.version,
-      }),
-    );
-    if (ok) close();
   };
 
   return (
@@ -226,21 +201,19 @@ export default function FinalEditorSheet({
         </div>
         {courses.length > 0 && (
           <div className="bg-popover flex shrink-0 flex-wrap justify-end gap-2 border-t px-5 py-3">
-            <Button onClick={save} disabled={action.pending || !examDate}>
-              {action.pending ? "Saving…" : "Save " + label.toLowerCase()}
+            <Button onClick={save} disabled={!examDate}>
+              {(editing ? "Update " : "Add ") + label.toLowerCase()}
             </Button>
             {editing && !editing.marked && (
               <ConfirmAction
                 title={"Delete this " + label.toLowerCase() + "?"}
-                description="It disappears from everyone’s schedule."
+                description="Once you save, it disappears from everyone’s schedule."
                 confirm="Delete"
-                onConfirm={() => remove(editing.id)}
+                onConfirm={() =>
+                  action.run("removeFinal", { id: editing.id }, close)
+                }
               >
-                <Button
-                  variant="ghost"
-                  className="text-danger"
-                  disabled={action.pending}
-                >
+                <Button variant="ghost" className="text-danger">
                   Delete exam
                 </Button>
               </ConfirmAction>

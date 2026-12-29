@@ -25,10 +25,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import {
-  deleteClassTestAction,
-  saveClassTestAction,
-} from "@/lib/schedule/actions";
-import {
   SCHOOL_DAYS,
   formatDateLabel,
   formatTimeRange,
@@ -57,7 +53,7 @@ import TestSyllabus, {
 } from "./test-syllabus";
 import { classTestSlot, teachingWeekStarts } from "@/lib/schedule/calendar";
 import ActionError from "./action-error";
-import { useScheduleAction } from "./use-schedule-action";
+import { useScheduleEdit } from "./use-schedule-draft";
 
 const PERIOD_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -161,7 +157,7 @@ export default function ClassTestEditorSheet({
     topicKeys: editing?.topicKeys ?? [],
     slideIds: editing?.slideIds ?? [],
   });
-  const editAction = useScheduleAction();
+  const editAction = useScheduleEdit(data);
   const teachers = theoryCourses.find((c) => c.id === courseId)?.teachers ?? [];
   const selectedCourse = theoryCourses.find((c) => c.id === courseId);
   const teacher = teachers.find((t) => t.id === teacherId);
@@ -212,13 +208,12 @@ export default function ClassTestEditorSheet({
       </Select>
     </div>
   );
-  const saveEdit = async () => {
+  const saveEdit = () => {
     const resolvedDay = date ? dayNameForDate(date) : null;
-    const ok = await editAction.run(() =>
-      saveClassTestAction({
+    editAction.run(
+      "saveTest",
+      {
         id: editing?.id,
-        semesterId: semester.id,
-        seriesCode: semester.seriesCode,
         courseId,
         teacherAssignmentId: teacherId,
         plannedDay:
@@ -235,22 +230,9 @@ export default function ClassTestEditorSheet({
         room,
         ...teacherSelection(teacher, selection),
         cancellationNotice: null,
-        expectedVersion: semester.version,
-      }),
+      },
+      close,
     );
-    if (ok) close();
-  };
-
-  const removeTest = async (id: string) => {
-    const ok = await editAction.run(() =>
-      deleteClassTestAction({
-        id,
-        semesterId: semester.id,
-        seriesCode: semester.seriesCode,
-        expectedVersion: semester.version,
-      }),
-    );
-    if (ok) close();
   };
 
   return (
@@ -500,19 +482,16 @@ export default function ClassTestEditorSheet({
         <div className="bg-popover flex shrink-0 flex-wrap justify-end gap-2 border-t px-5 py-3">
           <Button
             onClick={saveEdit}
-            disabled={
-              editAction.pending || !teacherId || !date || timeMode === "unset"
-            }
+            disabled={!teacherId || !date || timeMode === "unset"}
           >
-            {editAction.pending
-              ? "Saving…"
-              : (cancelled ? "Restore " : "Save ") + (isQuiz ? "quiz" : "test")}
+            {(cancelled ? "Restore " : editing ? "Update " : "Add ") +
+              (isQuiz ? "quiz" : "test")}
           </Button>
           {editing && !cancelled && (
             <CancelTest
               test={editing}
               quiz={isQuiz}
-              semester={semester}
+              published={!!semester.testsPublishedAt}
               action={editAction}
               close={close}
             />
@@ -524,17 +503,15 @@ export default function ClassTestEditorSheet({
               }
               description={
                 isQuiz
-                  ? "It disappears from everyone’s schedule, with its topics."
+                  ? "Once you save, it disappears from everyone’s schedule, with its topics."
                   : "Do this for a mistake. It goes with its topics, and the original class returns."
               }
               confirm={isQuiz ? "Delete" : "Remove"}
-              onConfirm={() => removeTest(editing.id)}
+              onConfirm={() =>
+                editAction.run("removeTest", { id: editing.id }, close)
+              }
             >
-              <Button
-                variant="ghost"
-                className="text-danger"
-                disabled={editAction.pending}
-              >
+              <Button variant="ghost" className="text-danger">
                 {isQuiz ? "Delete quiz" : "Remove from slot"}
               </Button>
             </ConfirmAction>

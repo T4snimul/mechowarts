@@ -199,7 +199,14 @@ function classChanges(before: SemesterData, after: SemesterData): Change[] {
     "classes",
   ).filter(({ was, now }) => !same(was, now));
   // Taking a class off the timetable also removes what was changed about it.
-  if (weekly.length) return weekly;
+  const kept = new Set(after.weeklyMeetings.map(({ id }) => id));
+  const gone = new Set(
+    before.calendarChanges
+      .filter(({ weeklyMeetingId, replacesMeetingId }) =>
+        [weeklyMeetingId, replacesMeetingId].some((id) => id && !kept.has(id)),
+      )
+      .map(({ id }) => id),
+  );
 
   const rows = (data: SemesterData) =>
     new Map(data.calendarChanges.map((row) => [JSON.stringify(row), row]));
@@ -207,9 +214,9 @@ function classChanges(before: SemesterData, after: SemesterData): Change[] {
   const touched = [
     ...[...old].filter(([key]) => !fresh.has(key)),
     ...[...fresh].filter(([key]) => !old.has(key)),
-  ];
+  ].filter(([, row]) => !gone.has(row.id));
   const subjects = new Set(touched.map(([, row]) => classSubject(row)));
-  return [...subjects].flatMap((subject): Change[] => {
+  const days = [...subjects].flatMap((subject): Change[] => {
     const was = classSlot(before, subject);
     // An extra class that is gone was cancelled.
     const now = classSlot(after, subject) ?? (was && { ...was, off: true });
@@ -225,6 +232,7 @@ function classChanges(before: SemesterData, after: SemesterData): Change[] {
       },
     ];
   });
+  return [...weekly, ...days];
 }
 
 /** One class in one week, or a class that is not on the weekly timetable. */

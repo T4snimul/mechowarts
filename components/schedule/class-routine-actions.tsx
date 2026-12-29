@@ -1,13 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Check, Plus, Send } from "lucide-react";
 import { ToolbarActions } from "@/components/shared/toolbar";
 import { Button } from "@/components/ui/button";
-import {
-  deleteCalendarChangeAction,
-  publishSectionAction,
-  saveClassTestAction,
-} from "@/lib/schedule/actions";
+import { publishSectionAction } from "@/lib/schedule/actions";
+import { calendarFinals } from "@/lib/schedule/calendar";
+import { calendarGrid, type CalendarShown } from "@/lib/schedule/calendar-grid";
 import { savedTest } from "@/lib/schedule/class-tests";
 import type {
   SemesterData,
@@ -20,19 +18,19 @@ import {
   dayNameForDate,
   isSchoolDay,
 } from "@/lib/schedule/dates";
-import RoutineGrid, { type GridData } from "./routine-grid";
+import RoutineGrid from "./routine-grid";
 import ActionError from "./action-error";
 import RoutineEntryDialog from "./routine-entry-dialog";
+import SaveBar from "./save-bar";
 import { useScheduleAction } from "./use-schedule-action";
+import { useScheduleDraft, useScheduleEdit } from "./use-schedule-draft";
 
 export default function ClassRoutineActions({
-  data,
-  seriesCode,
-  grid,
+  data: saved,
+  shown,
 }: {
   data: SemesterData;
-  seriesCode: string;
-  grid: GridData;
+  shown: CalendarShown;
 }) {
   const [editor, setEditor] = useState<{
     vacation?: Vacation;
@@ -42,28 +40,30 @@ export default function ClassRoutineActions({
     firstPeriod?: number;
     from?: HTMLElement | null;
   } | null>(null);
-  const action = useScheduleAction(String(data.semester.version));
+  const draft = useScheduleDraft(saved);
+  const { data } = draft;
+  const { semester } = data;
+  const { grid } = useMemo(
+    () =>
+      calendarGrid({ ...data, finalExams: calendarFinals(data, true) }, shown),
+    [data, shown],
+  );
+  const action = useScheduleAction(String(semester.version));
+  const edit = useScheduleEdit(data);
   const [published, setPublished] = useState(false);
+  const unsaved = draft.unsaved.length > 0;
   function restore({ cancelled: id }: RoutineGridEntry) {
-    const base = {
-      semesterId: data.semester.id,
-      seriesCode,
-      expectedVersion: data.semester.version,
-    };
     const test = data.classTests.find((test) => test.id === id);
-    void action.run(() =>
-      test
-        ? saveClassTestAction({
-            ...savedTest(test),
-            ...base,
-            state: "confirmed",
-            cancellationNotice: null,
-          })
-        : deleteCalendarChangeAction({ ...base, id: id! }),
-    );
+    if (test)
+      edit.run("saveTest", {
+        ...savedTest(test),
+        state: "confirmed",
+        cancellationNotice: null,
+      });
+    else edit.run("undoDayChange", { id: id! });
   }
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <ToolbarActions>
         {published && (
           <p role="status" className="flex items-center gap-1.5 text-sm">
@@ -71,18 +71,19 @@ export default function ClassRoutineActions({
             Published
           </p>
         )}
-        {!data.semester.routinePublishedAt && !published && (
+        {!semester.routinePublishedAt && !published && (
           <Button
             variant="outline"
-            disabled={action.pending}
+            disabled={action.pending || unsaved}
+            title={unsaved ? "Save your changes first" : undefined}
             onClick={() =>
               action.run(
                 () =>
                   publishSectionAction({
-                    semesterId: data.semester.id,
-                    seriesCode,
+                    semesterId: semester.id,
+                    seriesCode: semester.seriesCode,
                     section: "routine",
-                    expectedVersion: data.semester.version,
+                    expectedVersion: semester.version,
                   }),
                 () => setPublished(true),
               )
@@ -95,7 +96,7 @@ export default function ClassRoutineActions({
         <Button
           aria-label="Add entry"
           onClick={() => {
-            const day = dayNameForDate(grid.date ?? grid.weekStart);
+            const day = dayNameForDate(grid.date);
             setEditor({ day: isSchoolDay(day) ? day : undefined });
           }}
         >
@@ -105,23 +106,26 @@ export default function ClassRoutineActions({
           </span>
         </Button>
       </ToolbarActions>
-      <ActionError error={action.error} />
-      <RoutineGrid
-        {...grid}
-        onVacation={(vacation, originalStart) =>
-          setEditor({ vacation, originalStart })
-        }
-        onEdit={(entry, from) =>
-          setEditor({
-            entry,
-            day: entry.day,
-            firstPeriod: entry.firstPeriod || undefined,
-            from,
-          })
-        }
-        onRestore={restore}
-        onAdd={(day, firstPeriod) => setEditor({ day, firstPeriod })}
-      />
+      <ActionError error={edit.error ?? action.error} />
+      <div className="min-h-0 flex-1">
+        <RoutineGrid
+          {...grid}
+          onVacation={(vacation, originalStart) =>
+            setEditor({ vacation, originalStart })
+          }
+          onEdit={(entry, from) =>
+            setEditor({
+              entry,
+              day: entry.day,
+              firstPeriod: entry.firstPeriod || undefined,
+              from,
+            })
+          }
+          onRestore={restore}
+          onAdd={(day, firstPeriod) => setEditor({ day, firstPeriod })}
+        />
+      </div>
+      <SaveBar semester={semester} draft={draft} />
       {editor && (
         <RoutineEntryDialog
           data={data}
@@ -132,6 +136,6 @@ export default function ClassRoutineActions({
           close={() => setEditor(null)}
         />
       )}
-    </>
+    </div>
   );
 }

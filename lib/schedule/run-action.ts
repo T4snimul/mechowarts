@@ -4,16 +4,10 @@ import {
   noAccessReason,
   type ScheduleAccess,
 } from "./access";
+import { ActionError } from "./checks";
 import type { ActionResult } from "./types";
 
-/** A problem the person can fix. Its message is shown to them. */
-export class ActionError extends Error {
-  stale: boolean;
-  constructor(message: string, stale = false) {
-    super(message);
-    this.stale = stale;
-  }
-}
+export { ActionError };
 
 /** Two people changed the same thing. What this one typed stays on the page. */
 export function changedMeanwhile(what: string) {

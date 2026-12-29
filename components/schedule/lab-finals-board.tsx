@@ -11,7 +11,6 @@ import {
   SelectItem,
   SelectValue,
 } from "@/components/ui/select";
-import { saveLabFinalsAction } from "@/lib/schedule/actions";
 import {
   formatDateLabel,
   formatShortDate,
@@ -31,7 +30,7 @@ import type { LabFinals, LabViva, SemesterData } from "@/lib/schedule/types";
 import ActionError from "./action-error";
 import CalendarEntryLink from "./calendar-entry-link";
 import TeacherNames from "./teacher-names";
-import { useScheduleAction } from "./use-schedule-action";
+import { useScheduleEdit } from "./use-schedule-draft";
 import { cn } from "@/lib/utils";
 
 /** "Week 5", or the day of a lab that was moved out of the teaching weeks. */
@@ -40,8 +39,8 @@ const weekName = ({ week, date }: { week: number; date: string }) =>
 
 const blank: LabViva = { date: "", first: "", second: "", room: "" };
 
-/** What was chosen, and the version it was saved over once it is saved. */
-type Draft = { finals: LabFinals["finals"]; viva: LabViva; over?: number };
+/** What was chosen while it is not complete, such as a viva without a room. */
+type Draft = { finals: LabFinals["finals"]; viva: LabViva };
 
 export default function LabFinalsBoard({
   data,
@@ -55,29 +54,34 @@ export default function LabFinalsBoard({
   const { rows, earliestViva, leftOut } = options;
   const saved = semester.labFinals;
   const [draft, setDraft] = useState<Draft>();
-  const kept = draft?.over !== undefined && draft.over !== semester.version;
-  // The saved plan shows until something is chosen, and again once a new
-  // version has arrived after saving.
-  const { finals, viva } =
-    draft && !kept
-      ? draft
-      : {
-          finals:
-            saved?.finals.filter((f) =>
-              rows.some(
-                (r) => r.course.id === f.courseId && r.group === f.group,
-              ),
-            ) ?? [],
-          viva: saved?.viva ?? blank,
-        };
-  const change = (next: Partial<Draft>) =>
-    setDraft({ finals, viva, ...next, over: undefined });
-  const action = useScheduleAction();
-  const success = draft?.over !== undefined;
-  const plan = {
+  const { finals, viva } = draft ?? {
+    finals:
+      saved?.finals.filter((f) =>
+        rows.some((r) => r.course.id === f.courseId && r.group === f.group),
+      ) ?? [],
+    viva: saved?.viva ?? blank,
+  };
+  const action = useScheduleEdit(data);
+  const planOf = ({ finals, viva }: Draft) => ({
     finals,
     viva: Object.values(viva).some(Boolean) ? viva : null,
+  });
+  const change = (part: Partial<Draft>) => {
+    const next = { finals, viva, ...part };
+    const plan = planOf(next);
+    const done =
+      !labFinalIssue(options, plan) &&
+      action.run("saveLabFinals", { plan }, undefined, (last) =>
+        // Typing the room of the viva is one change, not one for each letter.
+        Boolean(
+          !part.finals &&
+          last?.type === "saveLabFinals" &&
+          last.input.plan.viva,
+        ),
+      );
+    setDraft(done ? undefined : next);
   };
+  const plan = planOf({ finals, viva });
   const issue = labFinalIssue(options, plan);
   const complete =
     rows.length === finals.length &&
@@ -103,22 +107,7 @@ export default function LabFinalsBoard({
     change({ viva: { ...viva, [field]: value } });
   }
   return (
-    <form
-      className="flex min-h-0 flex-1 flex-col text-sm"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (!editable || issue || action.pending) return;
-        const ok = await action.run(() =>
-          saveLabFinalsAction({
-            semesterId: semester.id,
-            seriesCode: semester.seriesCode,
-            expectedVersion: semester.version,
-            plan,
-          }),
-        );
-        if (ok) setDraft({ finals, viva, over: semester.version });
-      }}
-    >
+    <div className="flex min-h-0 flex-1 flex-col text-sm">
       <div data-guide="lab-finals" className="min-h-0 flex-1 overflow-auto">
         <div className="bg-card sticky top-0 z-10 grid grid-cols-2 border-b text-sm font-semibold sm:grid-cols-3">
           <span className="hidden border-r p-3 sm:block">Lab</span>
@@ -164,9 +153,7 @@ export default function LabFinalsBoard({
                       {editable ? (
                         <Select
                           value={slot ? finalSlot(slot) : "none"}
-                          disabled={
-                            action.pending || (!choices.length && !current)
-                          }
+                          disabled={!choices.length && !current}
                           onValueChange={(key) => {
                             const next = finals.filter((f) => f !== current);
                             if (key !== "none")
@@ -262,7 +249,7 @@ export default function LabFinalsBoard({
                   : "Schedule all lab finals for both groups to choose a viva date."}
               </p>
               <fieldset
-                disabled={action.pending || (!ready && !plan.viva)}
+                disabled={!ready && !plan.viva}
                 className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
               >
                 <label className="grid min-w-0 gap-1.5">
@@ -326,15 +313,11 @@ export default function LabFinalsBoard({
           )}
         </section>
       </div>
-      {editable && (
-        <footer className="bg-card flex shrink-0 flex-wrap items-center justify-end gap-3 border-t p-3">
+      {editable && (issue || action.error) && (
+        <footer className="bg-card shrink-0 border-t p-3">
           <ActionError error={issue ? { message: issue } : action.error} />
-          {success && <span role="status">Saved</span>}
-          <Button disabled={!!issue || action.pending} type="submit">
-            {action.pending ? "Saving…" : "Save lab finals"}
-          </Button>
         </footer>
       )}
-    </form>
+    </div>
   );
 }

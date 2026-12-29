@@ -17,7 +17,6 @@ export default function ClassTestPicker({
   day,
   label,
   below = false,
-  disabled,
   onChoose,
 }: {
   data: SemesterData;
@@ -26,13 +25,11 @@ export default function ClassTestPicker({
   label: string;
   /** Under a cancelled test, not on a free square. */
   below?: boolean;
-  disabled: boolean;
   onChoose: (choice: TestChoice) => void;
 }) {
   return (
     <EmptySlot
       label={label}
-      disabled={disabled}
       text={below ? "Add a test" : undefined}
       className={below ? "relative h-9 shrink-0" : undefined}
     >

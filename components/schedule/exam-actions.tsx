@@ -3,7 +3,7 @@
 import CalendarEntryLink from "./calendar-entry-link";
 
 import { useSearchParams } from "next/navigation";
-import { useState, useRef, type ReactNode } from "react";
+import { useMemo, useState, useRef, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ChevronRight, List, Table2 } from "lucide-react";
@@ -39,7 +39,9 @@ import WeeklyTemplate from "./weekly-template";
 import ExamTableView from "./exam-table-view";
 import TeacherNames from "./teacher-names";
 import ResultEntry from "./result-entry";
-import { testDetails } from "@/lib/schedule/exam";
+import SaveBar from "./save-bar";
+import { useScheduleDraft } from "./use-schedule-draft";
+import { buildExamView, testDetails } from "@/lib/schedule/exam";
 import type { ShownTeacher } from "@/lib/schedule/teachers";
 
 const boards = ["classes", "test", "lab-finals", "final"] as const;
@@ -107,20 +109,39 @@ type Props = {
 };
 
 /** The tab in the top bar picks the board, so it switches without a request. */
-export default function ExamActions(props: Props) {
+export default function ExamActions({
+  routineData,
+  view,
+  editorData,
+  ...props
+}: Props) {
+  const draft = useScheduleDraft(editorData);
+  const { data } = draft;
+  // Whoever edits sees what they planned everywhere, before it is saved.
+  const planned = useMemo(() => {
+    if (!data) return null;
+    const routine = { ...data, results: routineData.results };
+    return { routine, view: buildExamView(routine, view.serverNowMs) };
+  }, [data, routineData.results, view.serverNowMs]);
   const query = useSearchParams();
   const board = query?.get("board");
   const viewMode = boards.find((key) => key === board) ?? boards[0];
   // "list=past" opens the list at the finished ones.
   const atPast = query?.get("list") === "past";
   return (
-    <Board
-      key={viewMode + atPast}
-      {...props}
-      viewMode={viewMode}
-      atPast={atPast}
-      linked={query?.get("open") ?? null}
-    />
+    <>
+      <Board
+        key={viewMode + atPast}
+        {...props}
+        routineData={planned?.routine ?? routineData}
+        view={planned?.view ?? view}
+        editorData={data}
+        viewMode={viewMode}
+        atPast={atPast}
+        linked={query?.get("open") ?? null}
+      />
+      {data && <SaveBar semester={data.semester} draft={draft} />}
+    </>
   );
 }
 

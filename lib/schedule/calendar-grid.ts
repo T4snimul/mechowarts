@@ -1,0 +1,153 @@
+import { courseSessions, ownClasses } from "./attendance";
+import {
+  matchesFilters,
+  overviewWeeks,
+  teachingWeekStarts,
+  type CalendarFilters,
+  type CalendarView,
+} from "./calendar";
+import { alternatingLab, groupsOverlap, type Half } from "./groups";
+import { buildWeekEntries, cancelledEntries } from "./routine";
+import type { SemesterData } from "./types";
+
+/** What somebody looks at in the calendar. */
+export type CalendarShown = {
+  view: CalendarView;
+  /** The day of the day view, or any day of the week or month. */
+  date: string;
+  weekStart: string;
+  filters: CalendarFilters;
+  /** The half whose classes show, or everyone's. */
+  group: Half | null;
+  /** The half of the student, for attendance and marks. */
+  own: Half | null;
+  today: string;
+  /** In milliseconds. */
+  now: number;
+};
+
+/**
+ * Everything the calendar draws. The server makes it for whoever reads it, and
+ * the browser for whoever edits it, with the changes that are not saved yet.
+ */
+export function calendarGrid(
+  data: SemesterData,
+  { view, date, weekStart, filters, group, own, today, now }: CalendarShown,
+) {
+  const weeks = overviewWeeks(data, view, date);
+  const teaching = teachingWeekStarts(data);
+  const all = (weeks.length ? weeks.map((w) => w.week) : [weekStart]).flatMap(
+    (start) => {
+      const entries = buildWeekEntries(start, data, teaching);
+      return [...entries, ...cancelledEntries(start, data, entries, teaching)];
+    },
+  );
+  const personal = own && data.semester.routinePublishedAt ? own : null;
+  // Attendance is about the classes of their own half, whoever is shown.
+  const classes = personal ? ownClasses(data, personal) : [];
+  const time = new Date(now);
+  const active = data.semester.state === "active";
+  const marks = new Map(
+    data.results.map((result) => [result.classTestId, result]),
+  );
+  const grid = {
+    weekStart,
+    today,
+    view,
+    date,
+    weeks,
+    weekends: filters.weekends,
+    courseInfo: Object.fromEntries(
+      data.courses.map((c) => [
+        c.id,
+        {
+          credits: c.credits,
+          semesterId: personal && active ? data.semester.id : undefined,
+          sessions: courseSessions(data, c.id, classes, time),
+          periods: data.weeklyMeetings
+            .filter(
+              (meeting) =>
+                meeting.courseId === c.id &&
+                (alternatingLab(c) ||
+                  c.labSwitchAfterWeek ||
+                  groupsOverlap(own ?? group, meeting.labGroup)),
+            )
+            .map(
+              (meeting) =>
+                meeting.day +
+                " · P" +
+                meeting.firstPeriod +
+                (meeting.periodCount > 1
+                  ? "–P" + (meeting.firstPeriod + meeting.periodCount - 1)
+                  : ""),
+            ),
+          tests: data.classTests
+            .filter(
+              (test) => test.courseId === c.id && test.state !== "cancelled",
+            )
+            .map((test) => ({
+              id: test.id,
+              slot: test.slotNumber,
+              teacher:
+                c.teachers.length > 1
+                  ? c.teachers.find((t) => t.id === test.teacherAssignmentId)
+                      ?.teacherName
+                  : undefined,
+              date: test.confirmedDate,
+              week: test.plannedWeek,
+              topics: test.topics,
+              slideCount: test.slideCount ?? null,
+              result: marks.get(test.id) ?? null,
+              canMark:
+                !!personal &&
+                active &&
+                !!(test.published || data.semester.testsPublishedAt) &&
+                test.state === "confirmed" &&
+                !!test.confirmedDate &&
+                test.confirmedDate <= today,
+            })),
+          photos: Object.fromEntries(
+            c.teachers.map((t) => [t.teacherName, t.photo]),
+          ),
+          letters: Object.fromEntries(
+            c.teachers.map((t) => [t.teacherName, t.shortName]),
+          ),
+        },
+      ]),
+    ),
+    exams: data.finalExams.flatMap((exam) => {
+      const course = data.courses.find((c) => c.id === exam.courseId);
+      if (
+        !course ||
+        (filters.kind && filters.kind !== "final") ||
+        (filters.course && course.id !== filters.course) ||
+        (filters.teacher &&
+          !course.teachers.some((t) => t.teacherName === filters.teacher))
+      )
+        return [];
+      return [
+        {
+          id: exam.id,
+          code: course.code,
+          date: exam.examDate,
+          startTime: exam.startTime,
+          endTime: exam.endTime,
+          room: exam.room,
+        },
+      ];
+    }),
+    vacations: data.semester.vacations ?? [],
+    entries: all.filter(
+      (e) =>
+        matchesFilters(e, filters) &&
+        groupsOverlap(group, e.labGroup) &&
+        (view !== "day" || e.date === date),
+    ),
+  };
+  return {
+    grid,
+    hasGroups: all.some(
+      (e) => e.labGroup === "first" || e.labGroup === "second",
+    ),
+  };
+}

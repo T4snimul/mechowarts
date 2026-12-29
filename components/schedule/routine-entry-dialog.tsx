@@ -26,17 +26,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  changeVacationAction,
-  deleteWeeklyMeetingAction,
-  addCalendarChangeAction,
-  deleteCalendarChangeAction,
-  saveClassTestAction,
-  deleteClassTestAction,
-  saveWeeklyMeetingAction,
-} from "@/lib/schedule/actions";
-import {
   DAY_OFFSETS,
-  weekStartFor,
   addDays,
   dayNameForDate,
   isDateString,
@@ -90,7 +80,7 @@ import type {
 } from "@/lib/schedule/types";
 
 import ActionError from "./action-error";
-import { useScheduleAction } from "./use-schedule-action";
+import { useScheduleEdit } from "./use-schedule-draft";
 
 const PERIOD_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -338,7 +328,8 @@ function EntryFields({
     (t) => t.courseId === courseId && t.state === "planned",
   );
   const original = test ?? plans.find((t) => t.id === plan);
-  const action = useScheduleAction(
+  const action = useScheduleEdit(
+    data,
     JSON.stringify([
       courseId,
       teacherId,
@@ -377,70 +368,72 @@ function EntryFields({
       : exam
         ? testClashes(data, slot, courseId)
         : classClashes(data, slot, meeting?.id ?? entry?.key);
-  const base = {
-    semesterId: semester.id,
-    seriesCode: semester.seriesCode,
-    expectedVersion: semester.version,
-  };
   const save = () => {
     if (!day) return;
     const values = {
-      ...base,
       courseId,
       teacherAssignmentId: teacherId,
-      day,
       firstPeriod: Number(firstPeriod),
       periodCount: Number(periodCount),
       labGroup: template === "lab" ? labGroup : null,
       room,
     };
+    if (exam)
+      return action.run(
+        "saveTest",
+        {
+          id: original?.id,
+          courseId,
+          teacherAssignmentId: teacherId,
+          state: "confirmed",
+          confirmedDate: targetDate,
+          plannedDay: original?.plannedDay ?? null,
+          plannedWeek: original?.plannedWeek ?? null,
+          timeMode: custom ? "custom" : "period",
+          periodStart: custom ? null : Number(firstPeriod),
+          periodCount: custom ? null : Number(periodCount),
+          customStartTime: start || null,
+          customEndTime: end || null,
+          room,
+          ...teacherSelection(
+            teachers.find((t) => t.id === teacherId),
+            selection,
+          ),
+          cancellationNotice: null,
+        },
+        close,
+      );
+    if (!weeklyOnly)
+      return action.run(
+        "saveDayClass",
+        {
+          ...values,
+          targetDate,
+          replaceId: change?.id,
+          weeklyMeetingId: meeting?.id,
+          originalDate: meeting
+            ? (entry?.originalDate ?? entry?.date)
+            : undefined,
+          secondTeacherAssignmentId: second || null,
+        },
+        close,
+      );
     return action.run(
-      () =>
-        exam
-          ? saveClassTestAction({
-              ...values,
-              id: original?.id,
-              state: "confirmed",
-              confirmedDate: targetDate,
-              plannedDay: original?.plannedDay ?? null,
-              plannedWeek: original?.plannedWeek ?? null,
-              timeMode: custom ? "custom" : "period",
-              periodStart: custom ? null : Number(firstPeriod),
-              periodCount: custom ? null : Number(periodCount),
-              customStartTime: start || null,
-              customEndTime: end || null,
-              ...teacherSelection(
-                teachers.find((t) => t.id === teacherId),
-                selection,
-              ),
-              cancellationNotice: null,
-            })
-          : !weeklyOnly
-            ? addCalendarChangeAction({
-                ...values,
-                scope: "date",
-                targetDate,
-                action: "add",
-                replaceId: change?.id,
-                weeklyMeetingId: meeting?.id,
-                originalDate: meeting
-                  ? (entry?.originalDate ?? entry?.date)
-                  : undefined,
-                secondTeacherAssignmentId: second || null,
-              })
-            : saveWeeklyMeetingAction({
-                ...values,
-                id: meeting?.id,
-                labSwitchAfterWeek:
-                  splitLab(selectedCourse) && labGroup && labSwitch
-                    ? Number(labSwitch)
-                    : null,
-                secondTeacherAssignmentId: second || null,
-                switchWeek:
-                  second && switchWeek && template === "class"
-                    ? Number(switchWeek)
-                    : null,
-              }),
+      "saveMeeting",
+      {
+        ...values,
+        day,
+        id: meeting?.id,
+        labSwitchAfterWeek:
+          splitLab(selectedCourse) && labGroup && labSwitch
+            ? Number(labSwitch)
+            : null,
+        secondTeacherAssignmentId: second || null,
+        switchWeek:
+          second && switchWeek && template === "class"
+            ? Number(switchWeek)
+            : null,
+      },
       close,
     );
   };
@@ -455,28 +448,23 @@ function EntryFields({
       : entry && holdsFinal(entry, final),
   );
   const remove = () => {
-    if (!weeklyOnly && meeting && entry) {
+    if (!weeklyOnly && meeting && entry)
       return action.run(
-        () =>
-          addCalendarChangeAction({
-            ...base,
-            scope: "week",
-            action: "remove",
-            weekStartDate: weekStartFor(entry.originalDate ?? entry.date),
-            weeklyMeetingId: meeting.id,
-          }),
+        "cancelClass",
+        {
+          weeklyMeetingId: meeting.id,
+          date: entry.originalDate ?? entry.date,
+        },
         close,
       );
-    }
     if (change)
       return action.run(
-        () =>
-          deleteCalendarChangeAction({ ...base, id: change.id, cancel: true }),
+        "undoDayChange",
+        { id: change.id, cancel: true },
         close,
       );
-    const fn = meeting ? deleteWeeklyMeetingAction : deleteClassTestAction;
-    const id = meeting?.id ?? test?.id;
-    if (id) return action.run(() => fn({ ...base, id }), close);
+    if (meeting) return action.run("removeMeeting", { id: meeting.id }, close);
+    if (test) return action.run("removeTest", { id: test.id }, close);
   };
   const setUp = `/dashboard/admin/semesters?series=${semester.seriesCode}&semester=${semester.id}`;
   return (
@@ -791,7 +779,7 @@ function EntryFields({
           <CancelTest
             test={test}
             quiz={selectedCourse?.type === "lab"}
-            semester={semester}
+            published={!!semester.testsPublishedAt}
             action={action}
             close={close}
           />
@@ -823,11 +811,7 @@ function EntryFields({
             keep="Keep it"
             onConfirm={remove}
           >
-            <Button
-              variant="ghost"
-              className="text-danger"
-              disabled={action.pending}
-            >
+            <Button variant="ghost" className="text-danger">
               {cancels
                 ? "Cancel this class"
                 : once
@@ -839,12 +823,8 @@ function EntryFields({
         {movedFrom && change && (
           <Button
             variant="outline"
-            disabled={action.pending}
             onClick={() =>
-              action.run(
-                () => deleteCalendarChangeAction({ ...base, id: change.id }),
-                close,
-              )
+              action.run("undoDayChange", { id: change.id }, close)
             }
           >
             {entry?.changed?.startsWith("Moved")
@@ -853,12 +833,10 @@ function EntryFields({
           </Button>
         )}
         <Button
-          disabled={
-            action.pending || !courseId || !teacherId || !firstPeriod || !day
-          }
+          disabled={!courseId || !teacherId || !firstPeriod || !day}
           onClick={save}
         >
-          {entry ? "Save entry" : exam ? "Confirm test" : "Add entry"}
+          {entry ? "Update entry" : exam ? "Confirm test" : "Add entry"}
         </Button>
       </div>
     </div>
@@ -874,14 +852,9 @@ function VacationFields({ data, initial, weekStart, close }: Props) {
     start?: string;
     end?: string;
   }>({});
-  const action = useScheduleAction(JSON.stringify([editing, typed]));
+  const action = useScheduleEdit(data, JSON.stringify([editing, typed]));
   const { start, end } = { start: date, end: date, ...editing, ...typed };
   const planned = plannedBetween(data, start, end);
-  const base = {
-    semesterId: semester.id,
-    seriesCode: semester.seriesCode,
-    expectedVersion: semester.version,
-  };
   return (
     <form
       key={editing?.start ?? "new"}
@@ -889,15 +862,14 @@ function VacationFields({ data, initial, weekStart, close }: Props) {
       onSubmit={(e) => {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
-        void action.run(
-          () =>
-            changeVacationAction({
-              ...base,
-              originalStart: initial.originalStart ?? editing?.start,
-              name: String(form.get("name")),
-              start: String(form.get("start")),
-              end: String(form.get("end")),
-            }),
+        action.run(
+          "saveVacation",
+          {
+            originalStart: initial.originalStart ?? editing?.start,
+            name: String(form.get("name")),
+            start: String(form.get("start")),
+            end: String(form.get("end")),
+          },
           close,
         );
       }}
@@ -945,18 +917,11 @@ function VacationFields({ data, initial, weekStart, close }: Props) {
         }
       />
       <ActionError error={action.error} />
-      <Button disabled={action.pending}>
-        {action.pending
-          ? "Saving…"
-          : editing
-            ? "Save vacation"
-            : "Add vacation"}
-      </Button>
+      <Button>{editing ? "Update vacation" : "Add vacation"}</Button>
       {editing && !initial.vacation && (
         <Button
           type="button"
           variant="outline"
-          disabled={action.pending}
           onClick={() => {
             setEditing(undefined);
             setTyped({});
@@ -978,7 +943,6 @@ function VacationFields({ data, initial, weekStart, close }: Props) {
               type="button"
               size="sm"
               variant="outline"
-              disabled={action.pending}
               onClick={() => {
                 setEditing(v);
                 setTyped({});
@@ -991,18 +955,10 @@ function VacationFields({ data, initial, weekStart, close }: Props) {
               description="Classes on these days show on the calendar again."
               confirm="Remove"
               onConfirm={() =>
-                void action.run(
-                  () => changeVacationAction({ ...base, ...v, remove: true }),
-                  close,
-                )
+                action.run("removeVacation", { start: v.start }, close)
               }
             >
-              <Button
-                size="sm"
-                type="button"
-                variant="outline"
-                disabled={action.pending}
-              >
+              <Button size="sm" type="button" variant="outline">
                 Remove
               </Button>
             </ConfirmAction>

@@ -3,15 +3,14 @@ import {
   teachingWeekStarts,
   calendarDate,
   calendarFinals,
-  matchesFilters,
   weekLabel,
   type CalendarView,
 } from "@/lib/schedule/calendar";
+import { calendarGrid, type CalendarShown } from "@/lib/schedule/calendar-grid";
 import NoAccess from "@/components/dashboard/no-access";
 import CalendarNavigation from "@/components/schedule/calendar-navigation";
 import { WeekOptions } from "@/components/schedule/week-picker";
 import ClassRoutineActions from "@/components/schedule/class-routine-actions";
-import { alternatingLab, groupsOverlap } from "@/lib/schedule/groups";
 import RoutineGrid from "@/components/schedule/routine-grid";
 import EmptyBoard from "@/components/schedule/empty-board";
 import NoSemester from "@/components/schedule/no-semester";
@@ -31,8 +30,6 @@ import {
   isArchived,
 } from "@/lib/schedule/page-data";
 import { labFinalIssue, labFinalOptions } from "@/lib/schedule/lab-finals";
-import { courseSessions, ownClasses } from "@/lib/schedule/attendance";
-import { buildWeekEntries, cancelledEntries } from "@/lib/schedule/routine";
 import { calendarIsOn } from "@/lib/google-calendar/sync";
 import { requireStudent } from "@/lib/student-session";
 
@@ -139,131 +136,18 @@ export default async function ClassRoutinePage({
   const semesterWeeks = calendar
     ? overviewWeeks(calendar, "semester", date)
     : [];
-  const weeks =
-    view === "semester"
-      ? semesterWeeks
-      : calendar
-        ? overviewWeeks(calendar, view, date)
-        : [];
   const teaching = calendar ? teachingWeekStarts(calendar) : [];
-  const all = calendar
-    ? (weeks.length ? weeks.map((w) => w.week) : [weekStart]).flatMap(
-        (start) => {
-          const entries = buildWeekEntries(start, calendar, teaching);
-          return [
-            ...entries,
-            ...cancelledEntries(start, calendar, entries, teaching),
-          ];
-        },
-      )
-    : [];
-  const personal = calendar && own && calendar.semester.routinePublishedAt;
-  // Attendance is about the classes of their own half, whoever is shown.
-  const classes = personal ? ownClasses(calendar, own) : [];
-  const now = new Date();
-  const marks = new Map(
-    calendar?.results.map((result) => [result.classTestId, result]),
-  );
-  const grid = {
-    weekStart,
-    today,
+  const shown: CalendarShown = {
     view,
     date,
-    weeks,
-    weekends: filters.weekends,
-    courseInfo: Object.fromEntries(
-      (calendar?.courses ?? []).map((c) => [
-        c.id,
-        {
-          credits: c.credits,
-          semesterId:
-            personal && calendar?.semester.state === "active"
-              ? calendar.semester.id
-              : undefined,
-          sessions: courseSessions(calendar!, c.id, classes, now),
-          periods: calendar!.weeklyMeetings
-            .filter(
-              (meeting) =>
-                meeting.courseId === c.id &&
-                (alternatingLab(c) ||
-                  c.labSwitchAfterWeek ||
-                  groupsOverlap(own ?? group, meeting.labGroup)),
-            )
-            .map(
-              (meeting) =>
-                meeting.day +
-                " · P" +
-                meeting.firstPeriod +
-                (meeting.periodCount > 1
-                  ? "–P" + (meeting.firstPeriod + meeting.periodCount - 1)
-                  : ""),
-            ),
-          tests: calendar!.classTests
-            .filter(
-              (test) => test.courseId === c.id && test.state !== "cancelled",
-            )
-            .map((test) => {
-              const result = marks.get(test.id);
-              return {
-                id: test.id,
-                slot: test.slotNumber,
-                teacher:
-                  c.teachers.length > 1
-                    ? c.teachers.find((t) => t.id === test.teacherAssignmentId)
-                        ?.teacherName
-                    : undefined,
-                date: test.confirmedDate,
-                week: test.plannedWeek,
-                topics: test.topics,
-                slideCount: test.slideCount ?? null,
-                result: result ?? null,
-                canMark:
-                  !!personal &&
-                  calendar!.semester.state === "active" &&
-                  !!(test.published || calendar!.semester.testsPublishedAt) &&
-                  test.state === "confirmed" &&
-                  !!test.confirmedDate &&
-                  test.confirmedDate <= today,
-              };
-            }),
-          photos: Object.fromEntries(
-            c.teachers.map((t) => [t.teacherName, t.photo]),
-          ),
-          letters: Object.fromEntries(
-            c.teachers.map((t) => [t.teacherName, t.shortName]),
-          ),
-        },
-      ]),
-    ),
-    exams: (calendar?.finalExams ?? []).flatMap((exam) => {
-      const course = calendar?.courses.find((c) => c.id === exam.courseId);
-      if (
-        !course ||
-        (filters.kind && filters.kind !== "final") ||
-        (filters.course && course.id !== filters.course) ||
-        (filters.teacher &&
-          !course.teachers.some((t) => t.teacherName === filters.teacher))
-      )
-        return [];
-      return [
-        {
-          id: exam.id,
-          code: course.code,
-          date: exam.examDate,
-          startTime: exam.startTime,
-          endTime: exam.endTime,
-          room: exam.room,
-        },
-      ];
-    }),
-    vacations: calendar?.semester.vacations ?? [],
-    entries: all.filter(
-      (e) =>
-        matchesFilters(e, filters) &&
-        groupsOverlap(group, e.labGroup) &&
-        (view !== "day" || e.date === date),
-    ),
+    weekStart,
+    filters,
+    group,
+    own,
+    today,
+    now: new Date().getTime(),
   };
+  const drawn = calendar && calendarGrid(calendar, shown);
   const weekTitle = calendar ? weekLabel(calendar, weekStart, teaching) : "";
   const label =
     view === "month"
@@ -320,10 +204,7 @@ export default async function ClassRoutinePage({
           own={own}
           home={home}
           google={googleOn}
-          showGroups={
-            !!group ||
-            all.some((e) => e.labGroup === "first" || e.labGroup === "second")
-          }
+          showGroups={!!group || !!drawn?.hasGroups}
           today={today}
           view={view}
           date={date}
@@ -358,7 +239,7 @@ export default async function ClassRoutinePage({
               canEdit={canEdit}
               isAdmin={isAdmin || !!context.access.readsAll}
             />
-          ) : !visible || (!canEdit && bare) ? (
+          ) : !drawn || (!canEdit && bare) ? (
             <EmptyBoard
               board="classes"
               semester={data.semester}
@@ -367,12 +248,11 @@ export default async function ClassRoutinePage({
           ) : editable ? (
             <ClassRoutineActions
               key={data.semester.id + date + view}
-              data={{ ...data, results: [] }}
-              seriesCode={selectedSeries}
-              grid={grid}
+              data={data}
+              shown={shown}
             />
           ) : (
-            <RoutineGrid {...grid} />
+            <RoutineGrid {...drawn.grid} />
           )}
         </div>
       </div>

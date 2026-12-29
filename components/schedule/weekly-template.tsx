@@ -22,12 +22,11 @@ import {
   waitsForGroup,
   weeklySlotAvailable,
 } from "@/lib/schedule/timetable";
-import {
-  publishSectionAction,
-  saveWeeklyMeetingAction,
-} from "@/lib/schedule/actions";
+import { publishSectionAction } from "@/lib/schedule/actions";
+import { useUnsaved } from "@/lib/schedule/draft";
 import ActionError from "./action-error";
 import { useScheduleAction } from "./use-schedule-action";
+import { useScheduleEdit } from "./use-schedule-draft";
 import { GripVertical, Send } from "lucide-react";
 import { PERIOD_SLOTS } from "@/constants";
 import {
@@ -69,6 +68,8 @@ export default function WeeklyTemplate({
   } | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const action = useScheduleAction(String(data.semester.version));
+  const edit = useScheduleEdit(data);
+  const unsaved = useUnsaved(data.semester.id) > 0;
   const [drag, setDrag] = useState<RoutineGridEntry | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const entries = weeklyTemplateEntries(data);
@@ -92,7 +93,6 @@ export default function WeeklyTemplate({
     endDrag();
     if (
       !editable ||
-      action.pending ||
       !drag ||
       (drag.kind === "lab" && !LAB_STARTS.includes(firstPeriod)) ||
       (drag.day === day && drag.firstPeriod === firstPeriod)
@@ -102,17 +102,12 @@ export default function WeeklyTemplate({
       (item) => item.id === drag.weeklyMeetingId,
     );
     if (!meeting) return;
-    void action.run(() =>
-      saveWeeklyMeetingAction({
-        ...meeting,
-        periodCount: drag.kind === "lab" ? LAB_PERIODS : meeting.periodCount,
-        day,
-        firstPeriod,
-        semesterId: data.semester.id,
-        seriesCode: data.semester.seriesCode,
-        expectedVersion: data.semester.version,
-      }),
-    );
+    edit.run("saveMeeting", {
+      ...meeting,
+      periodCount: drag.kind === "lab" ? LAB_PERIODS : meeting.periodCount,
+      day,
+      firstPeriod,
+    });
   }
   function touchTarget(x: number, y: number) {
     return document
@@ -139,13 +134,17 @@ export default function WeeklyTemplate({
     <>
       {editable && !data.semester.routinePublishedAt && (
         <ToolbarActions>
-          <Button disabled={action.pending} onClick={publish}>
+          <Button
+            disabled={action.pending || unsaved}
+            title={unsaved ? "Save your changes first" : undefined}
+            onClick={publish}
+          >
             <Send aria-hidden />
             Publish timetable
           </Button>
         </ToolbarActions>
       )}
-      <ActionError error={action.error} />
+      <ActionError error={edit.error ?? action.error} />
       {list ? (
         <div className="min-h-0 flex-1 overflow-y-auto px-4.5 py-6 lg:px-7.5">
           <div className="mx-auto flex max-w-[70rem] flex-col gap-8">
@@ -282,7 +281,6 @@ export default function WeeklyTemplate({
                                 (c) => c.type !== "lab" || labFits,
                               )}
                               missing={labFits ? waiting : []}
-                              disabled={action.pending}
                               label={
                                 "Add class or lab " + day + " " + slot.label
                               }
@@ -394,7 +392,6 @@ export default function WeeklyTemplate({
                                 editable &&
                                   "cursor-grab active:cursor-grabbing [&>span:nth-child(2)]:pr-5 [&>span:nth-child(3)]:pr-5",
                               )}
-                              disabled={action.pending}
                               draggable={editable}
                               onDragStart={(event) => {
                                 if (!editable) return;
@@ -476,7 +473,6 @@ export default function WeeklyTemplate({
                             >
                               <CourseSlot
                                 courses={beside.labs}
-                                disabled={action.pending}
                                 label={`Add a lab for ${labLabels[beside.labGroup]} ${day} P${entry.firstPeriod}`}
                                 text={`Add for ${labLabels[beside.labGroup]}`}
                                 className="bg-card text-muted-foreground"

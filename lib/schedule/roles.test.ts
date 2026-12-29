@@ -7,7 +7,7 @@ import {
   publishSectionAction,
   removeRoleAction,
   saveLectureSlideAction,
-  saveWeeklyMeetingAction,
+  saveScheduleAction,
   setSlideCoverageAction,
   updateCourseAction,
   updateTopicsAction,
@@ -61,6 +61,25 @@ beforeEach(() => {
     editableSeries: ["24"],
     contentSeries: ["24"],
   };
+});
+
+it("reads the changes of a schedule before it opens the database", async () => {
+  const save = (edits: unknown) =>
+    saveScheduleAction({
+      semesterId: "semester",
+      seriesCode: "24",
+      expectedVersion: 1,
+      edits: edits as Parameters<typeof saveScheduleAction>[0]["edits"],
+    });
+  const edit = {
+    id: "0b1f3a52-6c1e-4d0f-9a55-2f1f5b7c9d10",
+    type: "removeTest",
+    input: { id: "test" },
+  };
+  for (const wrong of [null, {}, [null], [{ ...edit, id: "new" }]])
+    expect((await save(wrong)).error).toBe("These changes could not be read.");
+  expect((await save(Array(501).fill(edit))).error).toMatch(/500 changes/);
+  expect(state.transaction).not.toHaveBeenCalled();
 });
 
 it("puts a student in another semester and group, and back", async () => {
@@ -202,9 +221,7 @@ it("limits content managers to slides, books and topics in their series", async 
       ...target,
       section: "routine",
     } as Parameters<typeof publishSectionAction>[0]),
-    saveWeeklyMeetingAction({ ...target } as Parameters<
-      typeof saveWeeklyMeetingAction
-    >[0]),
+    saveScheduleAction({ ...target, edits: [] }),
   ]);
   for (const result of denied)
     expect(result.error).toMatch(/for your assigned series/);

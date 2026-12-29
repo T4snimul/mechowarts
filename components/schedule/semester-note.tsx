@@ -12,7 +12,7 @@ const link = "underline underline-offset-2";
 function whoSees(board: string, semester: SemesterOption) {
   const { routinePublishedAt: classes, testsPublishedAt: tests } = semester;
   if (board === "final")
-    return ["", "Students see each exam as soon as you save it."];
+    return ["", "Students see the exams as soon as you save them."];
   if (board === "lab-finals")
     return classes
       ? ["", "Students see the lab finals as soon as you save them."]
@@ -22,7 +22,7 @@ function whoSees(board: string, semester: SemesterOption) {
         ];
   const published = board === "test" ? tests : classes;
   return published
-    ? ["Published.", "Students see every change at once."]
+    ? ["Published.", "Students see your changes as soon as you save them."]
     : ["Not published.", "Students don’t see this until you publish it."];
 }
 

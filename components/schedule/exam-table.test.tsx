@@ -14,15 +14,12 @@ import ExamTableView from "./exam-table-view";
 import { buildExamView } from "@/lib/schedule/exam";
 import {
   publishSectionAction,
-  deleteClassTestAction,
-  saveWeeklyMeetingAction,
-  saveClassTestAction,
-  saveFinalExamAction,
-  saveLabFinalsAction,
+  saveScheduleAction,
   deletePrivateResultAction,
 } from "@/lib/schedule/actions";
 import { labFinalIssue, labFinalOptions } from "@/lib/schedule/lab-finals";
 import type { SemesterData } from "@/lib/schedule/types";
+import { forgetEdits, lastEdit, plannedEdits } from "@/test/edits";
 
 const route = vi.hoisted((): Record<string, string> => ({ board: "" }));
 vi.mock("next/navigation", () => ({
@@ -31,14 +28,9 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/schedule/actions", () => ({
   publishSectionAction: vi.fn().mockResolvedValue({ ok: true }),
-  saveWeeklyMeetingAction: vi.fn(),
-  saveClassTestAction: vi.fn(),
-  saveFinalExamAction: vi.fn(),
-  deleteClassTestAction: vi.fn().mockResolvedValue({ ok: true }),
-  deleteFinalExamAction: vi.fn(),
+  saveScheduleAction: vi.fn(),
   savePrivateResultAction: vi.fn(),
   deletePrivateResultAction: vi.fn().mockResolvedValue({ ok: true }),
-  saveLabFinalsAction: vi.fn().mockResolvedValue({ ok: true }),
 }));
 
 const scroll = HTMLElement.prototype.scrollIntoView;
@@ -50,9 +42,7 @@ afterEach(() => {
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
-  vi.mocked(saveClassTestAction).mockResolvedValue({ ok: true });
-  vi.mocked(saveFinalExamAction).mockResolvedValue({ ok: true });
-  vi.mocked(saveLabFinalsAction).mockResolvedValue({ ok: true });
+  forgetEdits();
   vi.mocked(deletePrivateResultAction).mockResolvedValue({ ok: true });
 });
 
@@ -199,11 +189,9 @@ it("converts the selected class on that date into a test with its teacher, room 
   const choices = within(screen.getByRole("dialog"));
   expect(choices.queryByText(/MTE 2207/)).toBeNull();
   await user.click(choices.getByRole("button", { name: /MTE 2205.*FRB/ }));
-  expect(saveClassTestAction).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({
-      semesterId: "semester",
-      seriesCode: "24",
-      expectedVersion: 2,
+  expect(lastEdit()).toMatchObject({
+    type: "saveTest",
+    input: {
       courseId: "course",
       teacherAssignmentId: "t1",
       state: "confirmed",
@@ -213,8 +201,8 @@ it("converts the selected class on that date into a test with its teacher, room 
       periodStart: 4,
       periodCount: 2,
       room: "R-404",
-    }),
-  );
+    },
+  });
 });
 
 it("hides earlier weeks without moving their tests into Unscheduled or resetting the teacher limit", async () => {
@@ -310,13 +298,11 @@ it("removes a class test from its settings", async () => {
   render(<ExamTableView today={firstDay} board="test" data={withClasses} />);
   await user.click(screen.getByTitle(/Class test 1/));
   await user.click(screen.getByRole("button", { name: "Remove from slot" }));
-  expect(deleteClassTestAction).not.toHaveBeenCalled();
+  expect(plannedEdits()).toEqual([]);
   await user.click(screen.getByRole("button", { name: "Remove" }));
-  expect(deleteClassTestAction).toHaveBeenCalledWith({
-    id: "test",
-    semesterId: "semester",
-    seriesCode: "24",
-    expectedVersion: 2,
+  expect(lastEdit()).toMatchObject({
+    type: "removeTest",
+    input: { id: "test" },
   });
 });
 
@@ -329,18 +315,18 @@ it("cancels a class test with a reason, and keeps its topics", async () => {
     screen.getByLabelText("Reason (optional)"),
     "The teacher is ill",
   );
-  expect(saveClassTestAction).not.toHaveBeenCalled();
+  expect(plannedEdits()).toEqual([]);
   await user.click(screen.getByRole("button", { name: "Cancel test" }));
-  expect(saveClassTestAction).toHaveBeenCalledWith(
-    expect.objectContaining({
+  expect(lastEdit()).toMatchObject({
+    type: "saveTest",
+    input: {
       id: "test",
       state: "cancelled",
       confirmedDate: "2026-11-22",
       topicKeys: ["sensor"],
       cancellationNotice: "The teacher is ill",
-      expectedVersion: 2,
-    }),
-  );
+    },
+  });
 });
 
 it("shows a cancelled class test, brings it back, and leaves its square free", async () => {
@@ -361,14 +347,15 @@ it("shows a cancelled class test, brings it back, and leaves its square free", a
   expect(screen.getByText("The teacher is ill")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Cancel test" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Restore test" }));
-  expect(saveClassTestAction).toHaveBeenCalledWith(
-    expect.objectContaining({
+  expect(lastEdit()).toMatchObject({
+    type: "saveTest",
+    input: {
       id: "test",
       state: "confirmed",
       confirmedDate: "2026-11-22",
       cancellationNotice: null,
-    }),
-  );
+    },
+  });
 });
 
 it("does not offer to remove a class test that somebody has a mark for", async () => {
@@ -437,11 +424,10 @@ it("moves a class test to another day and week without opening it", async () => 
   fireEvent.dragOver(target);
   fireEvent.drop(target);
   await waitFor(() =>
-    expect(saveClassTestAction).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(lastEdit()).toMatchObject({
+      type: "saveTest",
+      input: {
         id: "test",
-        semesterId: "semester",
-        seriesCode: "24",
         courseId: "course",
         teacherAssignmentId: "t1",
         plannedWeek: 3,
@@ -450,9 +436,8 @@ it("moves a class test to another day and week without opening it", async () => 
         confirmedDate: "2026-11-29",
         topicKeys: ["sensor"],
         slideCount: 3,
-        expectedVersion: 2,
-      }),
-    ),
+      },
+    }),
   );
   expect(screen.queryByLabelText("Planned week")).toBeNull();
 });
@@ -478,16 +463,16 @@ it("moves a semester exam to another date", async () => {
   fireEvent.dragOver(target);
   fireEvent.drop(target);
   await waitFor(() =>
-    expect(saveFinalExamAction).toHaveBeenCalledWith({
-      id: "exam",
-      semesterId: "semester",
-      seriesCode: "24",
-      courseId: "course",
-      examDate: "2027-02-16",
-      startTime: "09:00",
-      endTime: "12:00",
-      room: "Hall 1",
-      expectedVersion: 2,
+    expect(lastEdit()).toMatchObject({
+      type: "saveFinal",
+      input: {
+        id: "exam",
+        courseId: "course",
+        examDate: "2027-02-16",
+        startTime: "09:00",
+        endTime: "12:00",
+        room: "Hall 1",
+      },
     }),
   );
 });
@@ -620,22 +605,14 @@ it("opens settings in place, searches teachers, and moves a weekly entry without
   await user.click(screen.getByRole("button", { name: "Guest" }));
   expect(screen.getByLabelText("Switch in teaching week")).toBeTruthy();
   await user.keyboard("{Escape}");
-  vi.mocked(saveWeeklyMeetingAction).mockResolvedValue({
-    ok: true,
-    data: { id: "m" },
-  });
   const dataTransfer = { setData: vi.fn() };
   fireEvent.dragStart(entry, { dataTransfer });
   fireEvent.drop(container.querySelector('[data-drop-slot="Wed:4"]')!, {
     dataTransfer,
   });
-  expect(saveWeeklyMeetingAction).toHaveBeenCalledWith({
-    ...meeting,
-    day: "Wed",
-    firstPeriod: 4,
-    semesterId: "semester",
-    seriesCode: "24",
-    expectedVersion: 2,
+  expect(lastEdit()).toMatchObject({
+    type: "saveMeeting",
+    input: { ...meeting, day: "Wed", firstPeriod: 4 },
   });
 });
 
@@ -685,17 +662,19 @@ it("offers the teacher's topics first, then the others, and saves manual exclusi
   for (const i of [7, 8, 9, 10])
     await user.click(screen.getByLabelText("Topic " + i));
   expect(screen.getByText("7 selected")).toBeTruthy();
-  await user.click(screen.getByRole("button", { name: "Save test" }));
-  expect(saveClassTestAction).toHaveBeenCalledWith(
-    expect.objectContaining({
+  await user.click(screen.getByRole("button", { name: "Update test" }));
+  expect(lastEdit()).toMatchObject({
+    type: "saveTest",
+    input: {
       slideIds: ["slides"],
       // "sensor" left the syllabus, which the server sorts out.
       topicKeys: ["sensor", ...teacher.topicKeys.slice(0, 7)],
-    }),
-  );
+    },
+  });
   unmount();
-  const { slideIds, topicKeys } =
-    vi.mocked(saveClassTestAction).mock.calls[0][0];
+  const edit = lastEdit();
+  if (edit?.type !== "saveTest") throw new Error("No test was saved");
+  const { slideIds, topicKeys } = edit.input;
   render(
     <ExamTableView
       today={firstDay}
@@ -763,13 +742,14 @@ it("defaults a new semester exam to 2 PM-5 PM, allows editing times, and hides s
   expect(screen.queryByLabelText("Syllabus")).toBeNull();
   expect(start.value).toBe("15:00");
   expect(end.value).toBe("18:00");
-  await user.click(screen.getByRole("button", { name: "Save semester exam" }));
-  expect(saveFinalExamAction).toHaveBeenCalledWith(
-    expect.objectContaining({
+  await user.click(screen.getByRole("button", { name: "Add semester exam" }));
+  expect(lastEdit()).toMatchObject({
+    type: "saveFinal",
+    input: {
       startTime: "15:00",
       endTime: "18:00",
-    }),
-  );
+    },
+  });
 });
 
 it("remembers the chosen starting week for semester exams", async () => {
@@ -937,10 +917,11 @@ it("adds an exam beyond the last scheduled week even when it is past the default
     screen.getByRole("button", { name: "Add semester exam Tuesday Week 20" }),
   );
   await user.click(screen.getByRole("button", { name: /MTE 2207.*Theory/ }));
-  await user.click(screen.getByRole("button", { name: "Save semester exam" }));
-  expect(saveFinalExamAction).toHaveBeenCalledWith(
-    expect.objectContaining({ courseId: "course2", examDate: "2027-03-30" }),
-  );
+  await user.click(screen.getByRole("button", { name: "Add semester exam" }));
+  expect(lastEdit()).toMatchObject({
+    type: "saveFinal",
+    input: { courseId: "course2", examDate: "2027-03-30" },
+  });
 });
 
 it("keeps a manually added week available for moving a fully scheduled exam", async () => {
@@ -962,10 +943,13 @@ it("keeps a manually added week available for moving a fully scheduled exam", as
     }),
   );
   await user.click(screen.getByRole("button", { name: /Move MTE 2205/ }));
-  await user.click(screen.getByRole("button", { name: "Save semester exam" }));
-  expect(saveFinalExamAction).toHaveBeenCalledWith(
-    expect.objectContaining({ id: "exam", examDate: "2027-03-02" }),
+  await user.click(
+    screen.getByRole("button", { name: "Update semester exam" }),
   );
+  expect(lastEdit()).toMatchObject({
+    type: "saveFinal",
+    input: { id: "exam", examDate: "2027-03-02" },
+  });
 });
 it("counts all rolls as a complete lab and reserves a second slot only for the other 30", async () => {
   const { default: WeeklyTemplate } = await import("./weekly-template");
@@ -1200,7 +1184,7 @@ it("gives a representative the list, the averages and their own marks", async ()
     await user.click(screen.getByRole("button", { name: "Show list" }));
     await user.click(screen.getByRole("button", { name: /MTE 2205/ }));
     await user.click(screen.getByRole("button", { name: "Edit class test" }));
-    expect(screen.getByRole("button", { name: "Save test" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Update test" })).toBeTruthy();
   } finally {
     vi.restoreAllMocks();
   }
@@ -1330,11 +1314,22 @@ it("keeps a chosen lab final when somebody else changes the semester", async () 
   expect(chosen).toMatch(/^Week/);
   rerender(board(3));
   expect(week().textContent).toBe(chosen);
-  await user.click(screen.getByRole("button", { name: "Save lab finals" }));
-  expect(saveLabFinalsAction).toHaveBeenCalledWith(
-    expect.objectContaining({ expectedVersion: 3 }),
+  vi.mocked(saveScheduleAction).mockResolvedValue({
+    ok: true,
+    data: { version: 4 },
+  });
+  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  expect(saveScheduleAction).toHaveBeenCalledExactlyOnceWith({
+    semesterId: "semester",
+    seriesCode: "24",
+    expectedVersion: 3,
+    edits: [expect.objectContaining({ type: "saveLabFinals" })],
+  });
+  // It still shows until the page has the version that was saved.
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull(),
   );
-  expect(screen.getByText("Saved")).toBeTruthy();
+  expect(week().textContent).toBe(chosen);
   rerender(board(4));
-  expect(screen.getByText("Saved")).toBeTruthy();
+  expect(plannedEdits()).toEqual([]);
 });

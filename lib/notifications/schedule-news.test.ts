@@ -306,6 +306,25 @@ describe("a class", () => {
     ]);
   });
 
+  it("tells about the week and one day of it when both are saved at once", () => {
+    const wed = { ...meeting, id: "wed", day: "Wed" as const };
+    const later = { ...wed, firstPeriod: 2 };
+    const titles = (before: object, after: object) =>
+      news(before, after).map(({ title }) => title);
+    const week = { weeklyMeetings: [meeting, wed] };
+    const both = titles(week, {
+      weeklyMeetings: [meeting, later],
+      ...changed(moved),
+    });
+    expect(both).toHaveLength(2);
+    expect(both.sort()).toEqual(
+      [
+        ...titles(week, { weeklyMeetings: [meeting, later] }),
+        ...titles(week, { ...week, ...changed(moved) }),
+      ].sort(),
+    );
+  });
+
   it("is no news in the past, in a draft or before it is published", () => {
     const late = { ...off, weekStartDate: "2026-12-19" };
     expect(news({}, changed(late))).toEqual([]);

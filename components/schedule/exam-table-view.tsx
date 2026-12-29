@@ -15,11 +15,8 @@ import { CourseSlot, EmptySlot } from "./empty-slot";
 import TeacherAvatar from "./teacher-avatar";
 import ClassTestPicker, { type TestChoice } from "./class-test-picker";
 import { Button } from "@/components/ui/button";
-import {
-  publishSectionAction,
-  saveClassTestAction,
-  saveFinalExamAction,
-} from "@/lib/schedule/actions";
+import { publishSectionAction } from "@/lib/schedule/actions";
+import { useUnsaved } from "@/lib/schedule/draft";
 import {
   EXAM_TABLE_DAYS,
   cellDate,
@@ -54,6 +51,8 @@ import EmptyBoard from "./empty-board";
 import ClassTestEditorSheet from "./class-test-editor-sheet";
 import FinalEditorSheet from "./final-editor-sheet";
 import { useScheduleAction } from "./use-schedule-action";
+import { useScheduleEdit } from "./use-schedule-draft";
+
 type DragItem =
   | { kind: "test"; test: ClassTestView }
   | { kind: "final"; exam: FinalExamView };
@@ -175,6 +174,8 @@ export default function ExamTableView({
   const [over, setOver] = useState<string>();
   const [addedWeeks, setAddedWeeks] = useState<string[]>([]);
   const action = useScheduleAction(String(data.semester.version));
+  const edit = useScheduleEdit(data);
+  const unsaved = useUnsaved(data.semester.id) > 0;
   const testBoard = !finalsBoard;
   const [startWeek, setStartWeek] = useState<string>();
   const grid = useRef<HTMLDivElement>(null);
@@ -198,26 +199,21 @@ export default function ExamTableView({
   }
 
   function scheduleTest({ entry, teacher }: TestChoice, week: number) {
-    void action.run(() =>
-      saveClassTestAction({
-        semesterId: data.semester.id,
-        seriesCode: data.semester.seriesCode,
-        expectedVersion: data.semester.version,
-        courseId: entry.courseId,
-        teacherAssignmentId: teacher.id,
-        plannedWeek: week,
-        plannedDay: entry.day,
-        state: "confirmed",
-        confirmedDate: entry.date,
-        timeMode: "period",
-        periodStart: entry.firstPeriod,
-        periodCount: entry.periodCount,
-        room: entry.room,
-        customStartTime: null,
-        customEndTime: null,
-        cancellationNotice: null,
-      }),
-    );
+    edit.run("saveTest", {
+      courseId: entry.courseId,
+      teacherAssignmentId: teacher.id,
+      plannedWeek: week,
+      plannedDay: entry.day,
+      state: "confirmed",
+      confirmedDate: entry.date,
+      timeMode: "period",
+      periodStart: entry.firstPeriod,
+      periodCount: entry.periodCount,
+      room: entry.room,
+      customStartTime: null,
+      customEndTime: null,
+      cancellationNotice: null,
+    });
   }
 
   const courses = new Map(data.courses.map((course) => [course.id, course]));
@@ -372,7 +368,7 @@ export default function ExamTableView({
 
   function dropOn(column: ExamWeekColumn, day: ExamTableDay) {
     const item = drag;
-    if (!item || action.pending || !canDrop(item, column, day)) return;
+    if (!item || !canDrop(item, column, day)) return;
     setDrag(null);
     setOver(undefined);
     const targetDate = cellDate(column.week, day);
@@ -384,19 +380,14 @@ export default function ExamTableView({
       ) {
         return;
       }
-      void action.run(() =>
-        saveFinalExamAction({
-          id: exam.id,
-          semesterId: data.semester.id,
-          seriesCode: data.semester.seriesCode,
-          courseId: exam.courseId,
-          examDate: targetDate,
-          startTime: exam.startTime,
-          endTime: exam.endTime,
-          room: exam.room,
-          expectedVersion: data.semester.version,
-        }),
-      );
+      edit.run("saveFinal", {
+        id: exam.id,
+        courseId: exam.courseId,
+        examDate: targetDate,
+        startTime: exam.startTime,
+        endTime: exam.endTime,
+        room: exam.room,
+      });
       return;
     }
     const { test } = item;
@@ -407,19 +398,14 @@ export default function ExamTableView({
     } else if (test.confirmedDate === targetDate) {
       return;
     }
-    void action.run(() =>
-      saveClassTestAction({
-        ...savedTest(test),
-        semesterId: data.semester.id,
-        seriesCode: data.semester.seriesCode,
-        plannedWeek: column.number ?? test.plannedWeek ?? null,
-        plannedDay: isSchoolDay(day) ? day : null,
-        state: "confirmed",
-        confirmedDate: targetDate,
-        cancellationNotice: null,
-        expectedVersion: data.semester.version,
-      }),
-    );
+    edit.run("saveTest", {
+      ...savedTest(test),
+      plannedWeek: column.number ?? test.plannedWeek ?? null,
+      plannedDay: isSchoolDay(day) ? day : null,
+      state: "confirmed",
+      confirmedDate: targetDate,
+      cancellationNotice: null,
+    });
   }
 
   function dragTarget(
@@ -447,10 +433,6 @@ export default function ExamTableView({
   }
 
   function startDrag(event: DragEvent<HTMLButtonElement>, item: DragItem) {
-    if (action.pending) {
-      event.preventDefault();
-      return;
-    }
     if (!event.dataTransfer) {
       event.preventDefault();
       return;
@@ -483,7 +465,7 @@ export default function ExamTableView({
     ]
       .filter(Boolean)
       .join(" · ");
-    const draggable = !onView && !cancelled && !action.pending;
+    const draggable = !onView && !cancelled;
     return (
       <button
         key={test.id}
@@ -562,7 +544,7 @@ export default function ExamTableView({
     ]
       .filter(Boolean)
       .join(" · ");
-    const draggable = !onView && !action.pending;
+    const draggable = !onView;
     return (
       <button
         key={exam.id}
@@ -664,7 +646,8 @@ export default function ExamTableView({
           {!onView && !data.semester.testsPublishedAt && (
             <Button
               type="button"
-              disabled={action.pending}
+              disabled={action.pending || unsaved}
+              title={unsaved ? "Save your changes first" : undefined}
               onClick={publishTests}
             >
               <Send aria-hidden />
@@ -679,7 +662,7 @@ export default function ExamTableView({
           reschedule it.
         </p>
       )}
-      <ActionError error={action.error} />
+      <ActionError error={edit.error ?? action.error} />
       {!onView && board && (
         <BoardHint
           empty={!(finalsBoard ? assessments : tests).length}
@@ -807,7 +790,6 @@ export default function ExamTableView({
                                     column.label
                                   }
                                   below={!!items.length}
-                                  disabled={action.pending}
                                   onChoose={(choice) =>
                                     scheduleTest(choice, column.number!)
                                   }
@@ -919,7 +901,6 @@ export default function ExamTableView({
                                     " " +
                                     column.label
                                   }
-                                  disabled={action.pending}
                                 >
                                   {(close) =>
                                     sortedFinals.map((exam) => (
@@ -954,7 +935,6 @@ export default function ExamTableView({
                                     " " +
                                     column.label
                                   }
-                                  disabled={action.pending}
                                   onChoose={(course) =>
                                     setEditor({
                                       kind: "final",

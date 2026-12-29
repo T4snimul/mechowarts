@@ -12,13 +12,11 @@ import { typeNames } from "./course-fields";
 
 export function EmptySlot({
   label,
-  disabled,
   children,
   className,
   text,
 }: {
   label: string;
-  disabled: boolean;
   children: (close: () => void) => ReactNode;
   className?: string;
   /** What to show on it, when it does not look like a free square. */
@@ -33,7 +31,6 @@ export function EmptySlot({
           variant="ghost"
           aria-label={label}
           title={label}
-          disabled={disabled}
           className={cn(
             "hover:bg-primary/5 absolute inset-0 h-full w-full rounded-none p-0 focus-visible:ring-inset",
             className,
@@ -56,7 +53,6 @@ export function EmptySlot({
 export function CourseSlot({
   courses,
   label,
-  disabled,
   onChoose,
   className,
   text,
@@ -64,7 +60,6 @@ export function CourseSlot({
 }: {
   courses: CourseView[];
   label: string;
-  disabled: boolean;
   onChoose: (course: CourseView) => void;
   className?: string;
   text?: string;
@@ -72,12 +67,7 @@ export function CourseSlot({
   missing?: string[];
 }) {
   return (
-    <EmptySlot
-      label={label}
-      disabled={disabled}
-      className={className}
-      text={text}
-    >
+    <EmptySlot label={label} className={className} text={text}>
       {(close) => (
         <>
           {courses.map((course) => (

@@ -8,6 +8,7 @@ import FocusWindow from "@/components/focus/focus-window";
 import PendingApproval from "@/components/dashboard/pending-approval";
 import { Toaster } from "@/components/ui/sonner";
 import Presence from "@/components/dashboard/presence";
+import UnsavedSchedule from "@/components/schedule/unsaved-schedule";
 import { getStudentSession, requireStudent } from "@/lib/student-session";
 import { wasUsed } from "@/lib/student-data";
 import { studentRoll } from "@/lib/student-directory";
@@ -79,6 +80,7 @@ export default async function DashboardLayout({
       {!guestMode() && <Presence />}
       {access && <SendWaiting roll={access.studentId.slice(8)} />}
       <Toaster />
+      {!!dashboard?.editableSeries.length && <UnsavedSchedule />}
       {children}
       {timer && profile && (
         <>

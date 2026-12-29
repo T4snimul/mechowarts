@@ -11,7 +11,8 @@ The page of a course has a Submissions tab with what students hand in, such as a
 
 - **AC-1**: The page of every theory and sessional that has started has a Submissions tab. It lists what is due, the next deadline on top, and folds what is over.
 - **AC-2**: A representative adds one to a course of their own series, and the administrator to any, while admin editing is on. Content managers and students only read. The server checks it again.
-- **AC-3**: A submission has a title, a kind (assignment, lab report, project or something else), a deadline with a day and a time, a few details, and up to 5 PDFs of 4 MB each.
+- **AC-3**: A submission has a title, a kind (assignment, lab report, project or something else), a deadline, a few details, and up to 5 PDFs of 4 MB each.
+  The deadline is a teaching week and a day, or a date, and a time. Choosing one shows the other. Only the date is saved, so it stays when a vacation moves the weeks after it.
 - **AC-4**: The PDFs are in the private Cloudflare R2 bucket. Only who can open the course can open them.
 - **AC-5**: The deadline shows in the calendar in every view, on Today on its day, and in Google Calendar for a series that has it. A change or deletion shows there too.
 - **AC-6**: When a PDF can't be saved, the submission stays, and only the PDFs that failed are sent again.

@@ -6,6 +6,7 @@ import {
   deleteSubmissionAction,
   saveSubmissionAction,
 } from "@/lib/schedule/actions";
+import { choose } from "@/test/choose";
 import type { CourseSubmission } from "@/lib/schedule/types";
 import { MOST_PDF_BYTES } from "@/lib/submissions/words";
 import CourseSubmissions from "./course-submissions";
@@ -54,6 +55,7 @@ const show = (
   <CourseSubmissions
     submissions={submissions}
     type={type}
+    weeks={["2026-12-26", "2027-01-02", "2027-01-16"]}
     editor={runs ? editor : undefined}
     now={now}
   />
@@ -79,7 +81,7 @@ it("adds one with a deadline, then sends its PDFs in order", async () => {
   render(show([], true, "lab"));
   await user.click(screen.getByRole("button", { name: "Add submission" }));
   await user.type(screen.getByLabelText("Title"), "Report 1");
-  await user.type(screen.getByLabelText("Deadline"), "2027-01-10");
+  await user.type(screen.getByLabelText("Date"), "2027-01-10");
   await user.upload(screen.getByLabelText("Choose PDFs"), [
     pdf("a.pdf"),
     pdf("large.pdf", MOST_PDF_BYTES + 1),
@@ -108,6 +110,45 @@ it("adds one with a deadline, then sends its PDFs in order", async () => {
   ]);
 });
 
+it("takes the deadline from a teaching week and a day, or from a date", async () => {
+  const user = userEvent.setup();
+  render(show([], true));
+  await user.click(screen.getByRole("button", { name: "Add submission" }));
+  const week = screen.getByRole("combobox", { name: "Week" });
+  const day = screen.getByRole("combobox", { name: "Day" });
+  const date = screen.getByLabelText<HTMLInputElement>("Date");
+  await choose(week, "Week 2 · 2 Jan");
+  expect(week.textContent).toBe("Week 2 · 2 Jan");
+  expect(date.value).toBe("");
+  await choose(day, "Tuesday");
+  expect(date.value).toBe("2027-01-05");
+  // The vacation before week 3 is left out.
+  await choose(week, "Week 3 · 16 Jan");
+  expect(date.value).toBe("2027-01-19");
+  await choose(day, "Friday");
+  expect(date.value).toBe("2027-01-22");
+
+  await user.clear(date);
+  expect(week.textContent).toBe("Choose a week");
+  await user.type(date, "2026-12-27");
+  expect(week.textContent).toBe("Week 1 · 26 Dec");
+  expect(day.textContent).toBe("Sunday");
+  // A day in the vacation has no week, and its day can still change.
+  await user.clear(date);
+  await user.type(date, "2027-01-10");
+  expect(week.textContent).toBe("Not a teaching week");
+  await choose(day, "Monday");
+  expect(date.value).toBe("2027-01-11");
+
+  await user.type(screen.getByLabelText("Title"), "Task");
+  await user.click(screen.getByRole("button", { name: "Save submission" }));
+  await waitFor(() =>
+    expect(saveSubmissionAction).toHaveBeenCalledWith(
+      expect.objectContaining({ dueDate: "2027-01-11" }),
+    ),
+  );
+});
+
 it("tries only the PDFs again that failed, without a second submission", async () => {
   const user = userEvent.setup();
   send.mockImplementationOnce(async () => Response.json({ ok: true }));
@@ -117,7 +158,7 @@ it("tries only the PDFs again that failed, without a second submission", async (
   render(show([], true));
   await user.click(screen.getByRole("button", { name: "Add submission" }));
   await user.type(screen.getByLabelText("Title"), "Task");
-  await user.type(screen.getByLabelText("Deadline"), "2027-01-10");
+  await user.type(screen.getByLabelText("Date"), "2027-01-10");
   await user.upload(screen.getByLabelText("Choose PDFs"), [
     pdf("a.pdf"),
     pdf("b.pdf"),
@@ -140,6 +181,9 @@ it("changes one, takes a PDF away, and deletes it after asking", async () => {
   const user = userEvent.setup();
   render(show([one], true));
   await user.click(screen.getByRole("button", { name: "Edit Motor sizing" }));
+  expect(screen.getByRole("combobox", { name: "Week" }).textContent).toBe(
+    "Week 2 · 2 Jan",
+  );
   await user.click(screen.getByRole("button", { name: "Remove Task.pdf" }));
   await user.click(screen.getByRole("button", { name: "Save submission" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

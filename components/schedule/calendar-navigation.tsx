@@ -123,40 +123,58 @@ export default function CalendarNavigation({
     group !== home,
     filters.weekends,
   ].filter(Boolean).length;
+  const todayHref = href(today, group, shownView);
+  const viewChoice = (className: string) => (
+    <Choice
+      label="Calendar view"
+      className={className}
+      value={view}
+      options={[
+        ["day", "Day"],
+        ["week", "Week"],
+        ["month", "Month"],
+        ["semester", "Semester"],
+      ]}
+      onChange={(mode) => {
+        router.push(href(date, group, mode as CalendarView));
+        setOpen(false);
+      }}
+    />
+  );
+  // One row on phones: the view is with the filters there, and Today is in
+  // the dialog of the week.
   return (
     <Toolbar>
-      <div className="flex min-w-0 items-center gap-1 max-sm:w-full">
+      <div className="flex min-w-0 items-center gap-1 max-sm:min-w-44 max-sm:flex-1 max-sm:gap-0">
         {view !== "semester" && arrow("Previous", -1)}
         <WeekPicker
           week={week}
           label={label}
           detail={view === "week" || view === "day" ? weekTitle : undefined}
+          todayHref={todayHref}
         />
         {view !== "semester" && arrow("Next", 1)}
-        <Button asChild variant="outline" className="ml-1">
-          <Link href={href(today, group, shownView)}>Today</Link>
+        <Button asChild variant="outline" className="ml-1 max-sm:hidden">
+          <Link href={todayHref}>Today</Link>
         </Button>
       </div>
-      <Choice
-        label="Calendar view"
-        className="max-sm:min-w-24 max-sm:flex-1"
-        value={view}
-        options={[
-          ["day", "Day"],
-          ["week", "Week"],
-          ["month", "Month"],
-          ["semester", "Semester"],
-        ]}
-        onChange={(mode) =>
-          router.push(href(date, group, mode as CalendarView))
-        }
-      />
+      {viewChoice("max-sm:hidden")}
       {several && <div className="hidden gap-2 lg:flex">{pickers()}</div>}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button variant="outline">
+          <Button
+            variant="outline"
+            className="max-sm:min-w-11 max-sm:gap-1 max-sm:px-2"
+          >
             <ListFilter aria-hidden />
-            {active ? "Filters · " + active : "Filters"}
+            <span className="sr-only sm:hidden">View and filters</span>
+            <span className="max-sm:hidden">Filters</span>
+            {active > 0 && (
+              <span>
+                <span className="max-sm:hidden">· </span>
+                {active}
+              </span>
+            )}
           </Button>
         </PopoverTrigger>
         <PopoverContent
@@ -181,6 +199,10 @@ export default function CalendarNavigation({
             }}
           >
             <div className="grid gap-4 overflow-y-auto p-4">
+              <div className="grid gap-1 sm:hidden">
+                <span className="text-sm">View</span>
+                {viewChoice("w-full")}
+              </div>
               <h2 className="text-section">Filters</h2>
               {several && (
                 <div className="grid gap-1 lg:hidden">

@@ -489,3 +489,19 @@ it("opens a class test with its syllabus, marks and the way to its course", asyn
   );
   expect(panel.getByRole("link", { name: "Open the course" })).toBeTruthy();
 });
+
+it("goes to today from the dialog of the week", async () => {
+  const user = userEvent.setup();
+  render(
+    <WeekOptions value={options}>
+      <WeekPicker
+        week="2026-12-12"
+        label="12 – 18 Dec"
+        todayHref="/dashboard/schedule/class-routine?week=2026-12-19"
+      />
+    </WeekOptions>,
+  );
+  await user.click(screen.getByRole("button", { name: /jump to week/ }));
+  const link = screen.getByRole("link", { name: "Go to today" });
+  expect(link.getAttribute("href")).toContain("week=2026-12-19");
+});

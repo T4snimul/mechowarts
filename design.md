@@ -117,7 +117,7 @@ Profile is not in the list, because your own picture opens it. It holds your det
 - On desktop, use at most two columns. On phones, use one.
 - Put rare actions in one "More" menu instead of a row of icons.
 - When something can be a grid or a list, the grid is what opens. The list is one button away.
-- Full width pages such as the calendar have one `Toolbar` above the content. Other pages put their tools beside the title with `PageHeader`.
+- Full width pages such as the calendar have one `Toolbar` above the content. The calendar's is one row on phones: the arrows and the date, then Filters, which also holds the view, and Add. Today is in the dialog that the date opens. Other pages put their tools beside the title with `PageHeader`.
 
 ## Components
 

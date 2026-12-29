@@ -31,10 +31,14 @@ import {
   saveSubmissionAction,
 } from "@/lib/schedule/actions";
 import {
+  addDays,
+  dayNameForDate,
   formatDateLabel,
+  formatShortDate,
   formatTime12,
   startsIn,
   utcMilliseconds,
+  weekStartFor,
 } from "@/lib/schedule/dates";
 import type {
   CourseSubmission,
@@ -65,11 +69,14 @@ const dueLabel = ({ dueDate, dueTime }: CourseSubmission) =>
 export default function CourseSubmissions({
   submissions,
   type,
+  weeks = [],
   editor,
   now,
 }: {
   submissions: CourseSubmission[];
   type: CourseType;
+  /** The first day of each teaching week, for the editor. */
+  weeks?: string[];
   /** Only for whoever runs the series. */
   editor?: Editor;
   /** In milliseconds, from the server. */
@@ -208,6 +215,7 @@ export default function CourseSubmissions({
           editor={editor}
           submission={editing === "new" ? undefined : editing}
           submissions={submissions}
+          weeks={weeks}
           kind={type === "lab" ? "report" : "assignment"}
           close={() => setEditing(null)}
         />
@@ -216,10 +224,91 @@ export default function CourseSubmissions({
   );
 }
 
+/** Work is due on any day, also when there are no classes. */
+const DAYS = [
+  ["Sat", "Saturday"],
+  ["Sun", "Sunday"],
+  ["Mon", "Monday"],
+  ["Tue", "Tuesday"],
+  ["Wed", "Wednesday"],
+  ["Thu", "Thursday"],
+  ["Fri", "Friday"],
+] as const;
+
+/**
+ * The day of a deadline, by its teaching week or by its date. Each changes the
+ * other, and only the date is saved.
+ */
+function DeadlineDay({
+  weeks,
+  defaultValue,
+}: {
+  weeks: string[];
+  defaultValue: string;
+}) {
+  const [date, setDate] = useState(defaultValue);
+  /** A week or day that waits for the other one. */
+  const [picked, setPicked] = useState({ week: "", day: "" });
+  const start = date ? weekStartFor(date) : picked.week;
+  const week = weeks.includes(start) ? start : "";
+  const day = date ? dayNameForDate(date) : picked.day;
+  function pick(start: string, day: string) {
+    setPicked({ week: start, day });
+    const offset = DAYS.findIndex(([name]) => name === day);
+    if (start && offset >= 0) setDate(addDays(start, offset));
+  }
+  return (
+    <>
+      <div className="grid min-w-0 gap-1.5">
+        <Label htmlFor="submission-week">Week</Label>
+        <Choice
+          id="submission-week"
+          label="Week"
+          className="w-full"
+          placeholder={date ? "Not a teaching week" : "Choose a week"}
+          value={week}
+          options={weeks.map((week, index) => [
+            week,
+            `Week ${index + 1} · ${formatShortDate(week)}`,
+          ])}
+          onChange={(week) => pick(week, day)}
+        />
+      </div>
+      <div className="grid min-w-0 gap-1.5">
+        <Label htmlFor="submission-day">Day</Label>
+        <Choice
+          id="submission-day"
+          label="Day"
+          className="w-full"
+          placeholder="Choose a day"
+          value={day}
+          options={[...DAYS]}
+          onChange={(day) => pick(start, day)}
+        />
+      </div>
+      <div className="grid min-w-0 gap-1.5">
+        <Label htmlFor="submission-date">Date</Label>
+        <Input
+          id="submission-date"
+          name="dueDate"
+          type="date"
+          required
+          value={date}
+          onChange={(event) => {
+            setDate(event.target.value);
+            setPicked({ week: "", day: "" });
+          }}
+        />
+      </div>
+    </>
+  );
+}
+
 function SubmissionEditor({
   editor,
   submission,
   submissions,
+  weeks,
   kind,
   close,
 }: {
@@ -227,6 +316,7 @@ function SubmissionEditor({
   submission?: CourseSubmission;
   /** As the page has them now. Somebody else may have changed this one. */
   submissions: CourseSubmission[];
+  weeks: string[];
   /** What a new one is, most of the time. */
   kind: SubmissionKind;
   close: () => void;
@@ -360,18 +450,13 @@ function SubmissionEditor({
               )}
             />
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="grid gap-1.5">
-              <Label htmlFor="submission-day">Deadline</Label>
-              <Input
-                id="submission-day"
-                name="dueDate"
-                type="date"
-                required
-                defaultValue={submission?.dueDate}
-              />
-            </div>
-            <div className="grid gap-1.5">
+          <fieldset className="grid gap-3 sm:grid-cols-2">
+            <legend className="mb-3 text-base font-semibold">Deadline</legend>
+            <DeadlineDay
+              weeks={weeks}
+              defaultValue={submission?.dueDate ?? ""}
+            />
+            <div className="grid min-w-0 gap-1.5">
               <Label htmlFor="submission-time">Time</Label>
               <Input
                 id="submission-time"
@@ -381,7 +466,7 @@ function SubmissionEditor({
                 defaultValue={submission?.dueTime ?? "23:59"}
               />
             </div>
-          </div>
+          </fieldset>
           <div className="grid gap-1.5">
             <Label htmlFor="submission-details">Details (optional)</Label>
             <Textarea

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,11 +37,14 @@ export default function WeekPicker({
   week,
   label,
   detail,
+  todayHref,
 }: {
   week: string;
   label: string;
   /** A second line under the label, such as "Week 6". */
   detail?: string;
+  /** Phones have no room for a Today button beside it, so it is inside. */
+  todayHref?: string;
 }) {
   const options = useContext(WeekContext);
   const [open, setOpen] = useState(false);
@@ -51,7 +55,7 @@ export default function WeekPicker({
         <Button
           type="button"
           variant="ghost"
-          className="text-action h-auto min-h-10 min-w-0 flex-1 flex-col gap-0 px-2 py-0.5 font-semibold"
+          className="text-action h-auto min-h-10 min-w-0 flex-1 flex-col gap-0 px-2 py-0.5 font-semibold max-sm:min-h-11 max-sm:px-0"
           aria-label={[label, detail, "jump to week"]
             .filter(Boolean)
             .join(", ")}
@@ -68,6 +72,7 @@ export default function WeekPicker({
         <WeekChoices
           {...options}
           selected={week}
+          todayHref={todayHref}
           close={() => setOpen(false)}
         />
       )}
@@ -80,8 +85,9 @@ function WeekChoices({
   series,
   semester,
   selected,
+  todayHref,
   close,
-}: Options & { selected: string; close: () => void }) {
+}: Options & { selected: string; todayHref?: string; close: () => void }) {
   const router = useRouter();
   function jump(date: string) {
     const url = new URL(window.location.href);
@@ -113,6 +119,17 @@ function WeekChoices({
         <DialogDescription>
           Choose a semester week or enter any date.
         </DialogDescription>
+        {todayHref && (
+          <Button
+            asChild
+            variant="outline"
+            className="mt-2 self-start sm:hidden"
+          >
+            <Link href={todayHref} onClick={close}>
+              Go to today
+            </Link>
+          </Button>
+        )}
       </DialogHeader>
       <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain p-1 sm:max-h-[45dvh]">
         {weeks.map(({ week, label }) => (

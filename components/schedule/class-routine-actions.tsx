@@ -95,15 +95,14 @@ export default function ClassRoutineActions({
         )}
         <Button
           aria-label="Add entry"
+          className="max-sm:w-11 max-sm:px-0"
           onClick={() => {
             const day = dayNameForDate(grid.date);
             setEditor({ day: isSchoolDay(day) ? day : undefined });
           }}
         >
           <Plus aria-hidden />
-          <span>
-            Add<span className="max-sm:hidden"> entry</span>
-          </span>
+          <span className="max-sm:hidden">Add entry</span>
         </Button>
       </ToolbarActions>
       <ActionError error={edit.error ?? action.error} />

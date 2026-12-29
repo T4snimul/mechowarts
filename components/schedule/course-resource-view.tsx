@@ -30,6 +30,7 @@ import {
 import { testHref } from "@/lib/notifications/schedule-news";
 import { computeCourseAverage } from "@/lib/schedule/average";
 import { marksIssue, testDate } from "@/lib/schedule/class-tests";
+import { teachingWeekStarts } from "@/lib/schedule/calendar";
 import { getDashboardAccess } from "@/lib/schedule/dashboard-access";
 import { todayInDhaka } from "@/lib/schedule/dates";
 import { counted } from "@/lib/schedule/names";
@@ -155,6 +156,7 @@ export default async function CourseResourceView({
     minutes,
     learnedTopics,
     data,
+    timetable,
     steps,
     due,
     questions,
@@ -192,6 +194,10 @@ export default async function CourseResourceView({
     // Attendance, class tests and marks.
     own && (type === "lab" || course)
       ? loadSemesterData(own, access.studentId, true)
+      : null,
+    // Whoever edits a semester that is not their own still needs its weeks.
+    !own && here && opened && canEdit && here.state !== "archived"
+      ? loadSemesterData(here, null, true)
       : null,
     // What is finished of the lessons. An open lesson loads its own.
     course && !lessonId && hasLessons ? loadSteps(viewer) : undefined,
@@ -461,6 +467,7 @@ export default async function CourseResourceView({
       encodeURIComponent(c.code) +
       (chosen ? "&test=" + chosen.test.id : "");
     const editor = editorFor(c);
+    const planned = canEdit && editor ? (data ?? timetable) : null;
     const assigned = "teachers" in c ? c.teachers : [];
     const courseSlides =
       "id" in c ? slides.filter((s) => s.courseId === c.id) : [];
@@ -627,6 +634,7 @@ export default async function CourseResourceView({
               <CourseSubmissions
                 submissions={submissions}
                 type={type}
+                weeks={planned ? teachingWeekStarts(planned) : undefined}
                 editor={canEdit ? editor : undefined}
                 now={now.getTime()}
               />

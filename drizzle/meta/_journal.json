@@ -309,6 +309,13 @@
       "when": 1798540909520,
       "tag": "0043_donations",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798540947431,
+      "tag": "0044_drop_old_pictures",
+      "breakpoints": true
     }
   ]
 }

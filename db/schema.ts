@@ -2,7 +2,6 @@ import {
   jsonb,
   boolean,
   check,
-  customType,
   date,
   doublePrecision,
   foreignKey,
@@ -32,11 +31,6 @@ export type Figure = {
   width: number;
   height: number;
 };
-
-const bytes = customType<{ data: Buffer }>({
-  dataType: () => "bytea",
-  fromDriver: (value) => Buffer.from(value as Uint8Array),
-});
 
 export const semesterState = pgEnum("semester_state", [
   "draft",
@@ -939,8 +933,6 @@ export const questionFigures = pgTable("question_figures", {
   /** The same picture is kept once. */
   hash: varchar("hash", { length: 64 }).notNull().unique(),
   type: text("type", { enum: ["svg", "webp"] }).notNull(),
-  /** Moved to the storage. The next migration drops it. */
-  data: bytes("data"),
   addedBy: varchar("added_by", { length: 7 }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
@@ -1374,8 +1366,6 @@ export const notePages = pgTable(
     width: integer("width").notNull(),
     height: integer("height").notNull(),
     bytes: integer("bytes").notNull(),
-    /** Moved to the storage. The next migration drops it. */
-    data: bytes("data"),
   },
   (t) => [
     primaryKey({ columns: [t.noteId, t.page] }),
@@ -1489,9 +1479,6 @@ export const memories = pgTable(
     blur: text("blur").notNull(),
     /** Both pictures together. */
     bytes: integer("bytes").notNull(),
-    /** Moved to the storage. The next migration drops them. */
-    small: bytes("small"),
-    large: bytes("large"),
     ...timestamps,
   },
   (t) => [index("memories_series_idx").on(t.seriesCode, t.takenOn)],

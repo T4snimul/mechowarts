@@ -595,13 +595,15 @@ it("opens settings in place, searches teachers, and moves a weekly entry without
     <WeeklyTemplate data={timetable} editable={false} />,
   );
   const card = within(screen.getByRole("button", { name: /MTE 2205/ }));
-  expect(card.getByText("3 cr")).toBeTruthy();
   expect(
     card.getByText(course.teachers[0].teacherName, { selector: "span" }),
   ).toBeTruthy();
   expect(card.queryByText("Guest")).toBeNull();
   await user.click(screen.getByRole("button", { name: /MTE 2205/ }));
-  expect(screen.getByRole("dialog", { name: course.title })).toBeTruthy();
+  const opened = screen.getByRole("dialog", { name: course.title });
+  expect(within(opened).getByText("Credits").nextSibling?.textContent).toBe(
+    "3",
+  );
   expect(screen.queryByText("Delete")).toBeNull();
   expect(
     screen.getByRole("link", { name: "View in Calendar" }).getAttribute("href"),

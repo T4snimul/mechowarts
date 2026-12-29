@@ -45,7 +45,6 @@ import type {
   SemesterData,
 } from "@/lib/schedule/types";
 import { cn } from "@/lib/utils";
-import TeacherAvatar from "./teacher-avatar";
 import TeacherNames from "./teacher-names";
 import RoutineEntryDialog from "./routine-entry-dialog";
 
@@ -334,15 +333,8 @@ export default function WeeklyTemplate({
                         );
                         const content = (
                           <>
-                            <span className="flex w-full items-center gap-1">
-                              <span className="min-w-0 flex-1 truncate font-semibold">
-                                {entry.courseCode}
-                              </span>
-                              {course?.credits && (
-                                <span className="shrink-0 text-sm font-semibold">
-                                  {Number(course.credits)} cr
-                                </span>
-                              )}
+                            <span className="max-w-full truncate font-semibold">
+                              {entry.courseCode}
                             </span>
                             <span className="text-muted-foreground flex max-w-full flex-wrap gap-x-2 gap-y-1 text-sm">
                               {assigned.map((id) => {
@@ -356,16 +348,9 @@ export default function WeeklyTemplate({
                                   <span
                                     key={id}
                                     title={name}
-                                    className="flex max-w-full min-w-0 items-center gap-1"
+                                    className="max-w-full truncate"
                                   >
-                                    <TeacherAvatar
-                                      size="xs"
-                                      name={name}
-                                      photo={teacher?.photo}
-                                    />
-                                    <span className="truncate">
-                                      {short ?? name}
-                                    </span>
+                                    {short ?? name}
                                   </span>
                                 );
                               })}
@@ -568,6 +553,12 @@ export default function WeeklyTemplate({
               <DialogDescription>{selected.courseCode}</DialogDescription>
             </DialogHeader>
             <dl className="grid grid-cols-[auto_1fr] gap-3">
+              {courses.get(selected.courseId)?.credits && (
+                <>
+                  <dt>Credits</dt>
+                  <dd>{Number(courses.get(selected.courseId)?.credits)}</dd>
+                </>
+              )}
               <dt>Schedule</dt>
               <dd>
                 {selected.day} · P{selected.firstPeriod}

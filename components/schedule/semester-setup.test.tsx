@@ -553,17 +553,28 @@ it.each([
     });
   },
 );
-it("keeps credits next to the course code and shows both teacher avatars", () => {
+it("keeps the credits and pictures of a class for when it is opened", async () => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  const user = userEvent.setup();
   render(
     <RoutineGrid
       {...grid}
       courseInfo={{ course: { credits: "3.00", photos: {} } }}
     />,
   );
-  expect(screen.getByText("3 cr").parentElement?.textContent).toContain(
-    "MTE 2205",
-  );
-  expect(document.querySelectorAll('[data-slot="avatar"]')).toHaveLength(2);
+  expect(screen.queryByText("3 cr")).toBeNull();
+  expect(document.querySelector('[data-slot="avatar"]')).toBeNull();
+  await user.click(screen.getByRole("button", { name: /MTE 2205/ }));
+  const dialog = screen.getByRole("dialog");
+  expect(within(dialog).getByText("3 cr")).toBeTruthy();
+  expect(dialog.querySelectorAll('[data-slot="avatar"]')).toHaveLength(2);
 });
 
 it("shows the assigned teacher on the test card and in the student dialog", async () => {

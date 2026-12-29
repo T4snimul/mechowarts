@@ -10,7 +10,8 @@ export const STATS = {
 export type StatKey = keyof typeof STATS;
 
 export const statKeys = Object.keys(STATS) as StatKey[];
-const USUAL: StatKey[] = ["level", "league", "cgpa", "focus"];
+/** One is enough beside every page. The sliders add the others. */
+const USUAL: StatKey[] = ["level"];
 
 // Read by the layout, so the sidebar is right on first paint.
 export const STATS_COOKIE = "sidebar-stats";

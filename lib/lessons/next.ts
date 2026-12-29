@@ -1,5 +1,5 @@
 import { courseHref, type LearnedTopics } from "@/lib/schedule/machines";
-import { formatDayPhrase } from "@/lib/schedule/dates";
+import { formatDayPhrase, utcMilliseconds } from "@/lib/schedule/dates";
 import type { AgendaItem } from "@/lib/schedule/overview";
 import type { SemesterData } from "@/lib/schedule/types";
 import { lessonsOf, STEPS, type RecordedLesson, type Step } from "./lessons";
@@ -31,6 +31,7 @@ export function lessonsToLearn({
   learned,
   steps,
   today,
+  now,
   agenda,
   next,
 }: {
@@ -39,17 +40,22 @@ export function lessonsToLearn({
   /** What is finished of each lesson. The lesson of the last step comes first. */
   steps: ReadonlyMap<string, Step[]>;
   today: string;
+  now: number;
   agenda: AgendaItem[];
   next: { date: string; items: AgendaItem[] } | null;
 }): LessonToLearn[] {
-  /** The first class of a course, today or on the next day with classes. */
+  // A class that is over is no reason to learn something today.
+  const left = agenda.filter(
+    (item) => utcMilliseconds(today, item.end || item.time) > now,
+  );
+  /** The next class of a course, today or on the next day with classes. */
   const soon = (code: string) => {
-    const at = agenda.findIndex((item) => item.code === code);
-    if (at >= 0) return { order: at, kind: agenda[at].kind, date: today };
+    const at = left.findIndex((item) => item.code === code);
+    if (at >= 0) return { order: at, kind: left[at].kind, date: today };
     const later = next?.items.findIndex((item) => item.code === code) ?? -1;
     return next && later >= 0
       ? {
-          order: agenda.length + later,
+          order: left.length + later,
           kind: next.items[later].kind,
           date: next.date,
         }

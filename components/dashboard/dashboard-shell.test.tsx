@@ -155,6 +155,14 @@ it("keeps your numbers in the sidebar, and behind your picture on phones", async
     within(menus()[0]).getByRole("list", { name: "Your stats" });
 
   await draw({ stats: Promise.resolve(stats) });
+  // One number until they choose more.
+  expect(rows(side())).toEqual([["Level 72,360 XP", "/dashboard/profile"]]);
+  cleanup();
+
+  await draw({
+    stats: Promise.resolve(stats),
+    defaultStats: ["level", "league", "cgpa", "focus"],
+  });
   const all = [
     ["Level 72,360 XP", "/dashboard/profile"],
     ["League3rd in Steel", "/dashboard/leagues"],
@@ -181,7 +189,10 @@ it("keeps your numbers in the sidebar, and behind your picture on phones", async
   cleanup();
 
   const fresh = { ...stats, tier: 1, place: undefined, cgpa: undefined };
-  await draw({ stats: Promise.resolve(fresh) });
+  await draw({
+    stats: Promise.resolve(fresh),
+    defaultStats: ["league", "cgpa"],
+  });
   expect(rows(side()).map(([text]) => text)).toEqual(
     expect.arrayContaining(["LeagueAluminium", "CGPANo results yet"]),
   );

@@ -21,18 +21,21 @@ const data = {
     course("HUM 1101"),
   ],
 } as unknown as SemesterData;
-const item = (code: string, kind = "Class") => ({ code, kind }) as AgendaItem;
+const item = (code: string, kind = "Class") =>
+  ({ code, kind, time: "10:50", end: "11:40" }) as AgendaItem;
 const first = (code: string, at = 0) => lessonsOf(code)[at].id;
 const learn = (
   steps: [string, Step[]][] = [],
   agenda: AgendaItem[] = [],
   next: AgendaItem[] = [],
+  time = "08:00",
 ) =>
   lessonsToLearn({
     data,
     learned: new Map(),
     steps: new Map(steps),
     today: "2026-12-26",
+    now: Date.parse(`2026-12-26T${time}:00+06:00`),
     agenda,
     next: { date: "2026-12-27", items: next },
   });
@@ -49,6 +52,14 @@ it("offers the lessons of the classes that come next, two at most", () => {
     done: 0,
     steps: 3,
   });
+});
+
+it("looks at the next class of a course once today's is over", () => {
+  const classes = [item("EEE 2297"), item("MTE 2205")];
+  const why = (time: string) =>
+    learn([], classes, [item("MTE 2205")], time).map(({ why }) => why);
+  expect(why("11:39")).toEqual(["Class today", "Class today"]);
+  expect(why("11:40")).toEqual(["Class tomorrow", undefined]);
 });
 
 it("begins with the lesson that was begun last, before any class", () => {

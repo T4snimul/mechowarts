@@ -11,7 +11,6 @@ import CourseDetails, {
   CalendarMarks,
   type CourseInfo,
 } from "./course-details";
-import { BookOpen, FlaskConical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Fragment,
@@ -38,9 +37,9 @@ import type { RoutineGridEntry, ScheduleDayName } from "@/lib/schedule/types";
 import type { Vacation } from "@/lib/schedule/types";
 import type { CalendarView } from "@/lib/schedule/calendar";
 import { groupsOverlap, labLabels } from "@/lib/schedule/groups";
+import { occurrenceId } from "@/lib/schedule/attendance";
 import { entryTimes } from "@/lib/schedule/routine";
 import { cn } from "@/lib/utils";
-import TeacherAvatar from "./teacher-avatar";
 import TeacherNames from "./teacher-names";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import WeekPicker from "./week-picker";
@@ -260,8 +259,15 @@ export default function RoutineGrid({
   function entryActions(entry: RoutineGridEntry) {
     const info = courseInfo[entry.courseId];
     if (entry.cancelled) return null;
-    if (entry.kind !== "test")
+    if (entry.kind !== "test") {
+      // Everyone counts as present, so on other days only an absence shows.
+      // It is changed in the opened class, or for several at once.
+      const session = info?.sessions?.find(
+        (one) => one.id === occurrenceId(entry),
+      );
+      if (entry.date !== today && session?.present !== false) return null;
       return <AttendanceButtons entry={entry} info={info} today={today} />;
+    }
     const test = info?.tests?.find((item) => "test:" + item.id === entry.key);
     return test ? <CalendarMarks test={test} /> : null;
   }
@@ -272,47 +278,21 @@ export default function RoutineGrid({
     ) : null;
   }
   /** Whole names where there is room for them, else as much as fits. */
-  function teacherLine(entry: RoutineGridEntry, roomy: boolean, half: boolean) {
-    const { photos, letters } = courseInfo[entry.courseId] ?? {};
+  function teacherLine(entry: RoutineGridEntry, roomy: boolean) {
+    const letters = courseInfo[entry.courseId]?.letters;
+    const names = entry.teacherNames.map(
+      (name) => (view !== "day" && letters?.[name]) || name,
+    );
     return (
-      <span
+      <p
         title={entry.teacherNames.join(", ")}
         className={cn(
-          "flex min-w-0 gap-1 font-semibold",
-          roomy ? "flex-col" : "items-center",
+          "text-muted-foreground",
+          roomy ? "wrap-anywhere" : "truncate",
         )}
       >
-        {entry.teacherNames.map((name, index) => (
-          <span
-            key={index}
-            // Half a day is just as wide as a surname, so the name goes on
-            // below the picture there.
-            className={
-              half
-                ? "break-words"
-                : cn(
-                    "flex items-center gap-1",
-                    // Half of three letters says nothing.
-                    letters?.[name] && view !== "day" ? "shrink-0" : "min-w-0",
-                  )
-            }
-          >
-            <TeacherAvatar
-              size="xs"
-              name={name}
-              photo={photos?.[name]}
-              className={half ? "mr-1 inline-flex align-middle" : undefined}
-            />
-            <span
-              className={
-                half ? undefined : roomy ? "min-w-0 wrap-anywhere" : "truncate"
-              }
-            >
-              {(view !== "day" && letters?.[name]) || name}
-            </span>
-          </span>
-        ))}
-      </span>
+        {names.join(", ")}
+      </p>
     );
   }
   const parallel = entries
@@ -369,7 +349,6 @@ export default function RoutineGrid({
     const { cancelled } = entry;
     const half = parallel.includes(entry);
     const roomy = half || entry.periodCount > 1 || view === "day";
-    const KindIcon = entry.kind === "lab" ? FlaskConical : BookOpen;
     const { start, end } = entryTimes(entry);
     return (
       <div
@@ -385,8 +364,8 @@ export default function RoutineGrid({
             : entry.labFinal || entry.kind === "test"
               ? "text-foreground border-warning bg-warning-surface"
               : entry.kind === "class"
-                ? "border-primary bg-secondary text-secondary-foreground"
-                : "border-accent-foreground/60 bg-accent text-accent-foreground",
+                ? "text-foreground border-primary bg-secondary"
+                : "text-foreground border-accent-foreground/60 bg-accent",
         )}
       >
         <button
@@ -420,13 +399,19 @@ export default function RoutineGrid({
         {/* Above the lines between periods, so that none runs through a word. */}
         <div className="pointer-events-none relative z-[17] flex min-w-0 flex-col gap-0.5 bg-inherit">
           <div className="flex items-start justify-between gap-1">
-            <span className="flex min-w-0 items-baseline gap-1 font-semibold">
-              <span className={cn("truncate", cancelled && "line-through")}>
-                {entry.courseCode}
-              </span>
-              {!half && !cancelled && creditLabel(entry)}
-            </span>
-            {entry.kind === "test" ? (
+            <p
+              title={entry.courseTitle}
+              className={cn(
+                "min-w-0 font-semibold",
+                roomy
+                  ? "line-clamp-3 wrap-anywhere hyphens-auto"
+                  : "line-clamp-2",
+                cancelled && "line-through",
+              )}
+            >
+              {entry.courseTitle}
+            </p>
+            {entry.kind === "test" && (
               <strong
                 title="Class test"
                 aria-label="Class test"
@@ -434,12 +419,6 @@ export default function RoutineGrid({
               >
                 CT
               </strong>
-            ) : (
-              <KindIcon
-                className={cn("size-3.5 shrink-0", half && "mt-1")}
-                aria-label={kindNames[entry.kind]}
-                role="img"
-              />
             )}
           </div>
           {cancelled && (
@@ -447,19 +426,7 @@ export default function RoutineGrid({
               {entry.movedTo ? "Moved to " + entry.movedTo : "Cancelled"}
             </strong>
           )}
-          {entry.changed && (
-            <strong className="text-foreground">{entry.changed}</strong>
-          )}
-          <p
-            title={entry.courseTitle}
-            className={cn(
-              "font-medium",
-              roomy ? "line-clamp-3 wrap-anywhere hyphens-auto" : "truncate",
-              cancelled ? "line-through" : "text-foreground",
-            )}
-          >
-            {entry.courseTitle}
-          </p>
+          {entry.changed && <strong>{entry.changed}</strong>}
           {entry.labFinal && (
             <strong className="text-warning">Lab final</strong>
           )}
@@ -468,18 +435,21 @@ export default function RoutineGrid({
               {formatTimeRange(start, end)}
             </p>
           )}
-          {!cancelled && teacherLine(entry, roomy, half)}
-          {entry.labGroup && (
-            <p className="font-medium">{labLabels[entry.labGroup]}</p>
-          )}
-          {!cancelled && (
-            <div className="flex items-center justify-between gap-1">
-              <p className="text-foreground/80 truncate">
-                {entry.room || "Room not set"}
-              </p>
-              {entryActions(entry)}
-            </div>
-          )}
+          <div className="flex items-center justify-between gap-1">
+            <p
+              className={cn(
+                "min-w-0",
+                roomy ? "wrap-anywhere" : "truncate",
+                cancelled && "line-through",
+              )}
+            >
+              <span>{entry.courseCode}</span>
+              {!cancelled && " · " + (entry.room || "Room not set")}
+              {entry.labGroup && " · " + labLabels[entry.labGroup]}
+            </p>
+            {entryActions(entry)}
+          </div>
+          {!cancelled && teacherLine(entry, roomy)}
           {entry.kind === "test" && entry.topics ? (
             <p className="text-muted-foreground line-clamp-2">{entry.topics}</p>
           ) : null}

@@ -307,6 +307,32 @@ it("does not offer attendance before the class date", () => {
   expect(screen.queryByRole("group", { name: /Attendance for/ })).toBeNull();
 });
 
+it("shows the tick on the classes of today, and an absence on any day", () => {
+  const info = grid.courseInfo.course;
+  const seen = (today: string, present?: false) => {
+    const { unmount } = render(
+      <RoutineGrid
+        {...grid}
+        weeks={[]}
+        today={today}
+        courseInfo={{
+          course: {
+            ...info,
+            sessions: [{ id: occurrenceId(entry), date: entry.date, present }],
+          },
+        }}
+      />,
+    );
+    const shown = screen.queryByRole("group", { name: /Attendance for/ });
+    const label = shown?.querySelector("button")?.getAttribute("aria-label");
+    unmount();
+    return label?.split(" ")[0];
+  };
+  expect(seen(entry.date)).toBe("Present");
+  expect(seen("2026-12-20")).toBeUndefined();
+  expect(seen("2026-12-20", false)).toBe("Absent");
+});
+
 it("jumps to a vacation week while keeping calendar filters", async () => {
   history.replaceState(
     null,

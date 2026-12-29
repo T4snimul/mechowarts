@@ -20,7 +20,7 @@ It must feel grown up and be quick to use. When the idea and clarity disagree, c
 4. **Colour has a job.** Teal means tap here. Brass means earned. Red means a problem. Nothing else uses them.
 5. **Progress never gets in the way.** It cannot block, delay or hide a class time, a mark or a file.
 
-Do not add mascots, coins, confetti or "boss" wording. A student's own level, XP, league, CGPA and focus time stay in view in the menu of every page. Apart from that, XP, levels, leagues and badges live in Practice and Profile, never on Today or a course page. The badges somebody shares also show on People. XP may also show where it is earned: inside an open lesson, and while a student adds semester results. The course pages themselves stay free of it. In a page, show one of them at a time, as a plain sentence and at most one bar.
+Do not add mascots, coins, confetti or "boss" wording. A student's own level and XP stay in view in the menu of every page, with the league, CGPA and focus time if they choose them. Apart from that, XP, levels, leagues and badges live in Practice and Profile, never on Today or a course page. The badges somebody shares also show on People. XP may also show where it is earned: inside an open lesson, and while a student adds semester results. The course pages themselves stay free of it. In a page, show one of them at a time, as a plain sentence and at most one bar.
 
 ## Keeping it calm
 
@@ -88,7 +88,7 @@ Five places, with the same names everywhere. A sidebar on desktop and a bar at t
 
 | Place    | What it holds                                                                                     |
 | -------- | ------------------------------------------------------------------------------------------------- |
-| Today    | The next thing to do, what to learn next, classes today, the machine, focus days                  |
+| Today    | The next thing to do, classes today, what to learn next, the machine, focus days                  |
 | Courses  | Theories, Sessionals, Notes, Report cover and All semesters, with a page for each course and note |
 | Practice | The focus timer, the question bank with its lessons, the weekly championship, leagues and stats   |
 | Calendar | The class routine and all exams                                                                   |
@@ -96,7 +96,7 @@ Five places, with the same names everywhere. A sidebar on desktop and a bar at t
 
 Profile is not in the list, because your own picture opens it. It holds your details and settings, and the admin pages for people who run a series. Content managers get only Questions there. On desktop your picture, name and email or roll number are at the foot of the sidebar, below your stats and the quick switches. On phones your picture is at the right end of the top bar with your level on it, and a tap shows the rest and the way to Profile.
 
-- **Your stats** are level, league, CGPA and focus time until you choose others with the sliders beside them. The choice stays on the device. The list is `components/dashboard/stat-choice.ts`, and only holds what is loaded anyway.
+- **Your stats** are only your level until you choose more with the sliders beside it, such as league, CGPA and focus time. The choice stays on the device. The list is `components/dashboard/stat-choice.ts`, and only holds what is loaded anyway.
 - **Quick switches** are dark mode for everyone and admin editing for the administrator. They are on every page, and look `selected` while they are on.
 
 - The top bar is the same on every page: the pages of the open place on the left, then Chat and notifications. On the People pages, the search and filters are there too, and phones fold them into one search button. Other tools never go in it.
@@ -124,7 +124,7 @@ Profile is not in the list, because your own picture opens it. It holds your det
 - **Button:** one filled button per screen. Others are outlined or plain text. At least 44px tall on phones and 40px on desktop. The label says what happens, such as "Practise convolution".
 - **Progress track:** one segment per topic. Finished is solid `earned`. Unfinished is an empty dashed outline. Use a plain bar above 12 topics. Always write the count beside it.
 - **Topic row:** a square mark, the name, and one line of detail. Finished shows brass with a tick. Unfinished is dashed. The next topic has a teal name.
-- **Teacher:** wherever a teacher is named, show their picture in a small circle before the name. Use `TeacherNames`, or `teacherOptions` inside a `Choice`. It is the full name, and only a narrow grid shows the letters of the timetable, such as "FRB". Without a picture the circle shows a person or their initials.
+- **Teacher:** wherever a teacher is named, show their picture in a small circle before the name. Use `TeacherNames`, or `teacherOptions` inside a `Choice`. It is the full name, and only a narrow grid shows the letters of the timetable, such as "FRB". Without a picture the circle shows a person or their initials. The classes in the calendar and the timetable are the exception: only the name fits, and the picture is in the opened class.
 - **Person card:** `PersonCard`, with the picture, name and one short line. Nothing else goes on the card. Tapping it opens a side panel with `PersonDetails` and the buttons.
 - **Donate:** the title says how far it is to the next upgrade, with one bar. Below, each service has its limits on the left and what an upgrade costs and gives on the right. A limit is a grey bar, and red with a word beside it from 80%. Under the title is the total so far. The administrator's part is at the end, folded except for what has to be checked.
 - **Filters:** `FilterPills` for a few groups that each show a count.
@@ -138,8 +138,10 @@ Profile is not in the list, because your own picture opens it. It holds your det
   - **Materials** has the slides by teacher and chapter, then the books. Chapters start closed only when there are many slides.
   - **Syllabus** is one list by chapter. Topics stand on the left with their mark, and the lessons and slides to learn them from on the right. Phones put them below, stepped in. Only the chapter with the next lesson is open.
 - **Machine sheet:** the drawing on top and a numbered parts list below. Each row has the part, course, bar and count, and opens the course. A part is a dashed outline until its first topic or lab is done, then fills with brass from the bottom up. Theories are parts of the machine and fill with topics learned. Sessionals are what stands around it and fill with labs attended. Pointing at a part in the list or the drawing fades the others. The list is closed at first, and its button names the part that is pointed at. Once it is open, the drawing stays in view while it scrolls. If a semester has no drawing, show only the parts list.
-- **Focus days:** seven squares for the last seven days. There is no penalty or warning for a missed day. On wide screens they sit beside the plan at the top of Today.
+- **Focus days:** seven squares for the last seven days. There is no penalty or warning for a missed day. They stand with the machine in the last part of Today, beside it on wide screens.
 - **League table:** place, picture, name with one short line, and this week's XP. The student's own row has the `selected` background. A small heading marks who is moving up, staying or moving down. List only students who earned XP this week, so nobody is shown with a zero.
+- **Today:** the plan, then classes, then what to learn next, and last how the semester goes: the machine and the focus days. What is urgent comes first. The bar of topics is left out once all of them are ready.
+- **Class in the calendar:** four things in plain ink: title, code, room and teacher. A lab adds its half, and a class test its amber fill, "CT", topics and marks. Changed and cancelled stand out. Credits, pictures and attendance are in the opened class. The tick is only on the classes of today, and an absence always shows.
 - **Class row:** time, course name, code and room, then the teachers. On Today, classes that are over fold into one line once there are two of them.
 - **Question bank:** Start practising, Take a test and Challenge, then four views: Topics, Past papers, Lessons and Yours. Yours holds what to try again, saved questions, tests, challenges and reported mistakes, and each of those is a page with a way back.
 - **Question list:** one row for each question, with its formulas drawn, its topic and the years it was asked. Answers are never in the list. A row opens a side panel, where seeing the answer is its own step.
@@ -147,7 +149,7 @@ Profile is not in the list, because your own picture opens it. It holds your det
 - **Questions to read:** the whole paper or topic under each other, numbered, with one button that stays on top to open or close every solution. Each question keeps its own small buttons below it: solution, save, report.
 - **Lesson:** a flat stage with a thin line around it: the formula on top, one drawing, and the words that are said below it. Point at a part by fading the others. Only what moves in the drawing is teal, such as a current. One step of the lesson is open at a time. The progress bar and the buttons belong to the frame, and the drawing is only as large as the screen has room for, so nobody scrolls to pause or to seek.
 - **Running test:** the name, the time left and Finish stay on top while the questions scroll. No guide opens over it.
-- **Challenge button:** `SendChallenge`, always outlined, wherever a student thinks of a course or a classmate: Today, a course, the question bank, People and Chat. Its panel starts with the course and the classmates of the place it was pressed in, and asks for what it can't know. It loads them itself, so a page only has to place it.
+- **Challenge button:** `SendChallenge`, always outlined, wherever a student thinks of a course or a classmate: a course, the question bank, People and Chat. It is not on Today, where one thing comes first. Its panel starts with the course and the classmates of the place it was pressed in, and asks for what it can't know. It loads them itself, so a page only has to place it.
 - **Challenge:** one title says how it stands, such as "Waiting for Rafi Karim" or "You won". Below it every player has a row with their picture and how far they are, the best on top, and the student's own row in `selected`. Marks of others only show once the student has finished. Nobody is called a loser.
 - **Running championship:** the same as a running test. A lost connection is one quiet line under the time, and the answers are sent again by themselves, also from any other page. Until 10 PM it never says how it went.
 - **Dialog and side panel:** one shared height limit, 88% of the screen, with the actions always visible. Full screen on phones. In a side panel, put what scrolls in `SheetBody` and the buttons in the `SheetFooter` at its end. An error goes in the footer too, beside the button that was pressed.

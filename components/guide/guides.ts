@@ -31,7 +31,7 @@ export const guides: Record<string, GuideStep[]> = {
       // The first is the sidebar, the second a phone.
       target: '[data-guide="own-stats"], [data-guide="you"]',
       title: "This is you",
-      text: "Your stats, dark mode and profile stay here. The sliders choose which stats you see.",
+      text: "Your level, dark mode and profile stay here. The sliders add your league, CGPA and focus time.",
     },
   ],
   Theories: [
@@ -260,7 +260,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: '[data-guide="attendance"]',
       title: "You count as present",
-      text: "Missed a class? Tap its tick to mark yourself absent.",
+      text: "Missed one today? Tap its tick. For an older class, open it.",
     },
     {
       target: '[aria-label="Mark attendance in bulk"]',
@@ -487,7 +487,7 @@ const hints: Record<string, string[]> = {
     "The championship is on Friday, from 8 PM to 10 PM. It takes 25 minutes.",
     "Found a wrong answer in the question bank? Report it and earn XP.",
     "A quick test has ten questions and takes fifteen minutes.",
-    "Challenge a classmate from Today, People or Chat. You both get the same questions.",
+    "Challenge a classmate from a course, People or Chat. You both get the same questions.",
     "Read a whole past paper on one page before you take it as a test.",
   ],
   Calendar: [

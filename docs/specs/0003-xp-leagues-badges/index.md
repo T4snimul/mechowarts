@@ -130,7 +130,7 @@ The list on Stats called "Series this week" moves to Leagues, so there is one ra
 
 **Change to `design.md`**: replace the line that begins "Do not add mascots, coins, points" with:
 
-> Do not add mascots, coins, confetti or "boss" wording. A student's own level, XP, league, CGPA and focus time stay in view in the menu of every page. Apart from that, XP, levels, leagues and badges live in Practice and Profile, never on Today or a course page. XP may also show where it is earned: inside an open lesson, and while a student adds semester results. The course pages themselves stay free of it. Show one of them at a time, as a plain sentence and at most one bar.
+> Do not add mascots, coins, confetti or "boss" wording. A student's own level and XP stay in view in the menu of every page, with the league, CGPA and focus time if they choose them. Apart from that, XP, levels, leagues and badges live in Practice and Profile, never on Today or a course page. XP may also show where it is earned: inside an open lesson, and while a student adds semester results. The course pages themselves stay free of it. Show one of them at a time, as a plain sentence and at most one bar.
 
 **Key invariants**:
 

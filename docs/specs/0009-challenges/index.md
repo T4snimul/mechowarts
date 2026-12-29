@@ -22,7 +22,7 @@ A student sends classmates the same questions from the question bank. Each of th
 - **AC-11**: While a championship covers the course, no marks are shown and nothing ends before 10 PM.
 - **AC-12**: "Challenge again" sends the same players other questions on the same topics.
 - **AC-13**: Challenges pay no XP.
-- **AC-14**: The button is on Today, on a course, in the question bank, on People and in Chat. The panel always has a course to choose, from those of the semester with at least five short questions. Pressed from a course, that one is chosen already. Pressed from a classmate or their conversation, or from a private group with at most five classmates in it, they are ticked already.
+- **AC-14**: The button is on a course, in the question bank, on People and in Chat. The panel always has a course to choose, from those of the semester with at least five short questions. Pressed from a course, that one is chosen already. Pressed from a classmate or their conversation, or from a private group with at most five classmates in it, they are ticked already.
 - **AC-15**: A page does not load the courses and classmates for it. The panel asks for them, and the button already does when somebody reaches for it.
 
 ## Decision

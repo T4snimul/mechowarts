@@ -1,17 +1,21 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, Check, ListFilter, Search } from "lucide-react";
+import { ArrowLeft, ListFilter, Search } from "lucide-react";
 import { TopBarTools } from "@/components/shared/toolbar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 type Member = {
@@ -58,6 +62,7 @@ export default function Directory<M extends Member>({
   const [filtering, setFiltering] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const id = useId();
 
   // Keeps the address shareable without asking the server again.
   useEffect(() => {
@@ -104,33 +109,15 @@ export default function Directory<M extends Member>({
     setSearching(false);
     opener.current?.focus();
   }
-  const option = (
-    text: string,
-    chosen: boolean,
-    choose: () => void,
-    matches?: number,
-  ) => (
-    <button
-      key={text}
-      type="button"
-      aria-pressed={chosen}
-      onClick={() => {
-        choose();
-        setFiltering(false);
-      }}
-      className={cn(
-        "flex min-h-11 items-center gap-2 rounded-lg px-3 text-left text-base",
-        chosen ? "bg-selected text-action font-semibold" : "hover:bg-muted",
-      )}
-    >
+  const option = (value: string, text: string, matches?: number) => (
+    <DropdownMenuRadioItem key={value} value={value} className="text-base">
       <span className="flex-1">{text}</span>
       {matches !== undefined && (
-        <span className="text-muted-foreground text-sm font-normal tabular-nums">
+        <span className="text-muted-foreground text-sm tabular-nums">
           {matches}
         </span>
       )}
-      <Check aria-hidden className={cn("size-4", !chosen && "invisible")} />
-    </button>
+    </DropdownMenuRadioItem>
   );
   const grouped = shown.length > 1;
 
@@ -191,8 +178,8 @@ export default function Directory<M extends Member>({
             aria-label={"Search " + label}
             className="min-w-0 flex-1 lg:w-56 xl:w-80"
           />
-          <Popover open={filtering} onOpenChange={setFiltering}>
-            <PopoverTrigger asChild>
+          <DropdownMenu open={filtering} onOpenChange={setFiltering}>
+            <DropdownMenuTrigger asChild>
               <Button
                 type="button"
                 variant="outline"
@@ -207,33 +194,35 @@ export default function Directory<M extends Member>({
                   {only || (grouped ? "Everyone" : "Sort")}
                 </span>
               </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="grid w-64 gap-3 p-2">
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
               {grouped && (
-                <div role="group" aria-label="Show" className="grid gap-1">
-                  <p className="text-muted-foreground px-3 pt-1 text-sm">
-                    Show
-                  </p>
-                  {option("Everyone", !only, () => setOnly(""), total)}
-                  {shown.map(({ title, members }) =>
-                    option(
-                      title,
-                      only === title,
-                      () => setOnly(title),
-                      members.length,
-                    ),
-                  )}
-                </div>
+                <>
+                  <DropdownMenuLabel id={id + "show"}>Show</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup
+                    aria-labelledby={id + "show"}
+                    value={only}
+                    onValueChange={setOnly}
+                  >
+                    {option("", "Everyone", total)}
+                    {shown.map(({ title, members }) =>
+                      option(title, title, members.length),
+                    )}
+                  </DropdownMenuRadioGroup>
+                  <DropdownMenuSeparator />
+                </>
               )}
-              <div role="group" aria-label="Sort by" className="grid gap-1">
-                <p className="text-muted-foreground px-3 pt-1 text-sm">
-                  Sort by
-                </p>
-                {option(orders[0], !sorted, () => setSorted(false))}
-                {option(orders[1], sorted, () => setSorted(true))}
-              </div>
-            </PopoverContent>
-          </Popover>
+              <DropdownMenuLabel id={id + "sort"}>Sort by</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                aria-labelledby={id + "sort"}
+                value={sorted ? orderBy : ""}
+                onValueChange={(order) => setSorted(!!order)}
+              >
+                {option("", orders[0])}
+                {option(orderBy, orders[1])}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </form>
       </TopBarTools>
       <div

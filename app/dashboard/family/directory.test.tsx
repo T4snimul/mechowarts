@@ -5,7 +5,10 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
+  within,
 } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
 import { cloneElement } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import Directory from "./directory";
@@ -75,13 +78,28 @@ it("can say why someone may be missing", () => {
 
 it("shows one group at a time when asked", () => {
   render(directory);
-  fireEvent.click(screen.getByRole("button", { name: /Filter and sort/ }));
-  fireEvent.click(screen.getByRole("button", { name: /23 Series/ }));
+  const menu = screen.getByRole("button", { name: /Filter and sort/ });
+  fireEvent.keyDown(menu, { key: "Enter" });
+  const group = within(screen.getByRole("group", { name: "Show" }));
+  group.getByRole("menuitemradio", { name: /Everyone/, checked: true });
+  fireEvent.click(group.getByRole("menuitemradio", { name: /23 Series/ }));
+  expect(screen.queryByRole("menu")).toBeNull();
   expect(names()).toEqual(["Zubayer"]);
   search("anika");
   expect(names()).toEqual([]);
   fireEvent.click(screen.getByRole("button", { name: "Clear" }));
   expect(names()).toHaveLength(3);
+});
+
+it("sorts by name, also with the keyboard, and keeps it in the address", async () => {
+  const user = userEvent.setup();
+  render(directory);
+  await user.click(screen.getByRole("button", { name: /Filter and sort/ }));
+  await user.keyboard("{End}{Enter}");
+  expect(screen.queryByRole("menu")).toBeNull();
+  await waitFor(() => expect(window.location.search).toBe("?sort=name"));
+  await user.click(screen.getByRole("button", { name: /Filter and sort/ }));
+  screen.getByRole("menuitemradio", { name: "Name, A to Z", checked: true });
 });
 
 it("folds the search into one button and clears it when closed", () => {

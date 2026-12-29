@@ -33,15 +33,25 @@ export const loadUsage = (id: ServiceId): Promise<Usage> =>
   });
 
 // An error is not kept, so the next visit asks again.
-const remember = (id: ServiceId, load: () => Promise<Meter[] | null>) =>
+//
+// Next gives an old answer once more and asks for a new one after the page is
+// sent. Vercel stops the server then, so that never ends and the old answer
+// stays. With the half hour in the key an old answer is never found, and with
+// the deployment in it a new key counts at once.
+const remember = (id: ServiceId, load: () => Promise<Meter[] | null>) => () =>
   unstable_cache(
     async (): Promise<Usage> => {
       const meters = await load();
       return meters && { at: Date.now(), meters };
     },
-    ["service-usage", id],
+    [
+      "service-usage",
+      id,
+      process.env.VERCEL_DEPLOYMENT_ID ?? "",
+      String(Math.floor(Date.now() / 1000 / HALF_AN_HOUR)),
+    ],
     { revalidate: HALF_AN_HOUR },
-  );
+  )();
 
 const ask: Record<ServiceId, () => Promise<Usage>> = {
   vercel: remember("vercel", vercel),

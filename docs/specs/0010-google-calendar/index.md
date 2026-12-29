@@ -116,18 +116,18 @@ Nothing in the calendar is personal, so a copy for each student buys nothing and
 
 **Value sourcing**:
 
-| Value                             | Source                                                                                               |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Tests, lab finals, viva and exams | The list that `overview()` makes for Today, moved to a function of its own, so both always agree     |
-| Classes and labs                  | `buildWeekEntries` for every teaching week, with the half from `groupsOverlap`                       |
-| What is published                 | `visibleTests`, `calendarFinals(data, false)` and `routinePublishedAt`                               |
-| Id of an event                    | The start of a SHA 256 of the semester and the key of the item. The same item always has the same id |
-| If an event changed               | A SHA 256 of its text and times, kept as a private property of the event in Google                   |
-| A test without a time             | An event for the whole day                                                                           |
-| End of the viva                   | One hour after its start, because the app only knows the start. The event says so                    |
-| Half of a student                 | `access.ownSeries` and `access.ownGroup`                                                             |
-| The link to add it                | `https://calendar.google.com/calendar/render?cid=` and `calendar_id`, encoded                        |
-| Links back to the app             | `siteUrl`                                                                                            |
+| Value                             | Source                                                                                                       |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Tests, lab finals, viva and exams | The list that `overview()` makes for Today, moved to a function of its own, so both always agree             |
+| Classes and labs                  | `classesOf`, from `buildWeekEntries` for every week up to the last exams, with the half from `groupsOverlap` |
+| What is published                 | `visibleTests`, `calendarFinals(data, false)` and `routinePublishedAt`                                       |
+| Id of an event                    | The start of a SHA 256 of the semester and the key of the item. The same item always has the same id         |
+| If an event changed               | A SHA 256 of its text and times, kept as a private property of the event in Google                           |
+| A test without a time             | An event for the whole day                                                                                   |
+| End of the viva                   | One hour after its start, because the app only knows the start. The event says so                            |
+| Half of a student                 | `access.ownSeries` and `access.ownGroup`                                                                     |
+| The link to add it                | `https://calendar.google.com/calendar/render?cid=` and `calendar_id`, encoded                                |
+| Links back to the app             | `siteUrl`                                                                                                    |
 
 **Rules that always hold**:
 
@@ -206,6 +206,7 @@ Nothing in the calendar is personal, so a copy for each student buys nothing and
 **To know**:
 
 - The migration has to run before the code goes live. It only adds two tables.
+- When the code writes events in another way, Google only gets them once `semester_version` in `google_calendars` is emptied. Do that after the new code is live, and the next bell syncs.
 - A copy of the app with its own database makes its own calendars. The keys belong in Production only. Where the address of the app does not start with https, they are not used, so a computer of ours never writes to the calendars.
 
 ## Follow-up

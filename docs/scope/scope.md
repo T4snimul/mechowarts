@@ -165,7 +165,7 @@ A student adds a Google address and sees the calendar of their half in Google Ca
   - [x] Try the link, bringing events back and wrong addresses with Google itself (AC-5, AC-7)
   - [x] Tests and exams in Google, for a series the administrator turned on (AC-1, AC-3 to AC-6, AC-11 to AC-13)
   - [x] The address, sharing, and losing access (AC-7 to AC-10)
-  - [ ] Classes, labs and vacations (AC-2)
+  - [x] Classes, labs and vacations (AC-2)
 - [ ] Verify it: `/check verify Class calendar in Google Calendar`
 - [ ] Test it: `/test Class calendar in Google Calendar`
       Spec [0010](../specs/0010-google-calendar/index.md)

@@ -8,6 +8,7 @@ import {
   weekStartFor,
   periodStartTime,
 } from "./dates";
+import { semesterDays } from "./semester-rules";
 import { namedTeachers, type ShownTeacher } from "./teachers";
 import type { RoutineGridEntry, SemesterData } from "./types";
 
@@ -28,6 +29,8 @@ export type AgendaItem = {
 export type Assessment = AgendaItem & {
   date: string;
   topics?: string | null;
+  /** What is not as usual on this day, such as "Moved from Mon 8:00 AM". */
+  changed?: string;
 };
 
 // Long enough to look past a weekend and a one-week vacation.
@@ -107,6 +110,27 @@ export function assessments(
     }
   for (const e of classes)
     if (e.labFinal) list.push({ ...routineItem(e, data), date: e.date });
+  return list;
+}
+
+/**
+ * Every class and lab of one half, also the ones added for a day after the
+ * teaching weeks. A class that gives way to a test is not among them.
+ */
+export function classesOf(data: SemesterData, group: Half): Assessment[] {
+  const visible = shown(data);
+  if (!visible) return [];
+  const teaching = teachingWeekStarts(visible);
+  const { min, max } = semesterDays(visible);
+  const list: Assessment[] = [];
+  for (let week = weekStartFor(min); week <= max; week = addDays(week, 7))
+    for (const e of buildWeekEntries(week, visible, teaching))
+      if (e.kind !== "test" && groupsOverlap(group, e.labGroup))
+        list.push({
+          ...routineItem(e, visible),
+          date: e.date,
+          changed: e.changed,
+        });
   return list;
 }
 

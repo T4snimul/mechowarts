@@ -66,7 +66,7 @@ export default function CalendarAddress({
               className="text-muted-foreground block text-sm wrap-anywhere"
             >
               {!email
-                ? "See your tests and exams there too"
+                ? "See your classes, tests and exams there too"
                 : refused
                   ? "Google can’t use this address"
                   : link
@@ -81,7 +81,7 @@ export default function CalendarAddress({
         <DialogHeader>
           <DialogTitle>Google Calendar</DialogTitle>
           <DialogDescription>
-            The class tests, lab finals, viva and exams of your half. When
+            The classes, labs, tests, exams and vacations of your half. When
             something changes here, it changes there.
           </DialogDescription>
         </DialogHeader>

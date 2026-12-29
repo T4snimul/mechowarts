@@ -137,6 +137,88 @@ describe("events for Google", () => {
     expect(calendarEvents(hidden, "first").size).toBe(0);
   });
 
+  it("hold the classes, with what was changed for a day", () => {
+    const input = data();
+    input.weeklyMeetings = [
+      ["sat", "Sat", null],
+      ["mon", "Mon", "first"],
+      ["tue", "Tue", "second"],
+    ].map(([id, day, labGroup]) => ({
+      id,
+      courseId: "theory",
+      teacherAssignmentId: "t1",
+      day,
+      firstPeriod: 2,
+      periodCount: 1,
+      labGroup,
+      room: "Room 1",
+    })) as unknown as SemesterData["weeklyMeetings"];
+    input.semester.vacations = [
+      { name: "Winter vacation", start: "2026-12-26", end: "2026-12-30" },
+    ];
+    const events = [...calendarEvents(input, "first").values()];
+    const classes = events.filter((e) => e.summary === "MTE 2205 class");
+    const days = classes.map((e) =>
+      (e.start as { dateTime: string }).dateTime.slice(0, 10),
+    );
+    // Thirteen weeks of its own two days, and none in the vacation.
+    expect(days).toHaveLength(26);
+    expect(days.slice(0, 3)).toEqual([
+      "2026-12-12",
+      "2026-12-14",
+      "2026-12-19",
+    ]);
+    expect(days).not.toContain("2026-12-15");
+    expect(days).not.toContain("2026-12-26");
+    expect(classes[0].description).toContain("view=day&week=2026-12-12");
+    // Tests go to Google before the many classes.
+    expect(events.findIndex((e) => e.summary.endsWith("test"))).toBeLessThan(3);
+    expect(events.at(-1)).toMatchObject({
+      summary: "Winter vacation",
+      start: { date: "2026-12-26" },
+      end: { date: "2026-12-31" },
+      transparency: "transparent",
+    });
+
+    input.calendarChanges = [
+      {
+        id: "extra",
+        action: "add",
+        courseId: "theory",
+        teacherAssignmentId: "t2",
+        // Long after the last teaching week.
+        weekStartDate: "2027-04-03",
+        targetDate: "2027-04-04",
+        day: "Sun",
+        firstPeriod: 4,
+        periodCount: 1,
+        room: "Room 9",
+        labGroup: null,
+      },
+      {
+        id: "off",
+        action: "remove",
+        weeklyMeetingId: "sat",
+        weekStartDate: "2026-12-12",
+        targetDate: "2026-12-12",
+      },
+    ] as unknown as SemesterData["calendarChanges"];
+    const changed = [...calendarEvents(input, "first").values()].filter(
+      (e) => e.summary === "MTE 2205 class",
+    );
+    expect(changed).toHaveLength(26);
+    expect(changed[0].start).toMatchObject({
+      dateTime: "2026-12-14T08:50:00+06:00",
+    });
+    expect(changed.at(-1)).toMatchObject({
+      start: { dateTime: "2027-04-04T10:50:00+06:00" },
+      location: "Room 9",
+    });
+
+    input.semester.routinePublishedAt = null;
+    expect(named(input).size).toBe(1);
+  });
+
   it("keep their id when they move, and only then change their hash", () => {
     const id = eventId("semester", "test:ct");
     expect(id).toMatch(/^[a-f\d]{40}$/);

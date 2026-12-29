@@ -230,7 +230,7 @@ export default function CalendarNavigation({
                   className="text-primary flex min-h-11 items-center gap-3 text-base underline underline-offset-4"
                 >
                   <CalendarSync className="size-5 shrink-0" aria-hidden />
-                  See tests and exams in Google Calendar
+                  See it in Google Calendar
                 </Link>
               )}
             </div>

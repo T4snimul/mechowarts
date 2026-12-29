@@ -7,8 +7,13 @@ import {
   timeToMinutes,
 } from "@/lib/schedule/dates";
 import type { Half } from "@/lib/schedule/groups";
-import { assessments, type Assessment } from "@/lib/schedule/overview";
-import type { SemesterData } from "@/lib/schedule/types";
+import { dayHref } from "@/lib/notifications/schedule-news";
+import {
+  assessments,
+  classesOf,
+  type Assessment,
+} from "@/lib/schedule/overview";
+import type { SemesterData, Vacation } from "@/lib/schedule/types";
 import { siteUrl } from "@/lib/site";
 
 type Moment = { date: string } | { dateTime: string; timeZone: string };
@@ -21,6 +26,8 @@ export type CalendarEvent = {
   location: string;
   start: Moment;
   end: Moment;
+  /** A vacation does not make anybody busy. */
+  transparency?: "transparent";
   /** Only the app sees these. The hash tells if an event has changed. */
   extendedProperties: { private: { semester: string; hash: string } };
 };
@@ -35,7 +42,11 @@ const EXAMS = "/dashboard/schedule/exam-schedule?board=";
 const boards: Record<string, string> = {
   "Class test": "test",
   "Semester exam": "final",
+  "Lab final": "lab-finals",
+  Viva: "lab-finals",
 };
+const linkTo = ({ kind, date }: Assessment) =>
+  boards[kind] ? EXAMS + boards[kind] : dayHref(date);
 
 function times({ date, time, end, kind }: Assessment) {
   // Nobody has set the time of this test yet.
@@ -52,26 +63,47 @@ function times({ date, time, end, kind }: Assessment) {
   };
 }
 
-function eventOf(item: Assessment, semester: string): CalendarEvent {
-  const { kind } = item;
+/** Google reads it as HTML, and would drop what looks like a tag. */
+const describe = (lines: (string | null | undefined)[], href: string) =>
+  [...lines, "Open in Mechowarts: " + new URL(href, siteUrl).href]
+    .filter((line): line is string => !!line)
+    .map((line) => line.replaceAll("<", "&lt;"))
+    .join("\n");
+
+type Content = Omit<CalendarEvent, "extendedProperties">;
+
+function contentOf(item: Assessment): Content {
+  const { kind, changed } = item;
   const viva = kind === "Viva";
-  const content = {
-    status: "confirmed" as const,
+  return {
+    status: "confirmed",
     summary: viva ? "Viva" : `${item.code} ${kind.toLowerCase()}`,
-    description: [
-      viva ? "Of all labs. Only the time it starts is known." : item.title,
-      item.teachers.map((t) => t.teacherName).join(", "),
-      item.topics && "Topics: " + item.topics,
-      "Open in Mechowarts: " +
-        new URL(EXAMS + (boards[kind] ?? "lab-finals"), siteUrl).href,
-    ]
-      .filter((line): line is string => !!line)
-      // Google reads it as HTML, and would drop what looks like a tag.
-      .map((line) => line.replaceAll("<", "&lt;"))
-      .join("\n"),
+    description: describe(
+      [
+        viva ? "Of all labs. Only the time it starts is known." : item.title,
+        changed && changed[0].toUpperCase() + changed.slice(1),
+        item.teachers.map((t) => t.teacherName).join(", "),
+        item.topics && "Topics: " + item.topics,
+      ],
+      linkTo(item),
+    ),
     location: item.room,
     ...times(item),
   };
+}
+
+const vacationContent = ({ name, start, end }: Vacation): Content => ({
+  status: "confirmed",
+  summary: name,
+  description: describe(["No classes"], dayHref(start)),
+  location: "",
+  start: { date: start },
+  // Google does not count the last day itself.
+  end: { date: addDays(end, 1) },
+  transparency: "transparent",
+});
+
+function eventOf(content: Content, semester: string): CalendarEvent {
   return {
     ...content,
     extendedProperties: {
@@ -82,11 +114,19 @@ function eventOf(item: Assessment, semester: string): CalendarEvent {
 
 /** Every event that belongs in the calendar of one half, by its id. */
 export function calendarEvents(data: SemesterData, group: Half) {
-  const { id } = data.semester;
+  const { id, vacations, routinePublishedAt } = data.semester;
+  // Tests and exams first, so they are there when a sync stops halfway. A lab
+  // final is among the classes too, with the same key.
+  const items = new Map<string, Content>();
+  for (const item of [...assessments(data, group), ...classesOf(data, group)])
+    if (!items.has(item.id)) items.set(item.id, contentOf(item));
+  if (routinePublishedAt)
+    for (const vacation of vacations ?? [])
+      items.set("vacation:" + vacation.start, vacationContent(vacation));
   return new Map(
-    assessments(data, group).map((item) => [
-      eventId(id, item.id),
-      eventOf(item, id),
+    [...items].map(([key, content]) => [
+      eventId(id, key),
+      eventOf(content, id),
     ]),
   );
 }

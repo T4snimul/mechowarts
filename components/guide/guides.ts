@@ -442,7 +442,7 @@ export const guides: Record<string, GuideStep[]> = {
     },
     {
       target: '[data-guide="google-calendar"]',
-      title: "Tests in Google Calendar",
+      title: "Classes in Google Calendar",
       text: "Turn it on once for a series. After that it follows every change.",
     },
   ],

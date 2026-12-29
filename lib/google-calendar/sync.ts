@@ -125,7 +125,7 @@ async function syncCalendar(row: CalendarRow, stopAt: number) {
   if (!id || !found) {
     id = await createCalendar(
       `Mechowarts ${seriesCode}, ${labLabels[group]}`,
-      "Tests and exams from Mechowarts. It changes by itself.",
+      "Classes, labs, tests and exams from Mechowarts. It changes by itself.",
     );
     await note(row, { calendarId: id });
     found = [];

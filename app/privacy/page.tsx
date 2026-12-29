@@ -153,7 +153,7 @@ export default function PrivacyPage() {
 
           <Section title="Google Calendar">
             <p>
-              Where your series has it, you can see your tests and exams in
+              Where your series has it, you can see your classes and exams in
               Google Calendar. This is what happens to your information:
             </p>
             <Points>

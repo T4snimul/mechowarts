@@ -64,7 +64,7 @@ export default function GoogleCalendar({
       ) : (
         <>
           <p className="text-muted-foreground max-w-prose text-base">
-            Students of this series can’t add their tests and exams to Google
+            Students of this series can’t add their classes and exams to Google
             Calendar yet.
           </p>
           <ActionError error={action.error} />

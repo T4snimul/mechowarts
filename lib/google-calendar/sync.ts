@@ -41,8 +41,8 @@ const MINUTE = 60_000;
 const LEASE = 3 * MINUTE;
 /** After that a sync stops where it is, and the next one goes on. */
 const STOP = 40_000;
-/** How many calls to Google run at a time. */
-const AT_ONCE = 5;
+/** How many calls to Google run at a time. With ten it said they were too many. */
+const AT_ONCE = 3;
 
 const inMs = (ms: number) => new Date(Date.now() + ms);
 
@@ -306,10 +306,8 @@ export async function syncCalendars(seriesCode: string) {
   if (!calendarReady()) return;
   const stopAt = Date.now() + STOP;
   try {
-    await Promise.all([
-      syncHalf(seriesCode, "first", stopAt),
-      syncHalf(seriesCode, "second", stopAt),
-    ]);
+    await syncHalf(seriesCode, "first", stopAt);
+    await syncHalf(seriesCode, "second", stopAt);
     const due = await withCalendar(
       and(
         personBehind,

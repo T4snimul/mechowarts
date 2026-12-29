@@ -109,7 +109,7 @@ Nothing in the calendar is personal, so a copy for each student buys nothing and
 2. Create the calendar when there is no `calendar_id`, with the time zone of Dhaka.
 3. Read the active semester once, and work out the events.
 4. List the events in Google from the first teaching day or today, whichever is earlier.
-5. Add, change and remove the difference, at most five calls at a time. Remove what is not wanted only if it is of this semester or still to come.
+5. Add, change and remove the difference, at most three calls at a time, and one half after the other. With ten at a time Google answered `rateLimitExceeded`. A whole semester takes about a minute for each half, so a first sync goes on with the next try. Remove what is not wanted only if it is of this semester or still to come.
 6. Write the semester and version that were read in step 3. If the version is newer by now, go again.
 7. Share with and take off the people who are behind.
 8. Give the row back. After 40 seconds stop where it is, and let the next try go on.

@@ -168,7 +168,7 @@ it("goes on after the time is up, when the student set that up", async () => {
     expect(screen.getByRole("timer").textContent).toMatch(/^\+03:3\d$/),
   );
   expect(screen.getByRole("status").textContent).toBe(
-    "Extra time is counted. It stops by itself in 17 min.",
+    "It stops by itself in 17 min.",
   );
   vi.mocked(changeTimer).mockResolvedValueOnce({
     now: Date.now() + 1,

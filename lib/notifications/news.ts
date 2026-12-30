@@ -264,7 +264,7 @@ function workNotes(
             key: "donations:" + donations.at,
             kind: "donation" as const,
             title: counted(donations.count, "donation") + " to check",
-            body: "No bKash message with the same transaction ID and amount arrived.",
+            body: "Compare the transaction ID and the amount with your bKash.",
             href: DONATE + "#work",
             at: donations.at,
             action: open("Check"),

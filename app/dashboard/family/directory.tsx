@@ -21,6 +21,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
+/** More people than this fold away even when they are the only group. */
+const MANY = 12;
+
 type Member = {
   id: string;
   name: string;
@@ -194,7 +197,7 @@ export default function Directory<M extends Member>({
   );
   const grouped = shown.length > 1;
   const inMenu = grouped && !facets;
-  const folds = grouped && !words.length && !narrowed;
+  const folds = (grouped || total > MANY) && !words.length && !narrowed;
   const nameOf = (title: string) => foldName(label, title);
   const grid = (members: M[]) => (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
@@ -391,7 +394,7 @@ export default function Directory<M extends Member>({
         )}
       </div>
       {children?.(visible.flatMap(({ members }) => members))}
-      {!children && folds && (
+      {!children && folds && grouped && (
         <FoldAll
           names={visible.map(({ title }) => nameOf(title))}
           className="-my-4 self-end"

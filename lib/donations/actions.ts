@@ -21,6 +21,7 @@ import { colours, COLOURS_COOKIE } from "./colours";
 import { hasPerks } from "./donors";
 import { matchDonation, tellDonor } from "./match";
 import {
+  autoVerifyInput,
   costInput,
   donationInput,
   MOST_WAITING,
@@ -57,7 +58,10 @@ export const sendDonation = async (input: DonationInput) =>
     const { amount, trxId, hidden } = read(donationInput, input);
     const db = getScheduleDb();
     const [settings] = await db
-      .select({ number: donationSettings.number })
+      .select({
+        number: donationSettings.number,
+        autoVerify: donationSettings.autoVerify,
+      })
       .from(donationSettings);
     if (!settings?.number)
       throw new ActionError("Donations are not open at the moment.");
@@ -78,7 +82,10 @@ export const sendDonation = async (input: DonationInput) =>
       throw new ActionError(
         "This transaction ID was sent already. Check it in your bKash message.",
       );
-    return { verified: await matchDonation(trxId) };
+    return {
+      verified: await matchDonation(trxId),
+      autoVerify: settings.autoVerify,
+    };
   });
 
 /** Takes back a donation with a mistake in it, before anybody checked it. */
@@ -194,6 +201,15 @@ export const saveDonationNumber = async (input: string) =>
     // Without a number, donations are closed.
     const number = input.trim() ? read(numberInput, input) : null;
     await saveSettings({ number });
+  });
+
+/**
+ * Whether a bKash message is enough. Turned on again, it is only for what comes
+ * after: donations that wait already stay with the administrator.
+ */
+export const setAutoVerify = async (input: boolean) =>
+  administrator(async () => {
+    await saveSettings({ autoVerify: read(autoVerifyInput, input) });
   });
 
 /** Makes the secret for the phone. This is the only time anybody sees it. */

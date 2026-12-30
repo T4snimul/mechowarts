@@ -56,7 +56,7 @@ export const foldTitleId = (name: string) => contentId(name) + "-title";
 
 /**
  * For what folds away. With `phones` it only does so there, because wide
- * screens show it beside something else and have the room.
+ * screens have the room for something small beside the rest.
  */
 export function useFold(name: string, phones = false) {
   const open = !useFolds().folded.includes(name);

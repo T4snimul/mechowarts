@@ -40,7 +40,7 @@ function Table({
 }: {
   rows: Row[];
   roll: string;
-  /** Written above the rows, when only some of them share a fate. */
+  /** Written above the rows, and the part folds into it. */
   label?: string;
   /** The name of that part among the folds. */
   fold: string;
@@ -187,7 +187,13 @@ export async function DepartmentLeague({ roll }: { roll: string }) {
       />
       {count ? (
         <div className="grid gap-6" data-guide="league">
-          <Table fold="league-first" rows={first} roll={roll} detail={detail} />
+          <Table
+            fold="league-first"
+            label="First places"
+            rows={first}
+            roll={roll}
+            detail={detail}
+          />
           <Table
             fold="league-own"
             rows={lower}

@@ -1742,6 +1742,8 @@ export const donationSettings = pgTable(
     secretHash: varchar("secret_hash", { length: 64 }),
     secretEnd: varchar("secret_end", { length: 4 }),
     heardAt: timestamp("heard_at", { withTimezone: true }),
+    /** Off means that the administrator approves every donation. */
+    autoVerify: boolean("auto_verify").default(true).notNull(),
   },
   (t) => [check("donation_settings_one", sql`${t.id} = 1`)],
 );

@@ -22,7 +22,7 @@ export default function MachineSheet({ machine }: { machine: Machine }) {
   const [active, setActive] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   const list = useId();
-  const fold = useFold(FOLD, true);
+  const fold = useFold(FOLD);
   const Drawing = drawings[machine.level];
   const numbered = Drawing && machine.rows.some((row) => row.number !== null);
   const folds = !!Drawing && machine.rows.length > 1;
@@ -55,9 +55,8 @@ export default function MachineSheet({ machine }: { machine: Machine }) {
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-3">
           <FoldHeader
             name={FOLD}
-            phones
             title={`Your ${machine.level} ${Drawing ? "machine" : "courses"}`}
-            className="max-lg:w-full"
+            className="w-full"
           />
           <p className="text-muted-foreground text-sm tabular-nums">
             {begun || !Drawing

@@ -13,11 +13,14 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   addDonationCost,
   decideDonation,
   removeDonationCost,
   reopenDonation,
+  setAutoVerify,
 } from "@/lib/donations/actions";
 import type { Donations, DonationWork } from "@/lib/donations/data";
 import { upgradeOf, upgrades } from "@/lib/donations/upgrades";
@@ -38,7 +41,7 @@ export default function AdminWork({
   connected: Connected;
   costs: Donations["costs"];
 }) {
-  const { waiting, decided, messages, heardAt, number } = work;
+  const { waiting, decided, messages, heardAt, number, autoVerify } = work;
   return (
     <section
       aria-labelledby="work"
@@ -51,10 +54,15 @@ export default function AdminWork({
         </h2>
         <p className="text-muted-foreground max-w-prose text-base">
           {waiting.length
-            ? `${counted(waiting.length, "donation")} to check. No bKash message with the same transaction ID and amount has arrived.`
+            ? `${counted(waiting.length, "donation")} to check. ${
+                autoVerify && !waiting.some(confirmed)
+                  ? "No bKash message with the same transaction ID and amount has arrived."
+                  : "Each one waits for your approval."
+              }`
             : "Nothing to check. Only you see this part, while admin editing is on."}
         </p>
       </div>
+      <AutoVerify on={autoVerify} />
       {!!waiting.length && (
         <ul className="border-line divide-line divide-y border-y">
           {waiting.map((row) => (
@@ -107,6 +115,39 @@ export default function AdminWork({
   );
 }
 
+/** bKash said the same amount, but auto verification was off. */
+const confirmed = ({ poisha, amount }: DonationWork["waiting"][number]) =>
+  poisha === amount * 100;
+
+function AutoVerify({ on: saved }: { on: boolean }) {
+  const [on, setOn] = useState(saved);
+  const action = useScheduleAction();
+  const change = async (next: boolean) => {
+    setOn(next);
+    if (!(await action.run(() => setAutoVerify(next)))) setOn(!next);
+  };
+  return (
+    <div className="grid max-w-prose gap-2">
+      <Label className="min-h-11 justify-between gap-4 text-base font-normal">
+        <span>
+          Auto verification
+          <span className="text-muted-foreground block text-sm">
+            {on
+              ? "A donation counts as soon as a bKash message proves it."
+              : "Every donation waits for your approval, also when a bKash message proves it."}
+          </span>
+        </span>
+        <Switch
+          checked={on}
+          disabled={action.pending}
+          onCheckedChange={(next) => void change(next)}
+        />
+      </Label>
+      <ActionError error={action.error} />
+    </div>
+  );
+}
+
 function Fold({
   title,
   open = false,
@@ -146,10 +187,14 @@ function Waiting({ row }: { row: DonationWork["waiting"][number] }) {
         <p className="text-muted-foreground text-sm tabular-nums">
           {roll}, {trxId}, {when(at)}
         </p>
-        {poisha !== null && (
-          <p className="text-danger text-base">
-            bKash says {taka(poisha / 100)}. That amount will count.
-          </p>
+        {confirmed(row) ? (
+          <p className="text-base">bKash says the same amount.</p>
+        ) : (
+          poisha !== null && (
+            <p className="text-danger text-base">
+              bKash says {taka(poisha / 100)}. That amount will count.
+            </p>
+          )
         )}
       </div>
       <div className="flex flex-wrap gap-2">

@@ -97,7 +97,6 @@ export default function ToSubmit({
   return (
     <FoldSection
       name="today-submissions"
-      phones
       title="Submissions"
       note={all.length + " to submit"}
     >

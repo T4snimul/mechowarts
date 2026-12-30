@@ -76,7 +76,9 @@ export default async function DonatePage() {
         )}
       </div>
 
-      {!!data.own.length && <Own rows={data.own} />}
+      {!!data.own.length && (
+        <Own rows={data.own} autoVerify={data.autoVerify} />
+      )}
 
       <FoldSection
         name="donate-perks"
@@ -332,13 +334,18 @@ const all = (every: Upgrade["every"]) =>
     .filter((upgrade) => upgrade.every === every)
     .reduce((sum, { cost }) => sum + cost, 0);
 
-const states = {
-  waiting: "Being checked",
-  verified: "Arrived",
-  refused: "Not found",
-};
-
-function Own({ rows }: { rows: Donations["own"] }) {
+function Own({
+  rows,
+  autoVerify,
+}: {
+  rows: Donations["own"];
+  autoVerify: boolean;
+}) {
+  const states = {
+    waiting: autoVerify ? "Being checked" : "Waiting for approval",
+    verified: "Arrived",
+    refused: "Not found",
+  };
   return (
     <ListSection
       title="Your donations"

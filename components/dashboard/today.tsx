@@ -102,7 +102,6 @@ export default function Today({
             <ToSubmit items={submissions} serverNow={serverNow} />
             <FoldSection
               name="today-classes"
-              phones
               title="Classes today"
               aside={
                 <WarmLink cold className="section-link" href={calendar + today}>
@@ -124,7 +123,6 @@ export default function Today({
           {lessons.length > 0 && (
             <FoldSection
               name="today-learn"
-              phones
               title="Learn next"
               guide="learn-next"
             >

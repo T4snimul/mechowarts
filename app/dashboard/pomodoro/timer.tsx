@@ -462,7 +462,11 @@ export default function FocusTimer({
                   aria-label={
                     extra ? `Extra time, up to ${extra} minutes` : "Extra time"
                   }
-                  className={cn(LENGTH, "flex items-center gap-1.5")}
+                  className={cn(
+                    LENGTH,
+                    "flex items-center gap-1.5",
+                    extra && "text-action font-semibold",
+                  )}
                 >
                   <AlarmClockPlus aria-hidden className="size-4 shrink-0" />
                   {extra ? "+" + extra : "Extra"}
@@ -547,7 +551,7 @@ export default function FocusTimer({
         >
           {notice ||
             (over
-              ? `Extra time is counted. It stops by itself in ${duration(
+              ? `It stops by itself in ${duration(
                   minutesLeft(extraMs + left, 0),
                 )}.`
               : session && together.length

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import CoverMaker from "@/app/dashboard/report-cover/cover-maker";
 import Brand from "@/components/shared/brand";
+import { FoldProvider } from "@/components/shared/fold";
 import PageHeader from "@/components/shared/page-header";
 import RootFooter from "@/components/shared/root-footer";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,9 @@ export default function OpenCoverPage() {
             title="Make a RUET report cover"
             detail="For every department, free and without an account. Type a course once and it is filled in next time."
           />
-          <CoverMaker people={coverPeople} />
+          <FoldProvider>
+            <CoverMaker people={coverPeople} />
+          </FoldProvider>
           <p className="text-muted-foreground max-w-prose text-base">
             In Mechatronics?{" "}
             <Link

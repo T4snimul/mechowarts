@@ -37,6 +37,8 @@ export const numberInput = z
   .transform((text) => mobileNumber(text) ?? "")
   .refine(Boolean, "Write a bKash number, such as 01712345678.");
 
+export const autoVerifyInput = z.boolean("Choose on or off.");
+
 /** In the test of the setup guide. It is no payment, so it is never kept. */
 export const TEST_TRX = "TEST000000";
 export const TEST_MESSAGE = `You have received Tk 10.00 from 01700000000. Fee Tk 0.00. Balance Tk 10.00. TrxID ${TEST_TRX} at 01/01/2027 10:00`;

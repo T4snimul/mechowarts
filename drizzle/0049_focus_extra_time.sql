@@ -1,0 +1,2 @@
+ALTER TABLE "focus_sessions" ADD COLUMN "extra" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "focus_sessions" ADD CONSTRAINT "focus_extra" CHECK ("focus_sessions"."extra" between 0 and 60);

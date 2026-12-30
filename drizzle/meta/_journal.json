@@ -351,6 +351,13 @@
       "when": 1798658960508,
       "tag": "0049_focus_extra_time",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798659956144,
+      "tag": "0050_donation_auto_verify",
+      "breakpoints": true
     }
   ]
 }

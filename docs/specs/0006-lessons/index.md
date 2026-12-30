@@ -91,13 +91,14 @@ A lesson is data in `data/lessons/<course>/<id>.ts`: words, drawings, questions.
 
 ### The voice
 
-Kokoro (free, Apache 2.0) runs on our own computer. Three things used to cut off the first word, and each has its own answer:
+Kokoro (free, Apache 2.0) runs on our own computer. Four things used to cut off the first word, and each has its own answer:
 
-| Cause                                             | Answer                                                                                      |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| The voice engine trims silence and soft sounds    | Trimming is off, and 0.12 s around the sound is kept                                        |
-| Each scene starts its own file, which takes time  | One track for the lesson. The picture follows its clock                                     |
-| Headphones wake up late, or play goes on mid word | 1 s of quiet first, 0.65 s between lines. Going on starts a line again, half a second early |
+| Cause                                             | Answer                                                                                                                |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| The voice engine trims silence and soft sounds    | Trimming is off, and 0.12 s around the sound is kept                                                                  |
+| Each scene starts its own file, which takes time  | One track for the lesson. The picture follows its clock                                                               |
+| Headphones wake up late, or play goes on mid word | 1 s of quiet first, 0.65 s between lines. Going on starts a line again, half a second early                           |
+| Headphones switch off in the quiet before a part  | A tone nobody can hear plays with the lesson, in `components/lessons/speaker.ts`. The voice waits 1 s when it was off |
 
 The questions of the stops are read too, without their answers. They are a second file, `<id>-questions.mp3`, so that a new question never means recording the lesson again. It is made as loud as its lesson. The player loads it with the first press of Play, because Safari plays nothing by itself that a press has not loaded. When it can't be played, the question is still on the screen.
 

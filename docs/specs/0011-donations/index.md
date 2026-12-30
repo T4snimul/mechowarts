@@ -13,10 +13,10 @@ A page shows what the app runs on, how full each free limit is, and what the nex
 - **AC-2**: Each upgrade says what it costs in taka and what it gives. The page also says what all of them cost together.
 - **AC-3**: A service that is not connected or does not answer says so. The rest of the page works.
 - **AC-4**: A student sends money to the number on the page, then writes the amount and the transaction ID. They can stay unnamed, and can take a donation back while it is being checked.
-- **AC-5**: When the bKash message has the same transaction ID and the same amount, the donation is verified by itself, whichever of the two came first.
+- **AC-5**: When the bKash message has the same transaction ID and the same amount, the donation is verified by itself, whichever of the two came first. This is auto verification, and it is on at first.
 - **AC-6**: Everything else waits for the administrator, on the same page. They see what bKash said, if it said anything. When they accept another amount, the one from bKash counts.
 - **AC-7**: A transaction ID counts once. A refused one can be sent again.
-- **AC-8**: The bell and a push tell the student how it ended. The administrator's bell says when a donation has waited for five minutes.
+- **AC-8**: The bell and a push tell the student how it ended. The administrator's bell says when a donation has waited for five minutes, or at once while auto verification is off.
 - **AC-9**: Each student with a verified donation has one vote, however much they gave, and can move it. The upgrade with the most votes is the next goal at the top of the page.
 - **AC-10**: The administrator writes down what was paid. It leaves the vote, is taken from what is left, and everybody sees it.
 - **AC-11**: Names of donors are shown without amounts.
@@ -28,6 +28,7 @@ A page shows what the app runs on, how full each free limit is, and what the nex
 - **AC-17**: Whoever gave can choose the colours of the app on Profile, for each device. Every set keeps the contrast of the usual one, in light and dark.
 - **AC-18**: The page lists these perks and says that more are coming.
 - **AC-19**: The administrator has every perk without a donation: the vote, the badge and the colours, and any that comes later. Ask `hasPerks` in `lib/donations/donors.ts`. They are not counted among the donors or thanked for money.
+- **AC-20**: The administrator can turn auto verification off on the same page. Then every donation waits for them, and the student reads "Waiting for approval". bKash messages are still kept, so the administrator sees whether the amount is the same. Turned on again, it is only for what comes after: donations that wait already stay with the administrator.
 
 ## Decision
 
@@ -40,12 +41,12 @@ A page shows what the app runs on, how full each free limit is, and what the nex
 
 ## Data
 
-| Table               | Holds                                                        | Rules                                                                                |
-| ------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| `donations`         | who gave, how much, the transaction ID and how it ended      | A transaction ID is there once, unless it was refused                                |
-| `bkash_messages`    | the payments bKash told us about                             | One row for each transaction ID                                                      |
-| `donation_votes`    | the upgrade a donor wants first                              | One row for each student. Counts with a verified donation, and for the administrator |
-| `donation_costs`    | what the donations paid for                                  | More than nothing                                                                    |
-| `donation_settings` | the number, a hash of the secret, when the phone last called | One row                                                                              |
+| Table               | Holds                                                                                         | Rules                                                                                |
+| ------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `donations`         | who gave, how much, the transaction ID and how it ended                                       | A transaction ID is there once, unless it was refused                                |
+| `bkash_messages`    | the payments bKash told us about                                                              | One row for each transaction ID                                                      |
+| `donation_votes`    | the upgrade a donor wants first                                                               | One row for each student. Counts with a verified donation, and for the administrator |
+| `donation_costs`    | what the donations paid for                                                                   | More than nothing                                                                    |
+| `donation_settings` | the number, a hash of the secret, when the phone last called, whether auto verification is on | One row                                                                              |
 
 The services, upgrades and prices are in `lib/donations/upgrades.ts`. Look at them again when a price changes, and change the date there.

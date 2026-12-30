@@ -93,7 +93,7 @@ function CopyLine({ name, text }: { name: string; text: string }) {
 }
 
 export default function SetupGuide({
-  work: { number, secretEnd, heardAt },
+  work: { number, secretEnd, heardAt, autoVerify },
   address,
   connected,
 }: {
@@ -231,8 +231,10 @@ export default function SetupGuide({
           </Button>
         </div>
         <p className="text-base">
-          Then send 10 taka from another bKash account, and donate it here. It
-          should arrive within a minute.
+          Then send 10 taka from another bKash account, and donate it here.{" "}
+          {autoVerify
+            ? "It should arrive within a minute."
+            : "Auto verification is off, so it waits for your approval. Within a minute it should say that bKash has the same amount."}
         </p>
       </Step>
 

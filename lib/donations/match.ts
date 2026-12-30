@@ -1,7 +1,12 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
-import { bellNews, bkashMessages, donations } from "@/db/schema";
+import {
+  bellNews,
+  bkashMessages,
+  donations,
+  donationSettings,
+} from "@/db/schema";
 import { queuePush } from "@/lib/notifications/deliver";
 import { taka } from "@/lib/notes/words";
 import { DONATE } from "./rules";
@@ -9,7 +14,8 @@ import { DONATE } from "./rules";
 /**
  * Verifies the donation with this transaction ID, if its message is here and
  * says the same amount. Call it after either of them was saved: whichever comes
- * last finds the other one.
+ * last finds the other one. While auto verification is off it does nothing, and
+ * the donation waits for the administrator.
  */
 export async function matchDonation(trxId: string) {
   const { rows } = await getScheduleDb().execute<{
@@ -21,6 +27,7 @@ export async function matchDonation(trxId: string) {
     from ${bkashMessages} m
     where d.trx_id = ${trxId} and m.trx_id = d.trx_id
       and d.state = 'waiting' and m.poisha = d.amount * 100
+      and not exists (select 1 from ${donationSettings} s where not s.auto_verify)
     returning d.id, d.roll, d.amount`);
   for (const row of rows) await tellDonor(row, true);
   return rows.length > 0;

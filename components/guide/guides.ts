@@ -392,7 +392,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: '[data-guide="donation-work"]',
       title: "Only you see this part",
-      text: "The setup guide, and donations that no bKash message has confirmed.",
+      text: "The setup guide, donations that wait for you, and whether bKash messages verify the others.",
     },
   ],
   "My profile": [

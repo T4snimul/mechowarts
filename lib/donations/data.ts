@@ -67,6 +67,7 @@ export async function loadDonations(access: ScheduleAccess) {
   for (const { upgrade } of votes) tally[upgrade] = (tally[upgrade] ?? 0) + 1;
   return {
     number: settings?.number ?? null,
+    autoVerify: settings?.autoVerify ?? true,
     given,
     left: given - costs.reduce((sum, { amount }) => sum + amount, 0),
     /** Without the amounts, so nobody is measured by them. */
@@ -146,6 +147,7 @@ export async function loadDonationWork() {
     number: settings?.number ?? "",
     secretEnd: settings?.secretEnd ?? null,
     heardAt: settings?.heardAt ?? null,
+    autoVerify: settings?.autoVerify ?? true,
     waiting: waiting.map(named),
     decided: decided.map(named),
     messages,
@@ -153,7 +155,10 @@ export async function loadDonationWork() {
 }
 export type DonationWork = Awaited<ReturnType<typeof loadDonationWork>>;
 
-/** The message often comes a moment after the student, so give it some time. */
+/**
+ * The message often comes a moment after the student, so give it some time.
+ * While auto verification is off there is nothing to wait for.
+ */
 const PATIENCE = 5 * 60_000;
 
 export async function donationsToCheck() {
@@ -163,7 +168,10 @@ export async function donationsToCheck() {
     .where(
       and(
         eq(donations.state, "waiting"),
-        lt(donations.createdAt, new Date(Date.now() - PATIENCE)),
+        or(
+          lt(donations.createdAt, new Date(Date.now() - PATIENCE)),
+          sql`exists (select 1 from ${donationSettings} s where not s.auto_verify)`,
+        ),
       ),
     );
   return { count: row.count, at: row.at?.getTime() ?? 0 };

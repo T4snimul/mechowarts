@@ -1,0 +1,1 @@
+ALTER TABLE "donation_settings" ADD COLUMN "auto_verify" boolean DEFAULT true NOT NULL;

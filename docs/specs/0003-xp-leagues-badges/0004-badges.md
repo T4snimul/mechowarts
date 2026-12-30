@@ -6,21 +6,21 @@ Thirteen badges mark real milestones. They look like the engraved plates fixed t
 
 ## The thirteen
 
-| Badge            | Earned when                                                       | Source                      |
-| ---------------- | ----------------------------------------------------------------- | --------------------------- |
-| First fit        | You learn your first topic                                        | `topic_xp`                  |
-| Part complete    | Every topic of one theory is learned                              | `topic_xp`, `splitSyllabus` |
-| Full assembly    | Every topic of every theory in one semester is learned            | `topic_xp`, `splitSyllabus` |
-| Ready early      | Every topic of a class test is learned before the day of the test | `topic_xp`, `class_tests`   |
-| Ten hours        | 10 hours of focus in total                                        | `focus_sessions`            |
-| Hundred hours    | 100 hours of focus in total                                       | `focus_sessions`            |
-| Ten steady weeks | Ten weeks with four focus days. They need not be in a row         | `xp_daily`                  |
-| Contender        | You answer at least half of the questions of a championship       | `championship_entries`      |
-| Full marks       | You get a mark for every question of a championship               | `championship_entries`      |
-| Champion         | You take first place in a championship with 5 or more players     | `championship_entries`      |
-| Titanium         | You reach the Titanium league                                     | `league_weeks`              |
-| Inspector        | You check 25 questions                                            | `questions.checked_by`      |
-| Supporter        | A donation of yours arrived (spec 0011)                           | `donations`                 |
+| Badge            | Earned when                                                           | Source                      |
+| ---------------- | --------------------------------------------------------------------- | --------------------------- |
+| First fit        | You learn your first topic                                            | `topic_xp`                  |
+| Part complete    | Every topic of one theory is learned                                  | `topic_xp`, `splitSyllabus` |
+| Full assembly    | Every topic of every theory in one semester is learned                | `topic_xp`, `splitSyllabus` |
+| Ready early      | Every topic of a class test is learned before the day of the test     | `topic_xp`, `class_tests`   |
+| Ten hours        | 10 hours of focus in total                                            | `focus_sessions`            |
+| Hundred hours    | 100 hours of focus in total                                           | `focus_sessions`            |
+| Ten steady weeks | Ten weeks with four focus days. They need not be in a row             | `xp_daily`                  |
+| Contender        | You answer at least half of the questions of a championship           | `championship_entries`      |
+| Full marks       | You get a mark for every question of a championship                   | `championship_entries`      |
+| Champion         | You take first place in a championship with 5 or more players         | `championship_entries`      |
+| Titanium         | You reach the Titanium league                                         | `league_weeks`              |
+| Inspector        | You check 25 questions                                                | `questions.checked_by`      |
+| Supporter        | A donation of yours arrived, or you are the administrator (spec 0011) | `donations`                 |
 
 A championship counts once it is marked.
 

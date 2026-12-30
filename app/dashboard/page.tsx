@@ -1,4 +1,6 @@
+import { cookies } from "next/headers";
 import DonationAsk from "@/components/dashboard/donation-ask";
+import { FOLD_COOKIE, readFolded } from "@/components/dashboard/fold-cookie";
 import Today from "@/components/dashboard/today";
 import { championshipToday } from "@/lib/championship/plan";
 import { clock } from "@/lib/clock";
@@ -49,7 +51,7 @@ export default async function DashboardPage() {
   const data = semester?.data ?? null;
   const championship = await championshipToday(data, roll, now);
   const learned = semester?.learned ?? new Map<string, Set<string>>();
-  const { group, agenda, next, classes } = overview(
+  const { group, agenda, next, submissions, classes } = overview(
     data,
     access.ownGroup,
     today,
@@ -76,6 +78,7 @@ export default async function DashboardPage() {
     learned,
     agenda,
     next,
+    submissions,
     questions,
     learnAt: (course, topic) => whereToLearn(course, topic, steps),
     asked: (course, topic) => askedInTests(course, topic, steps),
@@ -104,6 +107,7 @@ export default async function DashboardPage() {
         plan={plan}
         lessons={lessons}
         today={today}
+        submissions={submissions}
         agenda={championship ? [...agenda, championship] : agenda}
         next={next}
         serverNow={now.getTime()}
@@ -119,6 +123,7 @@ export default async function DashboardPage() {
         }
         days={days}
         machine={data && buildMachine(data, learned, classes, now)}
+        folded={readFolded((await cookies()).get(FOLD_COOKIE)?.value)}
       />
     </>
   );

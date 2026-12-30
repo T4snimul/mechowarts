@@ -24,7 +24,7 @@ const machine: Machine = {
 
 it("shows the drawing with a balloon for each part in the list", () => {
   const { container } = render(<MachineSheet machine={machine} />);
-  expect(container.querySelector("svg")).toBeTruthy();
+  expect(container.querySelector("[data-part]")).toBeTruthy();
   expect(screen.getAllByText("3")).toHaveLength(2);
   const link = screen.getByRole("link");
   expect(link.getAttribute("href")).toBe(row.href);
@@ -62,7 +62,7 @@ it("names the part that is pointed at while the list is closed", () => {
     <MachineSheet machine={{ ...machine, rows: [row, other] }} />,
   );
   fireEvent.pointerOver(container.querySelector('svg [data-part="3"] rect')!);
-  expect(screen.getByRole("button").textContent).toBe(
+  expect(screen.getByRole("button", { name: /Controller/ }).textContent).toBe(
     "3. Controller, EEE 22973 of 6 topics",
   );
 });
@@ -97,7 +97,7 @@ it("shows the list alone for a semester without a drawing", () => {
       machine={{ ...machine, level: "3-1", rows: [{ ...row, number: null }] }}
     />,
   );
-  expect(container.querySelector("svg")).toBeNull();
+  expect(container.querySelector("[data-part]")).toBeNull();
   expect(screen.getByRole("heading").textContent).toBe("Your 3-1 courses");
   expect(screen.getAllByRole("link")).toHaveLength(1);
 });

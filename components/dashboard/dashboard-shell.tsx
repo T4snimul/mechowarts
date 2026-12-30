@@ -32,7 +32,7 @@ import {
   writeOpened,
   type Tab,
 } from "./places";
-import { SIDEBAR_COOKIE } from "./sidebar-cookie";
+import { remember, SIDEBAR_COOKIE } from "./sidebar-cookie";
 import {
   readStats,
   STATS_COOKIE,
@@ -70,11 +70,6 @@ const inTheWay = () =>
   !!document.querySelector(
     '[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"], [data-test-running]',
   );
-
-/** Keeps a choice on this device, where the layout finds it next time. */
-function remember(cookie: string, value: string) {
-  document.cookie = `${cookie}=${value}; path=/dashboard; max-age=31536000; samesite=lax`;
-}
 
 export default function DashboardShell({
   children,

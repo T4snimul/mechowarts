@@ -13,13 +13,13 @@ import {
 } from "lucide-react";
 import { setGuides, useGuides } from "@/components/guide/store";
 import { Switch } from "@/components/ui/switch";
-import { rollLogout } from "@/lib/roll-actions";
 import { useHydrated } from "@/lib/use-hydrated";
 import type { CalendarSetting } from "@/lib/google-calendar/data";
 import type { ColoursId } from "@/lib/donations/colours";
 import CalendarAddress from "./calendar-address";
 import ColourChoice from "./colour-choice";
 import OwnPassword from "./own-password";
+import SignOut from "./sign-out";
 
 const row =
   "flex min-h-13 w-full items-center gap-3 text-left text-base [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted-foreground";
@@ -39,7 +39,7 @@ export default function ProfileSettings({
   google?: { roll: string; password: boolean };
   /** Where their class calendar is shared, if their series has one. */
   calendar?: CalendarSetting | null;
-  /** The colours of the app, and whether they donated and may choose. */
+  /** The colours of the app, and whether they have the perks of a donor. */
   colours?: { chosen: ColoursId; donor: boolean };
   /** Whether an administrator is editing. Undefined for everyone else. */
   editing?: boolean;
@@ -137,19 +137,10 @@ export default function ProfileSettings({
           </li>
         )}
         <li>
-          <button
-            type="button"
-            className={row + " group"}
-            disabled={pending}
-            onClick={() =>
-              google
-                ? void clerk.signOut({ redirectUrl: "/sign-in" })
-                : start(rollLogout)
-            }
-          >
+          <SignOut google={!!google} className={row + " group"}>
             <LogOut aria-hidden />
             <span className="flex-1 group-hover:underline">Sign out</span>
-          </button>
+          </SignOut>
         </li>
       </ul>
     </section>

@@ -39,6 +39,11 @@ vi.mock("next/link", () => ({
     />
   ),
 }));
+const leave = vi.hoisted(() => ({ google: vi.fn(), roll: vi.fn() }));
+vi.mock("@clerk/nextjs", () => ({
+  useClerk: () => ({ signOut: leave.google }),
+}));
+vi.mock("@/lib/roll-actions", () => ({ rollLogout: leave.roll }));
 const setTheme = vi.hoisted(() => vi.fn());
 vi.mock("next-themes", () => ({
   useTheme: () => ({ resolvedTheme: "light", setTheme }),
@@ -127,6 +132,37 @@ it("opens your profile from the sidebar's foot and the phone's top bar", async (
   const email = "2408001@student.ruet.ac.bd";
   render(shell({ profile: { ...rollStudent, roll: undefined, email } }));
   expect(within(menus()[0]).getByText(email)).toBeTruthy();
+});
+
+it("signs out from the sidebar's foot and behind your picture on phones", async () => {
+  const user = userEvent.setup();
+  render(shell({ profile: rollStudent }));
+  await user.click(
+    within(menus()[0]).getByRole("button", { name: "Sign out" }),
+  );
+  expect(leave.roll).toHaveBeenCalledTimes(1);
+  await user.click(
+    screen.getByRole("button", { name: "Your profile and stats" }),
+  );
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Sign out",
+    }),
+  );
+  expect(leave.roll).toHaveBeenCalledTimes(2);
+  expect(leave.google).not.toHaveBeenCalled();
+  cleanup();
+  const email = "2408001@student.ruet.ac.bd";
+  render(shell({ profile: { ...rollStudent, roll: undefined, email } }));
+  await user.click(
+    within(menus()[0]).getByRole("button", { name: "Sign out" }),
+  );
+  expect(leave.google).toHaveBeenCalledWith({ redirectUrl: "/sign-in" });
+  cleanup();
+  render(shell({ profile: rollStudent, guest: true }));
+  expect(
+    within(menus()[0]).queryByRole("button", { name: "Sign out" }),
+  ).toBeNull();
 });
 
 it("keeps your numbers in the sidebar, and behind your picture on phones", async () => {

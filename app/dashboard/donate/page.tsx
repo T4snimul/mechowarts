@@ -79,7 +79,7 @@ export default async function DonatePage() {
 
       <section aria-labelledby="perks" className="grid gap-4">
         <h2 id="perks" className="text-section">
-          {data.donor ? "Yours, with our thanks" : "What you get"}
+          {data.perks ? "Yours, with our thanks" : "What you get"}
         </h2>
         <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
           {perks.map(({ icon: Icon, name, text, own }) => (
@@ -91,7 +91,7 @@ export default async function DonatePage() {
               <div className="grid content-start gap-1">
                 <h3 className="text-base font-semibold">{name}</h3>
                 <p className="text-muted-foreground text-base">{text}</p>
-                {data.donor && own && (
+                {data.perks && own && (
                   <Link
                     href={own.href}
                     className="text-action text-base underline max-lg:py-2.5"
@@ -113,7 +113,7 @@ export default async function DonatePage() {
           <p className="text-muted-foreground max-w-prose text-base">
             All of it together would cost about {taka(all("month"))} a month and{" "}
             {taka(all("year"))} a year.{" "}
-            {data.donor
+            {data.perks
               ? "You have one vote, and can change it at any time."
               : "Any donation gives you one vote for what comes first."}
           </p>
@@ -231,7 +231,7 @@ export default async function DonatePage() {
   );
 }
 
-/** What a donor gets. The links are for whoever has given. */
+/** What a donor gets. The links are for whoever has it. */
 const perks: {
   icon: LucideIcon;
   name: string;
@@ -304,7 +304,7 @@ function UpgradeItem({
           <p className="text-base font-semibold">Paid for by donations</p>
         ) : (
           <>
-            {data.donor && (
+            {data.perks && (
               <VoteButton upgrade={id} name={name} mine={data.vote === id} />
             )}
             <p className="text-muted-foreground text-base tabular-nums">

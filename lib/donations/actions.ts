@@ -18,7 +18,7 @@ import { digest } from "@/lib/roll-credentials";
 import type { ScheduleAccess } from "@/lib/schedule/access";
 import { ActionError, runAction } from "@/lib/schedule/run-action";
 import { colours, COLOURS_COOKIE } from "./colours";
-import { isDonor } from "./donors";
+import { hasPerks } from "./donors";
 import { matchDonation, tellDonor } from "./match";
 import {
   costInput,
@@ -99,7 +99,7 @@ export const withdrawDonation = async (id: string) =>
 export const voteForUpgrade = async (input: string) =>
   student(async (roll) => {
     const upgrade = read(upgradeInput, input);
-    if (!(await isDonor(roll)))
+    if (!(await hasPerks(roll)))
       throw new ActionError("You can vote once your donation has arrived.");
     const db = getScheduleDb();
     if (await db.$count(donationCosts, eq(donationCosts.upgrade, upgrade)))
@@ -118,7 +118,7 @@ export const chooseColours = async (input: string) =>
   student(async (roll) => {
     const chosen = colours.find(({ id }) => id === input);
     if (!chosen) throw new ActionError("Choose one of the colours.");
-    if (!(await isDonor(roll)))
+    if (!(await hasPerks(roll)))
       throw new ActionError("You can choose once your donation has arrived.");
     (await cookies()).set(COLOURS_COOKIE, chosen.id, {
       path: "/dashboard",
@@ -178,7 +178,7 @@ export const reopenDonation = async (id: string) =>
       )
       .returning({ roll: donations.roll });
     // The badge was given for money that may not be here after all.
-    if (row && !(await isDonor(row.roll)))
+    if (row && !(await hasPerks(row.roll)))
       await db
         .delete(studentBadges)
         .where(

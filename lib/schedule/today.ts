@@ -11,7 +11,7 @@ import { courseHref, courseTopics, type LearnedTopics } from "./machines";
 import { ALUMNI } from "@/lib/alumni/words";
 import { MEMORIES } from "@/lib/memories/words";
 import { questionsHref } from "@/lib/questions/marking";
-import { visibleTests, type AgendaItem } from "./overview";
+import { visibleTests, type AgendaItem, type Assessment } from "./overview";
 import type { ClassTestView, SemesterData } from "./types";
 
 type Action = { label: string; href: string };
@@ -39,6 +39,7 @@ export function planToday({
   learned,
   agenda,
   next,
+  submissions = [],
   questions,
   learnAt = courseHref,
   asked,
@@ -51,6 +52,8 @@ export function planToday({
   learned: LearnedTopics;
   agenda: AgendaItem[];
   next: { date: string; items: AgendaItem[] } | null;
+  /** What to hand in. The next one is the message when no class comes before. */
+  submissions?: Assessment[];
   /** How many past questions each course has, by its code. */
   questions?: ReadonlyMap<string, number>;
   /** Where a topic can be learned. */
@@ -106,7 +109,7 @@ export function planToday({
     };
 
   const study = lesson ? { button: lesson, link: focus } : { button: focus };
-  const upcoming = nextItem(agenda, next, today, now);
+  const upcoming = nextItem(agenda, next, submissions, today, now);
   if (!upcoming)
     return {
       ...plan,
@@ -286,13 +289,21 @@ function planTest(
   };
 }
 
-/** What is on now, or the first thing after it. */
+/** What is on now, or the first thing after it. A class goes before a deadline. */
 function nextItem(
   agenda: AgendaItem[],
   next: { date: string; items: AgendaItem[] } | null,
+  submissions: Assessment[],
   today: string,
   now: number,
 ) {
+  const [due = null] = submissions
+    .map((item) => {
+      const at = utcMilliseconds(item.date, item.time);
+      return { item, date: item.date, start: at, end: at };
+    })
+    .filter(({ start }) => start > now)
+    .sort((a, b) => a.start - b.start);
   for (const [date, items] of [
     [today, agenda],
     [next?.date, next?.items],
@@ -302,7 +313,8 @@ function nextItem(
       if (!date || item.kind === "Class test") continue;
       const start = utcMilliseconds(date, item.time);
       const end = item.end ? utcMilliseconds(date, item.end) : start;
-      if (end > now) return { item, date, start, end };
+      if (end > now)
+        return due && due.start < start ? due : { item, date, start, end };
     }
-  return null;
+  return due;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import FocusBadge from "@/components/focus/focus-badge";
 import PersonAvatar from "@/components/schedule/teacher-avatar";
 import Brand from "@/components/shared/brand";
@@ -13,6 +13,7 @@ import GoToButton from "./go-to-button";
 import OwnStats, { type StatsPromise } from "./own-stats";
 import { places, profilePlace } from "./places";
 import QuickSwitches, { type QuickProps } from "./quick-switches";
+import SignOut from "./sign-out";
 
 type MenuProps = {
   /** The label of the place on screen. */
@@ -28,7 +29,7 @@ const chosen = "bg-selected text-action font-semibold";
 
 /**
  * The places down the side of large screens. Your numbers, the switches you use
- * most and your profile are at the foot.
+ * most, your profile and the way out are at the foot.
  */
 export default function DashboardSidebar({
   current,
@@ -157,7 +158,13 @@ export default function DashboardSidebar({
             side="right"
           />
         </div>
-        <div className={cn("border-line border-t p-3", guest && "hidden")}>
+        <div
+          className={cn(
+            "border-line flex items-center gap-1 border-t p-3",
+            collapsed && "flex-col",
+            guest && "hidden",
+          )}
+        >
           <WarmLink
             href={profilePlace.href}
             onNavigate={() => onNavigate(profilePlace.href)}
@@ -165,8 +172,8 @@ export default function DashboardSidebar({
             title={[name, account].filter(Boolean).join("\n")}
             aria-current={own ? "page" : undefined}
             className={cn(
-              "flex min-h-13 items-center gap-2.5 rounded-lg px-2",
-              collapsed && "justify-center px-0",
+              "flex min-h-13 min-w-0 items-center gap-2.5 rounded-lg px-2",
+              collapsed ? "w-full justify-center px-0" : "flex-1",
               own ? "bg-selected" : "hover:bg-muted",
             )}
           >
@@ -189,6 +196,15 @@ export default function DashboardSidebar({
               </span>
             )}
           </WarmLink>
+          {profile && !guest && (
+            <SignOut
+              google={!profile.roll}
+              label="Sign out"
+              className="text-muted-foreground hover:bg-muted hover:text-ink grid size-10 shrink-0 place-items-center rounded-lg"
+            >
+              <LogOut aria-hidden className="size-4.5" />
+            </SignOut>
+          )}
         </div>
       </nav>
     </aside>

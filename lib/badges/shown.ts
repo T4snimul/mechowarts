@@ -2,7 +2,7 @@ import "server-only";
 import { and, inArray, ne } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
 import { studentBadges } from "@/db/schema";
-import { namedDonors } from "@/lib/donations/donors";
+import { shownSupporters } from "@/lib/donations/donors";
 import {
   isProfileVisibility,
   profileFieldVisible,
@@ -42,7 +42,7 @@ export async function shownBadges(
     },
   );
   const [donors, earned] = await Promise.all([
-    namedDonors(),
+    shownSupporters(),
     open.length
       ? getScheduleDb()
           .select({ roll: studentBadges.roll, badge: studentBadges.badge })

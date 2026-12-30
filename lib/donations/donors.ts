@@ -2,6 +2,7 @@ import "server-only";
 import { and, desc, eq, max, sql } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
 import { donations } from "@/db/schema";
+import { adminRoll, isAdminRoll } from "@/lib/schedule/config";
 
 export const verified = eq(donations.state, "verified");
 
@@ -19,12 +20,26 @@ export const loadDonors = () =>
     .groupBy(donations.roll)
     .orderBy(desc(max(donations.createdAt)));
 
-/** Whoever did not choose to stay unnamed. */
-export const namedDonors = async () =>
-  (await loadDonors()).filter(({ hidden }) => !hidden).map(({ roll }) => roll);
+/**
+ * Who shows the Supporter badge: whoever gave and did not choose to stay
+ * unnamed, and the administrator.
+ */
+export async function shownSupporters() {
+  const donors = await loadDonors();
+  const admin = adminRoll();
+  const shown = donors.filter(({ hidden }) => !hidden).map(({ roll }) => roll);
+  // One who gave without a name stays unnamed.
+  return admin && !donors.some(({ roll }) => roll === admin)
+    ? [...shown, admin]
+    : shown;
+}
 
-/** Somebody gave something, and it arrived. */
-export const isDonor = async (roll: string) =>
+/**
+ * Whether somebody has what donors get: a donation of theirs arrived, or they
+ * are the administrator, who has every perk.
+ */
+export const hasPerks = async (roll: string) =>
+  isAdminRoll(roll) ||
   (await getScheduleDb().$count(
     donations,
     and(eq(donations.roll, roll), verified),

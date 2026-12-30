@@ -8,6 +8,7 @@ import {
   isNotNull,
   lt,
   max,
+  or,
   sql,
 } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
@@ -19,12 +20,14 @@ import {
   donationVotes,
 } from "@/db/schema";
 import type { ScheduleAccess } from "@/lib/schedule/access";
+import { adminRoll, isAdminRoll } from "@/lib/schedule/config";
 import { studentDirectory } from "@/lib/student-directory";
 import { loadDonors, verified } from "./donors";
 
 export async function loadDonations(access: ScheduleAccess) {
   const db = getScheduleDb();
   const roll = access.studentId.slice("student:".length);
+  const admin = adminRoll();
   const [settings, donors, own, votes, costs, { people }] = await Promise.all([
     loadSettings(),
     loadDonors(),
@@ -45,11 +48,14 @@ export async function loadDonations(access: ScheduleAccess) {
       .from(donationVotes)
       // Money that turns out not to have arrived takes its vote with it.
       .where(
-        exists(
-          db
-            .select({ id: donations.id })
-            .from(donations)
-            .where(and(eq(donations.roll, donationVotes.roll), verified)),
+        or(
+          exists(
+            db
+              .select({ id: donations.id })
+              .from(donations)
+              .where(and(eq(donations.roll, donationVotes.roll), verified)),
+          ),
+          admin ? eq(donationVotes.roll, admin) : undefined,
         ),
       ),
     db.select().from(donationCosts).orderBy(desc(donationCosts.createdAt)),
@@ -69,7 +75,8 @@ export async function loadDonations(access: ScheduleAccess) {
       .map((donor) => names.get(donor.roll) ?? donor.roll),
     unnamed: donors.filter(({ hidden }) => hidden).length,
     own,
-    donor: donors.some((donor) => donor.roll === roll),
+    /** Whether they have what donors get, as `hasPerks` decides it. */
+    perks: isAdminRoll(roll) || donors.some((donor) => donor.roll === roll),
     votes: tally,
     vote: votes.find((vote) => vote.roll === roll)?.upgrade,
     costs,

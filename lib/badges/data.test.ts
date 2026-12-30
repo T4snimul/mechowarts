@@ -87,6 +87,17 @@ it("shows a student their own badges only", async () => {
   ]);
 });
 
+it("gives the administrator Supporter without a donation", async () => {
+  mocks.minutes = 0;
+  vi.stubEnv("SCHEDULE_ADMIN_EMAIL", roll + "@student.ruet.ac.bd");
+  await awardBadges(roll);
+  await awardBadges("2408002");
+  vi.unstubAllEnvs();
+  expect(mocks.saved.map(([who, badge]) => [who, badge])).toEqual([
+    [roll, "supporter"],
+  ]);
+});
+
 it("gives Supporter once a donation arrived", async () => {
   mocks.minutes = 0;
   await awardBadges(roll);

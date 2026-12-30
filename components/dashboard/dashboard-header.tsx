@@ -5,6 +5,7 @@ import {
   ArrowLeftRight,
   Check,
   ChevronDown,
+  LogOut,
   MessageSquare,
 } from "lucide-react";
 import NotificationMenu from "@/components/notifications/notification-menu";
@@ -23,6 +24,7 @@ import { openToGuests } from "@/lib/guest-rules";
 import GoToButton from "./go-to-button";
 import OwnStats, { LevelBadge, type StatsPromise } from "./own-stats";
 import { profilePlace, tabHref, type Place, type Tab } from "./places";
+import SignOut from "./sign-out";
 import QuickSwitches, { type QuickProps } from "./quick-switches";
 
 /**
@@ -321,6 +323,20 @@ export default function DashboardHeader({
               )}
               <QuickSwitches {...quick} side="bottom" />
             </div>
+            {profile && !guest && (
+              <div className="border-line border-t pt-2">
+                <SignOut
+                  google={!profile.roll}
+                  className="hover:bg-muted flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left text-base"
+                >
+                  <LogOut
+                    aria-hidden
+                    className="text-muted-foreground size-5 shrink-0"
+                  />
+                  Sign out
+                </SignOut>
+              </div>
+            )}
           </PopoverContent>
         </Popover>
       </div>

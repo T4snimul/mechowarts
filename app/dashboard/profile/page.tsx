@@ -24,7 +24,7 @@ import { settleDue } from "@/lib/championship/settle";
 import { badgeAudience } from "@/lib/badges/shown";
 import { clock } from "@/lib/clock";
 import { COLOURS_COOKIE, readColours } from "@/lib/donations/colours";
-import { isDonor } from "@/lib/donations/donors";
+import { hasPerks } from "@/lib/donations/donors";
 import { guestMode } from "@/lib/guest-rules";
 import { calendarSetting } from "@/lib/google-calendar/data";
 import { loadXp } from "@/lib/xp/data";
@@ -51,7 +51,7 @@ export default async function ProfilePage() {
       loadXp(roll, now),
       awardBadges(roll, now).then(() => loadBadges(roll)),
       !rollAccount && approvedRoll(roll),
-      isDonor(roll),
+      hasPerks(roll),
       cookies(),
     ]);
   const calendar = access && (await calendarSetting(access));

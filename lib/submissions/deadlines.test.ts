@@ -104,10 +104,18 @@ it("opens the weekend when something is due on it", () => {
   expect(calendarGrid(data("2026-12-18"), shown).grid.weekends).toBe(true);
 });
 
-it("is on Today on its day, and says so when nothing comes before", () => {
+it("has a list of its own on Today, and is the message when nothing comes before", () => {
   const source = data("2026-12-14");
-  const { agenda, next } = overview(source, "first", "2026-12-14");
-  expect(agenda).toMatchObject([
+  const now = new Date(shown.now);
+  const { agenda, next, submissions } = overview(
+    source,
+    "first",
+    "2026-12-14",
+    now,
+  );
+  expect(agenda).toEqual([]);
+  expect(next).toBeNull();
+  expect(submissions).toMatchObject([
     {
       kind: "Assignment due",
       title: "Motor sizing",
@@ -120,11 +128,76 @@ it("is on Today on its day, and says so when nothing comes before", () => {
     learned: new Map(),
     agenda,
     next,
+    submissions,
     now: shown.now,
   });
   expect(plan.title).toBe("Next: MTE 2205 assignment due at 11:59 PM");
   source.semester.routinePublishedAt = null;
-  expect(overview(source, "first", "2026-12-14").agenda).toEqual([]);
+  expect(overview(source, "first", "2026-12-14", now).submissions).toEqual([]);
+});
+
+it("is on Today however far off it is, and after its deadline", () => {
+  const listed = (dueDate: string, dueTime?: string) =>
+    overview(
+      data(dueDate, dueTime),
+      "first",
+      "2026-12-14",
+      new Date(shown.now),
+    ).submissions.map(({ date }) => date);
+  expect(listed("2027-02-01")).toEqual(["2027-02-01"]);
+  expect(listed("2026-12-13")).toEqual(["2026-12-13"]);
+  // What is over is not what comes next.
+  const over = data("2026-12-14", "10:00");
+  const { agenda, next, submissions } = overview(
+    over,
+    "first",
+    "2026-12-14",
+    new Date(shown.now),
+  );
+  expect(submissions).toHaveLength(1);
+  expect(
+    planToday({
+      data: over,
+      learned: new Map(),
+      agenda,
+      next,
+      submissions,
+      now: shown.now,
+    }).title,
+  ).toBe("Nothing is scheduled yet");
+});
+
+it("lets a class that starts at the deadline go first in the message", () => {
+  const source = data("2026-12-14", "11:00");
+  const { submissions } = overview(
+    source,
+    "first",
+    "2026-12-14",
+    new Date(shown.now),
+  );
+  const title = (time: string) =>
+    planToday({
+      data: source,
+      learned: new Map(),
+      agenda: [
+        {
+          id: "c",
+          code: "MTE 2207",
+          title: "Control",
+          kind: "Class",
+          time,
+          end: "12:00",
+          room: "",
+          teachers: [],
+        },
+      ],
+      next: null,
+      submissions,
+      now: shown.now,
+    }).title;
+  expect(title("11:00")).toBe("Next: Control at 11:00 AM");
+  expect(title("11:10")).toBe("Next: MTE 2205 assignment due at 11:00 AM");
+  expect(title("09:30")).toBe("Now: Control");
 });
 
 it("ends an event in Google at the deadline, and leaves the student free", () => {

@@ -26,7 +26,7 @@ import {
   topicXp,
   xpDaily,
 } from "@/db/schema";
-import { isDonor } from "@/lib/donations/donors";
+import { hasPerks } from "@/lib/donations/donors";
 import { badges, type BadgeId } from "./list";
 import { earnedBadges, noRecords } from "./rules";
 
@@ -73,7 +73,7 @@ export async function awardBadges(roll: string, now = new Date()) {
         ? numbersOf(roll, now)
         : [],
       needs("contender", "full-marks", "champion") ? entriesOf(roll) : [],
-      needs("supporter") && isDonor(roll),
+      needs("supporter") && hasPerks(roll),
     ]);
   const earned = earnedBadges({
     ...noRecords,

@@ -12,7 +12,7 @@ import {
   periodStartTime,
 } from "./dates";
 import { namedTeachers, type ShownTeacher } from "./teachers";
-import type { RoutineGridEntry, SemesterData } from "./types";
+import type { RoutineGridEntry, SemesterData, SubmittedMark } from "./types";
 
 export type AgendaItem = {
   id: string;
@@ -28,13 +28,15 @@ export type AgendaItem = {
   href?: string;
   /** The page of its course. A viva is about all of them, so it has none. */
   course?: string;
-  /** What to hand in until `time`, such as "Assignment". Nothing takes place. */
-  due?: string;
 };
 
 export type Assessment = AgendaItem & {
   date: string;
   topics?: string | null;
+  /** What to hand in until `time`, such as "Assignment". Nothing takes place. */
+  due?: string;
+  /** Whether this student handed it in, for the button that changes it. */
+  mark?: SubmittedMark;
   /** What is not as usual on this day, such as "Moved from Mon 8:00 AM". */
   changed?: string;
 };
@@ -69,7 +71,7 @@ const shown = (data: SemesterData | null) =>
 
 /**
  * The tests, exams and deadlines that one half of a series may see. Today and
- * Google Calendar both show this list. What a student handed in is not in it.
+ * Google Calendar both use this list. What a student handed in is not in it.
  */
 export function assessments(
   data: SemesterData | null,
@@ -146,6 +148,7 @@ export function assessments(
       teachers: [],
       href: submissionsHref(its),
       due,
+      mark: s.mark,
     });
   }
   for (const e of classes)
@@ -191,6 +194,10 @@ function routineItem(e: RoutineGridEntry, data: SemesterData): AgendaItem {
   };
 }
 
+/**
+ * Today and the next day with classes or exams. What is not handed in
+ * yet is a list of its own, however far off its deadline is, or how long over.
+ */
 export function overview(
   data: SemesterData | null,
   group: Half,
@@ -199,7 +206,9 @@ export function overview(
 ) {
   const visible = shown(data);
   const classes = visible ? ownClasses(visible, group) : [];
-  const exams = assessments(data, group, visible, classes, now);
+  const all = assessments(data, group, visible, classes, now);
+  const exams = all.filter(({ due }) => !due);
+  const submissions = all.filter(({ due }) => due);
 
   const teaching = visible ? teachingWeekStarts(visible) : [];
   const weeks = new Map<string, RoutineGridEntry[]>();
@@ -228,5 +237,5 @@ export function overview(
     if (items.length) next = { date, items };
   }
 
-  return { group, agenda: agendaFor(today), next, classes };
+  return { group, agenda: agendaFor(today), next, submissions, classes };
 }

@@ -8,6 +8,9 @@ export function isScheduleAdminEmail(email: string | null | undefined) {
   return Boolean(adminEmail && email && email.toLowerCase() === adminEmail);
 }
 
+/** The administrator's own roll, which their student email starts with. */
+export const adminRoll = () => getScheduleAdminEmail()?.split("@")[0];
+
 export const isAdminRoll = (roll: string) =>
   isScheduleAdminEmail(roll + "@student.ruet.ac.bd");
 

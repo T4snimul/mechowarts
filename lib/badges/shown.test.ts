@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/donations/donors", () => ({
-  namedDonors: async () => mocks.donors,
+  shownSupporters: async () => mocks.donors,
 }));
 // Writes the real SQL, and answers it from the rows above.
 vi.mock("@/db", async () => {

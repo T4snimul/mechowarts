@@ -14,6 +14,7 @@ import DashboardShell from "./dashboard-shell";
 import { rank } from "./go-to";
 import { forgetCourses } from "./go-to-courses";
 
+vi.mock("@/lib/roll-actions", () => ({ rollLogout: vi.fn() }));
 vi.mock("@/lib/notifications/actions", () => ({
   savePushSubscription: vi.fn(),
   removePushSubscription: vi.fn(),

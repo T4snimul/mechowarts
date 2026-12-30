@@ -231,15 +231,17 @@ it("puts what is due in a class of the same course on that class", () => {
 });
 
 it("leaves what is handed in out of Today", () => {
-  const today = (submitted: string[]) =>
-    overview(
+  const today = (submitted: string[]) => {
+    const { agenda, submissions } = overview(
       data({ submitted }),
       "first",
       "2026-12-19",
       at("2026-12-19T07:00"),
-    ).agenda.map(({ title }) => title);
-  expect(today([])).toEqual(["MTE 2206", "Exp 1 Report"]);
-  expect(today([LAB])).toEqual(["MTE 2206"]);
+    );
+    return [agenda, submissions].map((list) => list.map(({ title }) => title));
+  };
+  expect(today([])).toEqual([["MTE 2206"], ["Exp 1 Report"]]);
+  expect(today([LAB])).toEqual([["MTE 2206"], []]);
 });
 
 it("names what is due after the class in Google, without a second event", () => {

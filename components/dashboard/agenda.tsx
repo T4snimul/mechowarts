@@ -145,8 +145,7 @@ function AgendaRow({
         .filter(Boolean)
         .join(", ")}
       teachers={item.teachers}
-      // Nobody knows if they handed it in.
-      status={done ? (item.due ? "Over" : "Done") : status}
+      status={done ? "Done" : status}
       done={done}
     />
   );

@@ -27,6 +27,7 @@ A page shows what the app runs on, how full each free limit is, and what the nex
 - **AC-16**: Whoever gave gets the Supporter badge. It shows on People with a profile they share, unless they asked not to show that they donated.
 - **AC-17**: Whoever gave can choose the colours of the app on Profile, for each device. Every set keeps the contrast of the usual one, in light and dark.
 - **AC-18**: The page lists these perks and says that more are coming.
+- **AC-19**: The administrator has every perk without a donation: the vote, the badge and the colours, and any that comes later. Ask `hasPerks` in `lib/donations/donors.ts`. They are not counted among the donors or thanked for money.
 
 ## Decision
 
@@ -39,12 +40,12 @@ A page shows what the app runs on, how full each free limit is, and what the nex
 
 ## Data
 
-| Table               | Holds                                                        | Rules                                                     |
-| ------------------- | ------------------------------------------------------------ | --------------------------------------------------------- |
-| `donations`         | who gave, how much, the transaction ID and how it ended      | A transaction ID is there once, unless it was refused     |
-| `bkash_messages`    | the payments bKash told us about                             | One row for each transaction ID                           |
-| `donation_votes`    | the upgrade a donor wants first                              | One row for each student. Counts with a verified donation |
-| `donation_costs`    | what the donations paid for                                  | More than nothing                                         |
-| `donation_settings` | the number, a hash of the secret, when the phone last called | One row                                                   |
+| Table               | Holds                                                        | Rules                                                                                |
+| ------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `donations`         | who gave, how much, the transaction ID and how it ended      | A transaction ID is there once, unless it was refused                                |
+| `bkash_messages`    | the payments bKash told us about                             | One row for each transaction ID                                                      |
+| `donation_votes`    | the upgrade a donor wants first                              | One row for each student. Counts with a verified donation, and for the administrator |
+| `donation_costs`    | what the donations paid for                                  | More than nothing                                                                    |
+| `donation_settings` | the number, a hash of the secret, when the phone last called | One row                                                                              |
 
 The services, upgrades and prices are in `lib/donations/upgrades.ts`. Look at them again when a price changes, and change the date there.

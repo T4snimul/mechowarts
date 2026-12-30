@@ -122,7 +122,14 @@ export function issuesOf(lesson: Lesson): string[] {
     for (const { name, topics } of meanings(lesson, topicsIn(chapters)))
       if (!topics.length) found.push(`the syllabus has no topic ${name}`);
       // "Equivalent circuit" is a topic of two machines, for example.
-      else if (topics.filter(({ words }) => words === name).length > 1)
+      // A chapter that lists the same words twice still means one thing.
+      else if (
+        new Set(
+          topics
+            .filter(({ words }) => words === name)
+            .map(({ chapter }) => chapter),
+        ).size > 1
+      )
         found.push(`more than one chapter has ${name}`);
   }
   if (!lesson.topics.length) found.push("no topics");

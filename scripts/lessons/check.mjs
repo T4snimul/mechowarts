@@ -4,6 +4,9 @@
 //     node scripts/lessons/check.mjs dc-motor        one lesson
 //     node scripts/lessons/check.mjs "EEE 2287"      one course, without
 //                                                    reading the others
+//     node scripts/lessons/check.mjs data/lessons/eee-2287/dc-motor.ts
+//                                                    files, also those that no
+//                                                    index has yet
 //     node scripts/lessons/check.mjs dc-motor --sheet=C:/tmp
 //
 // A sheet is <folder>/<id>.png, made with Microsoft Edge.
@@ -18,18 +21,25 @@ const args = process.argv.slice(2);
 const folder = args.find((arg) => arg.startsWith("--sheet="))?.slice(8);
 const names = args.filter((arg) => !arg.startsWith("--"));
 const course = names.find((name) => /^\w+ \d{4}$/.test(name));
-const { written = [], lessons = written } = await load(
-  course
-    ? `data/lessons/${course.toLowerCase().replace(" ", "-")}/index.ts`
-    : "data/lessons/index.ts",
-);
+const files = names.filter((name) => name.endsWith(".ts"));
+const { written = [], lessons = written } = files.length
+  ? {
+      lessons: await Promise.all(
+        files.map(async (file) => (await load(file)).default),
+      ),
+    }
+  : await load(
+      course
+        ? `data/lessons/${course.toLowerCase().replace(" ", "-")}/index.ts`
+        : "data/lessons/index.ts",
+    );
 const { issuesOf } = await load("lib/lessons/issues.ts");
 const { shapesOf } = await load("lib/lessons/draw.ts");
 const { drawFormulas } = await load("lib/questions/formulas.ts");
 const { plays } = await load("lib/lessons/plays/index.ts");
 const { randomFrom } = await load("lib/lessons/tasks.ts");
 
-const ids = names.filter((name) => name !== course);
+const ids = names.filter((name) => name !== course && !files.includes(name));
 const chosen = lessons.filter(({ id }) => !ids.length || ids.includes(id));
 if (!chosen.length) throw new Error("No lesson is called " + names);
 

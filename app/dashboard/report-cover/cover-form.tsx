@@ -9,6 +9,8 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import FoldSection, { foldTitleId } from "@/components/shared/fold";
+import { foldName } from "@/components/shared/fold-cookie";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -107,11 +109,16 @@ function TextField({
   );
 }
 function Group({ title, children }: { title: string; children: ReactNode }) {
+  const name = foldName("cover", title);
   return (
-    <fieldset className="grid min-w-0 gap-4">
-      <legend className="text-section text-ink mb-4">{title}</legend>
-      {children}
-    </fieldset>
+    <FoldSection name={name} title={title}>
+      <fieldset
+        aria-labelledby={foldTitleId(name)}
+        className="grid min-w-0 gap-4"
+      >
+        {children}
+      </fieldset>
+    </FoldSection>
   );
 }
 

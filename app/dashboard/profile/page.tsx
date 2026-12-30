@@ -28,8 +28,10 @@ import { hasPerks } from "@/lib/donations/donors";
 import { guestMode } from "@/lib/guest-rules";
 import { calendarSetting } from "@/lib/google-calendar/data";
 import { loadXp } from "@/lib/xp/data";
+import { GENDER_FIELD, isGender } from "@/lib/gender";
 import Badges from "./badges";
 import Level from "./level";
+import OwnGender from "./own-gender";
 
 export const metadata = { title: "My profile" };
 
@@ -56,6 +58,7 @@ export default async function ProfilePage() {
     ]);
   const calendar = access && (await calendarSetting(access));
   const audience = rows.find((r) => r.fieldKey === "profile")?.visibility;
+  const gender = rows.find((r) => r.fieldKey === GENDER_FIELD)?.value;
   const initial = {} as Record<
     ProfileFieldKey,
     { value: string | null; visibility: ProfileVisibility }
@@ -120,6 +123,7 @@ export default async function ProfilePage() {
           audience={isProfileVisibility(audience) ? audience : "private"}
           initial={initial}
         />
+        <OwnGender roll={roll} gender={isGender(gender) ? gender : null} />
       </div>
       <ProfileSettings
         google={rollAccount ? undefined : { roll, password: !!password }}

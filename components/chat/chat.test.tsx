@@ -456,3 +456,67 @@ it("asks only for what is new, and for everything after joining a group", async 
   await again(5);
   expect(asked().slice(0, 5)).toEqual([undefined, 1, 2, undefined, 2]);
 });
+
+it("offers a junior a message to introduce themselves to a senior", async () => {
+  const initial = {
+    groups: [],
+    me: "2408001",
+    messages: [],
+    previews: [],
+    more: false,
+    upTo: 0,
+    online: [],
+  };
+  vi.mocked(refreshChat).mockResolvedValue(initial);
+  vi.mocked(sendMessage).mockReset().mockResolvedValue({
+    error: "Please send the message again.",
+  });
+  render(
+    <Chat
+      people={[
+        { roll: "2308002", name: "Rafi", image: null },
+        { roll: "2408002", name: "Anika", image: null },
+      ]}
+      initial={initial}
+      incomplete={false}
+      intro={{
+        details: {
+          name: "Tanim",
+          series: "24",
+          school: "Zilla School, Bogura",
+        },
+        calls: { "2308002": "ভাই" },
+      }}
+    />,
+  );
+  // Not to a classmate, and not to the class group.
+  expect(screen.queryByRole("button", { name: "Send intro" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /Anika/ }));
+  await screen.findByText("Start the conversation");
+  expect(screen.queryByRole("button", { name: "Send intro" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: /Rafi/ }));
+  const button = await screen.findByRole("button", { name: "Send intro" });
+  expect(
+    screen.getByRole("link", { name: "Add your college and hometown" }),
+  ).toBeTruthy();
+  const box = screen.getByLabelText<HTMLTextAreaElement>("Message Rafi");
+  fireEvent.change(box, { target: { value: "My draft" } });
+  fireEvent.click(button);
+  await screen.findByText("Please send the message again.");
+  const [first] = vi.mocked(sendMessage).mock.calls[0];
+  expect(first).toMatchObject({ thread: "2308002", expectedRoll: "2408001" });
+  expect(first.body).toContain("আসসালামু আলাইমুম ভাই, আমি Tanim।");
+  expect(first.body).toContain("আমার স্কুলঃ Zilla School, Bogura");
+  expect(box.value).toBe("My draft");
+
+  // Sent again, it can't arrive twice.
+  fireEvent.click(screen.getByRole("button", { name: "Send intro" }));
+  await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(2));
+  expect(vi.mocked(sendMessage).mock.calls[1][0].clientId).toBe(first.clientId);
+  await screen.findByText("Please send the message again.");
+
+  fireEvent.click(screen.getByRole("button", { name: "Change it first" }));
+  expect(box.value).toBe("My draft\n" + first.body);
+  expect(document.activeElement).toBe(box);
+});

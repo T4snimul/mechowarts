@@ -22,9 +22,9 @@ const MOST = 200;
 
 const rollOf = (access: ScheduleAccess) => access.studentId.slice(8);
 
-/** Names and pictures, and who can't sign in to answer a buyer. */
-export async function owners() {
-  const { people, incomplete } = await studentDirectory();
+/** Names, the pictures this student may see, and who can't answer a buyer. */
+export async function owners(viewer: string) {
+  const { people, incomplete } = await studentDirectory(viewer);
   const byRoll = new Map(people.map((person) => [person.roll, person]));
   return {
     /** The roll stands in for a missing name. */
@@ -98,7 +98,7 @@ export async function courseNotes(access: ScheduleAccess, code: string) {
     note ? [{ ...note, ...row }] : [],
   );
   if (!found.length) return [];
-  const { person, away } = await owners();
+  const { person, away } = await owners(roll);
   return (
     found
       .map(({ roll: owner, sold, waiting, ...row }) => {
@@ -201,7 +201,7 @@ export async function loadNote(access: ScheduleAccess, id: string) {
           .where(eq(notePurchases.noteId, note.id))
           .orderBy(asc(notePurchases.createdAt))
       : [],
-    owners(),
+    owners(rollOf(access)),
   ]);
   const ownerAway = paid && !mine && away(note.roll);
   const waiting = sales.filter(({ state }) => state === "waiting");

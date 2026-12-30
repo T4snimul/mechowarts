@@ -50,7 +50,7 @@ export default function FocusWindow({
   const pathname = usePathname();
   const router = useRouter();
   const session = useFocusSession(initial);
-  const { asOf, guess, window: saved, setWindow, setBreak } = useFocus();
+  const { asOf, guess, window: saved, setWindow, endBreak } = useFocus();
   const left = useTimeLeft(session);
   const [failed, setFailed] = useState(false);
   const box = useRef<HTMLElement>(null);
@@ -168,7 +168,13 @@ export default function FocusWindow({
               {...drag}
             >
               <GripVertical aria-hidden className="size-4 shrink-0" />
-              {session ? (paused ? "Paused" : "Focus") : "Short break"}
+              {!session
+                ? "Break"
+                : paused
+                  ? "Paused"
+                  : left < 0
+                    ? "Extra time"
+                    : "Focus"}
             </button>
             <Button
               variant="ghost"
@@ -221,7 +227,7 @@ export default function FocusWindow({
                 </ConfirmAction>
               </span>
             ) : (
-              <Button variant="ghost" size="sm" onClick={() => setBreak(null)}>
+              <Button variant="ghost" size="sm" onClick={endBreak}>
                 End break
               </Button>
             )}

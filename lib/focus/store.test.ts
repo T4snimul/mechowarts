@@ -1,6 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BREAK_MS, restoreBreak, restoreChoice, useFocus } from "./store";
+import {
+  restoreBreak,
+  restoreChoice,
+  restoreSettings,
+  useFocus,
+} from "./store";
+
+const BREAK_MS = 5 * 60_000;
+const settings = { breakMinutes: 5, goOn: false, extra: 15, remindEvery: 5 };
 
 const session = {
   id: "one",
@@ -8,6 +16,7 @@ const session = {
   minutes: 25,
   endsAt: new Date("2026-12-24T10:25:00Z"),
   pausedMs: null,
+  extra: 0,
   open: false,
 };
 beforeEach(() => {
@@ -19,6 +28,7 @@ beforeEach(() => {
     breakEndsAt: null,
     finished: null,
     endedId: null,
+    settings,
   });
 });
 afterEach(() => vi.useRealTimers());
@@ -34,7 +44,7 @@ describe("focus store", () => {
   });
 
   it("keeps a break across a reload, but not one that has ended", () => {
-    useFocus.getState().setBreak(Date.now() + BREAK_MS);
+    useFocus.getState().startBreak();
     useFocus.setState({ breakEndsAt: null });
     restoreBreak();
     expect(useFocus.getState().breakEndsAt).toBe(Date.now() + BREAK_MS);
@@ -62,20 +72,39 @@ describe("focus store", () => {
   });
 
   it("remembers what finished until something new starts", () => {
-    const { finish, setBreak, sync } = useFocus.getState();
+    const { finish, startBreak, sync } = useFocus.getState();
     sync({ session, now: 1 });
     finish("focus");
     expect(useFocus.getState()).toMatchObject({
       session: null,
       finished: "focus",
     });
-    setBreak(Date.now() + BREAK_MS);
+    startBreak();
     expect(useFocus.getState().finished).toBeNull();
     finish("break");
     expect(useFocus.getState()).toMatchObject({
       breakEndsAt: null,
       finished: "break",
     });
+  });
+
+  it("remembers how the timer was set up, unless that makes no sense", () => {
+    const after = (part: Partial<typeof settings>) => {
+      useFocus.setState({ settings });
+      useFocus.getState().set(part);
+      useFocus.setState({ settings });
+      restoreSettings();
+      return useFocus.getState().settings;
+    };
+    const own = { breakMinutes: 12, goOn: true, extra: 30, remindEvery: 2 };
+    expect(after(own)).toEqual(own);
+    for (const wrong of [
+      { breakMinutes: 0 },
+      { breakMinutes: 61 },
+      { extra: 61 },
+      { remindEvery: 0 },
+    ])
+      expect(after({ goOn: true, ...wrong })).toEqual(settings);
   });
 
   it("remembers any length the dial can give, and no other", () => {

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import EmptyNote from "@/components/shared/empty-note";
+import FoldSection from "@/components/shared/fold";
+import { foldName } from "@/components/shared/fold-cookie";
 import ListRow, { ListSection } from "@/components/shared/list-row";
 import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
@@ -33,6 +35,7 @@ import {
   formatShortDate,
   todayInDhaka,
 } from "@/lib/schedule/dates";
+import { counted } from "@/lib/schedule/names";
 import { requireStudent } from "@/lib/student-session";
 import { ordinal } from "@/lib/leagues/rules";
 import LateAnswers from "../questions/late-answers";
@@ -235,11 +238,14 @@ async function ThisWeek({ access }: { access: ScheduleAccess }) {
  */
 function Covers({ covers, open }: { covers: Cover[]; open: boolean }) {
   return (
-    <div
+    <FoldSection
+      name="championship-covers"
+      title="What it covers"
+      note={counted(covers.length, "course")}
+      guide={open ? undefined : "championship-covers"}
       className="grid gap-3"
-      data-guide={open ? undefined : "championship-covers"}
     >
-      <ListSection title="What it covers">
+      <ul className="border-line divide-line divide-y border-y">
         {covers.map(({ course, title, topics, count, tried, href }) => (
           <ListRow
             key={course}
@@ -260,7 +266,7 @@ function Covers({ covers, open }: { covers: Cover[]; open: boolean }) {
             }
           />
         ))}
-      </ListSection>
+      </ul>
       {!open && (
         <p className="text-muted-foreground max-w-prose text-sm">
           Open a course to practise exactly what can come up.
@@ -268,20 +274,17 @@ function Covers({ covers, open }: { covers: Cover[]; open: boolean }) {
             " If its topics have too few questions, others of the same course fill the paper."}
         </p>
       )}
-    </div>
+    </FoldSection>
   );
 }
 
 function Rules() {
   return (
-    <section
-      aria-labelledby="championship-rules"
-      className="grid gap-3"
-      data-guide="championship-rules"
+    <FoldSection
+      name="championship-rules"
+      title="How it works"
+      guide="championship-rules"
     >
-      <h2 id="championship-rules" className="text-section">
-        How it works
-      </h2>
       <ul className="grid max-w-prose list-disc gap-2 pl-5 text-base">
         <li>
           You have one attempt of {MINUTES} minutes, at any time between 8 PM
@@ -297,7 +300,7 @@ function Rules() {
           its courses.
         </li>
       </ul>
-    </section>
+    </FoldSection>
   );
 }
 
@@ -317,6 +320,8 @@ function Fridays({
     <div data-guide={series ? undefined : "championship-results"}>
       <ListSection
         title={series ? `Results of ${series} Series` : "Earlier Fridays"}
+        fold={foldName("championship results", series ?? "own")}
+        note={counted(rows.length, "Friday")}
       >
         {rows.map(({ day, courses, count, marks, place }) => (
           <ListRow

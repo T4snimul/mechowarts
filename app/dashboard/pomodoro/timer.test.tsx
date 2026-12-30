@@ -32,7 +32,11 @@ beforeEach(() => {
     session: null,
     finished: null,
     endedId: null,
+    endedExtra: 0,
+    breakEndsAt: null,
+    mode: "focus",
     choice: null,
+    settings: { breakMinutes: 5, goOn: false, extra: 15, remindEvery: 5 },
   });
 });
 afterEach(() => {
@@ -87,6 +91,7 @@ it("starts at once and is usable as soon as the server answers", async () => {
         minutes: 25,
         endsAt: new Date(now + 25 * 60_000),
         pausedMs: null,
+        extra: 0,
         open: false,
         manual: false,
       },
@@ -95,15 +100,92 @@ it("starts at once and is usable as soon as the server answers", async () => {
   expect(button("Pause")?.disabled).toBe(false);
 });
 
-it("offers the break first once a session is finished", async () => {
+it("turns the dial to the break once a session is finished", async () => {
+  const user = userEvent.setup();
   render(timer());
   expect(screen.getByText("50 min today in 2 sessions.")).toBeTruthy();
-  act(() => useFocus.setState({ finished: "focus" }));
-  const labels = screen
-    .getAllByRole("button")
-    .map((node) => node.textContent)
-    .filter((text) => /focus|break/.test(text ?? ""));
-  expect(labels).toEqual(["5 min break", "Start focus"]);
+  act(() => useFocus.getState().finish("focus"));
+  const knob = screen.getByRole("slider", { name: "Break time" });
+  expect(knob.getAttribute("aria-valuenow")).toBe("5");
+  act(() => knob.focus());
+  await user.keyboard("{ArrowDown}{Home}");
+  expect(knob.getAttribute("aria-valuenow")).toBe("1");
+  await user.keyboard("{End}");
+  expect(knob.getAttribute("aria-valuenow")).toBe("60");
+  await user.click(button("10 min")!);
+  await user.click(button("Start break")!);
+  const { breakEndsAt, settings } = useFocus.getState();
+  expect(breakEndsAt! - Date.now()).toBeGreaterThan(9.9 * 60_000);
+  expect(settings.breakMinutes).toBe(10);
+  expect(screen.getByRole("timer").textContent).toMatch(/^(10:00|09:5\d)$/);
+  expect(changeTimer).not.toHaveBeenCalled();
+  // Then it is time to focus again, for as long as before.
+  await user.click(button("End break")!);
+  expect(dial()?.getAttribute("aria-valuenow")).toBe("25");
+  await user.click(button("Break")!);
+  expect(button("Start break")).toBeTruthy();
+  await user.click(button("Focus")!);
+  expect(button("Start focus")).toBeTruthy();
+});
+
+it("goes on after the time is up, when the student set that up", async () => {
+  const user = userEvent.setup();
+  render(timer());
+  await user.click(button("Extra time")!);
+  await user.click(screen.getByRole("switch", { name: "Count extra time" }));
+  await choose(
+    screen.getByRole("combobox", { name: "Stop by itself after" }),
+    "20 min",
+  );
+  await choose(
+    screen.getByRole("combobox", { name: "Remind me every" }),
+    "2 min",
+  );
+  await user.keyboard("{Escape}");
+  expect(button("Extra time, up to 20 minutes")).toBeTruthy();
+
+  const now = Date.now();
+  const session = {
+    id: "mine",
+    courseId: null,
+    minutes: 45,
+    extra: 20,
+    // The 25 minutes were up three and a half minutes ago.
+    endsAt: new Date(now + 16.5 * 60_000),
+    pausedMs: null,
+    open: false,
+  };
+  vi.mocked(changeTimer).mockResolvedValueOnce({
+    now,
+    session: { ...session, roll: "2408020", manual: false },
+  });
+  await user.click(button("Start focus")!);
+  expect(changeTimer).toHaveBeenLastCalledWith(
+    "2408020",
+    expect.objectContaining({ type: "start", minutes: 25, extra: 20 }),
+  );
+  await vi.waitFor(() =>
+    expect(screen.getByRole("timer").textContent).toMatch(/^\+03:3\d$/),
+  );
+  expect(screen.getByRole("status").textContent).toBe(
+    "It stops by itself in 17 min.",
+  );
+  vi.mocked(changeTimer).mockResolvedValueOnce({
+    now: Date.now() + 1,
+    session: null,
+    counted: 28,
+  });
+  await user.click(button("Stop")!);
+  expect(screen.getByRole("status").textContent).toBe(
+    "Stopped. 28 min counted.",
+  );
+  expect(button("Start break")).toBeTruthy();
+});
+
+it("keeps the page still while a finger turns the dial", () => {
+  render(timer());
+  // Otherwise the phone scrolls instead, and the dial stops after one step.
+  expect(fireEvent.touchStart(dial()!)).toBe(false);
 });
 
 it("goes back to the last known timer when the change fails", async () => {
@@ -153,6 +235,7 @@ it("keeps the course and length of the last session", async () => {
     minutes: 50,
     courseId: "two",
     open: false,
+    extra: 0,
   });
 
   // A reload, without the course in the address.
@@ -207,6 +290,7 @@ it("joins somebody, and says who is there", async () => {
       minutes: 18,
       endsAt: new Date(rafi.endsAt),
       pausedMs: null,
+      extra: 0,
       open: true,
       manual: false,
     },
@@ -216,6 +300,7 @@ it("joins somebody, and says who is there", async () => {
     type: "join",
     id: "Rafi",
     courseId: null,
+    extra: 0,
   });
   expect(screen.getByRole("status").textContent).toBe("With Rafi.");
   expect(beside().getByText("With you")).toBeTruthy();
@@ -271,6 +356,7 @@ it("opens or closes a timer that runs already", async () => {
     minutes: 25,
     endsAt: new Date(now + 20 * MINUTE),
     pausedMs: null,
+    extra: 0,
     open: true,
     manual: false,
   };
@@ -340,6 +426,7 @@ it("keeps the time when it is stopped early", async () => {
     minutes: 25,
     endsAt: new Date(now + 13 * MINUTE),
     pausedMs: null,
+    extra: 0,
     open: false,
   };
   useFocus.setState({ asOf: now, session });

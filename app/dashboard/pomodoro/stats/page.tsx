@@ -9,9 +9,11 @@ import {
   formatWeekRange,
   todayInDhaka,
 } from "@/lib/schedule/dates";
+import FoldSection from "@/components/shared/fold";
 import PageHeader from "@/components/shared/page-header";
 import ProgressTrack from "@/components/shared/progress-track";
 import { Button } from "@/components/ui/button";
+import { counted } from "@/lib/schedule/names";
 import { cn } from "@/lib/utils";
 import Sessions from "../sessions";
 
@@ -57,10 +59,7 @@ export default async function FocusStatsPage() {
           </Button>
         }
       />
-      <section aria-labelledby="days-title">
-        <h2 id="days-title" className="text-section mb-4">
-          Day by day
-        </h2>
+      <FoldSection name="stats-days" title="Day by day" className="pt-4">
         <ol
           className={cn(
             "border-ink grid grid-cols-7 gap-2 border-b sm:gap-4",
@@ -115,9 +114,17 @@ export default async function FocusStatsPage() {
             </span>
           ))}
         </div>
-      </section>
-      <section data-guide="by-course">
-        <h2 className="text-section mb-2">Time by course</h2>
+      </FoldSection>
+      <FoldSection
+        name="stats-courses"
+        title="Time by course"
+        note={
+          stats.courses.length
+            ? counted(stats.courses.length, "course")
+            : undefined
+        }
+        guide="by-course"
+      >
         {stats.courses.length ? (
           <ul className="border-line divide-line divide-y border-y tabular-nums">
             {stats.courses.map(({ name, minutes }) => (
@@ -135,11 +142,13 @@ export default async function FocusStatsPage() {
             Choose a course on the timer and its time is counted here.
           </p>
         )}
-      </section>
-      <section aria-labelledby="sessions-title">
-        <h2 id="sessions-title" className="text-section">
-          Your sessions
-        </h2>
+      </FoldSection>
+      <FoldSection
+        name="stats-sessions"
+        title="Your sessions"
+        note={sessions.length ? counted(sessions.length, "session") : undefined}
+        className="pt-0"
+      >
         <p className="text-muted-foreground mb-4 text-sm">
           The last seven days. Add what the timer missed, or correct what is
           wrong.
@@ -150,7 +159,7 @@ export default async function FocusStatsPage() {
           courses={courses}
           today={today}
         />
-      </section>
+      </FoldSection>
     </div>
   );
 }

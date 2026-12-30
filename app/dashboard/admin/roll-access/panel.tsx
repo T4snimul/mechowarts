@@ -23,9 +23,10 @@ export default async function RollAccessPage() {
   const access = await getScheduleAccess();
   if (!access || (!access.isAdmin && !access.editableSeries.length))
     return <NoAccess />;
+  const me = access.studentId.slice("student:".length);
   const [{ users, incomplete }, roles, empty, places, levels] =
     await Promise.all([
-      registeredUsers(access.isAdmin ? null : access.editableSeries),
+      registeredUsers(access.isAdmin ? null : access.editableSeries, me),
       getRoleAssignments(access.editableSeries),
       access.isAdmin ? getEmptySeries() : [],
       getPlacements(),
@@ -65,7 +66,7 @@ export default async function RollAccessPage() {
         administrator={administrator}
         incomplete={incomplete}
         admin={access.isAdmin}
-        me={access.studentId.slice("student:".length)}
+        me={me}
       >
         {access.isAdmin && (
           <AdminPanel

@@ -1,5 +1,6 @@
 "use client";
 import ConfirmAction from "@/components/shared/confirm-action";
+import FoldSection from "@/components/shared/fold";
 import {
   Dialog,
   DialogContent,
@@ -54,32 +55,36 @@ export default function AdminPanel({
     members: roles.filter((role) => role.seriesCode === code),
   }));
   return (
-    <section id="series" data-guide="roles" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-section">Who runs each series</h2>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              action.setError(null);
-              setTyped("");
-              setCreating(true);
-              setNotice("");
-            }}
-          >
-            <Plus />
-            Add series
-          </Button>
-          {!!series.length && (
-            <AssignRole users={users} series={series} onAssigned={setNotice}>
-              <Button size="sm" variant="outline">
-                <UserPlus />
-                Assign role
-              </Button>
-            </AssignRole>
-          )}
-        </div>
+    <FoldSection
+      id="series"
+      name="users-series"
+      title="Who runs each series"
+      note={series.length ? `${series.length} series` : undefined}
+      guide="roles"
+      className="flex flex-col gap-4"
+    >
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            action.setError(null);
+            setTyped("");
+            setCreating(true);
+            setNotice("");
+          }}
+        >
+          <Plus />
+          Add series
+        </Button>
+        {!!series.length && (
+          <AssignRole users={users} series={series} onAssigned={setNotice}>
+            <Button size="sm" variant="outline">
+              <UserPlus />
+              Assign role
+            </Button>
+          </AssignRole>
+        )}
       </div>
       {!creating && <ActionError error={action.error} />}
       {notice && (
@@ -256,7 +261,7 @@ export default function AdminPanel({
           </form>
         </DialogContent>
       </Dialog>
-    </section>
+    </FoldSection>
   );
 }
 

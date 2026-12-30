@@ -104,6 +104,7 @@ it("greets a returning student with their name and photo", async () => {
     "https://img.clerk.com/arif",
   );
   expect(mode(container)).toBe("login");
+  expect(screen.queryByRole("radio")).toBeNull();
 });
 
 it("opens the new account form by itself for a roll we have not seen", async () => {
@@ -112,6 +113,10 @@ it("opens the new account form by itself for a roll we have not seen", async () 
   expect(mode(container)).toBe("register");
   expect(screen.queryByText(/first time/i)).toBeNull();
   expect(screen.getByText(/At least 4 characters/)).toBeTruthy();
+  for (const name of ["Male", "Female"])
+    expect(screen.getByRole<HTMLInputElement>("radio", { name }).required).toBe(
+      true,
+    );
 });
 
 it("sends Google students to Google and still allows a password", async () => {

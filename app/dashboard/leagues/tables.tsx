@@ -1,6 +1,7 @@
 import Link from "next/link";
 import PersonAvatar from "@/components/schedule/teacher-avatar";
 import EmptyNote from "@/components/shared/empty-note";
+import FoldSection from "@/components/shared/fold";
 import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { settleDue } from "@/lib/championship/settle";
@@ -13,6 +14,7 @@ import {
   formatWeekRange,
   todayInDhaka,
 } from "@/lib/schedule/dates";
+import { counted } from "@/lib/schedule/names";
 import { cn } from "@/lib/utils";
 import { lastWeek, outlook } from "./standing";
 
@@ -33,53 +35,63 @@ function Table({
   rows,
   roll,
   label,
+  fold,
   detail,
 }: {
   rows: Row[];
   roll: string;
-  /** Written above the rows, when only some of them share a fate. */
+  /** Written above the rows, and the part folds into it. */
   label?: string;
+  /** The name of that part among the folds. */
+  fold: string;
   detail: (row: Row) => string;
 }) {
   if (!rows.length) return null;
+  const table = (
+    <ol className="border-line divide-line divide-y border-y tabular-nums">
+      {rows.map((row) => {
+        const own = row.roll === roll;
+        return (
+          <li
+            key={row.roll}
+            className={cn(
+              "grid min-h-16 grid-cols-[2rem_2.5rem_minmax(0,1fr)_auto] items-center gap-3 px-2 py-2 text-base",
+              own && "bg-selected",
+            )}
+          >
+            <span className="text-muted-foreground">{row.place}</span>
+            <PersonAvatar
+              size="md"
+              name={row.name}
+              photo={row.image ?? undefined}
+            />
+            <span className="min-w-0 wrap-anywhere">
+              <span className={cn("block", own && "font-semibold")}>
+                {own ? "You" : row.name}
+              </span>
+              <span className="text-muted-foreground block text-sm">
+                {detail(row)}
+              </span>
+            </span>
+            <span className={cn(own && "font-semibold")}>
+              {number(row.xp)} XP
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+  if (!label) return table;
   return (
-    <section className="grid gap-2">
-      {label && (
-        <h2 className="text-muted-foreground text-sm font-normal">{label}</h2>
-      )}
-      <ol className="border-line divide-line divide-y border-y tabular-nums">
-        {rows.map((row) => {
-          const own = row.roll === roll;
-          return (
-            <li
-              key={row.roll}
-              className={cn(
-                "grid min-h-16 grid-cols-[2rem_2.5rem_minmax(0,1fr)_auto] items-center gap-3 px-2 py-2 text-base",
-                own && "bg-selected",
-              )}
-            >
-              <span className="text-muted-foreground">{row.place}</span>
-              <PersonAvatar
-                size="md"
-                name={row.name}
-                photo={row.image ?? undefined}
-              />
-              <span className="min-w-0 wrap-anywhere">
-                <span className={cn("block", own && "font-semibold")}>
-                  {own ? "You" : row.name}
-                </span>
-                <span className="text-muted-foreground block text-sm">
-                  {detail(row)}
-                </span>
-              </span>
-              <span className={cn(own && "font-semibold")}>
-                {number(row.xp)} XP
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
+    <FoldSection
+      name={fold}
+      title={label}
+      note={counted(rows.length, "student")}
+      look="label"
+      className="pt-0"
+    >
+      {table}
+    </FoldSection>
   );
 }
 
@@ -122,6 +134,7 @@ export async function SeriesLeague({ roll }: { roll: string }) {
           {([1, 0, -1] as const).map((move) => (
             <Table
               key={move}
+              fold={"league-" + (move > 0 ? "up" : move ? "down" : "stay")}
               rows={group(move)}
               roll={roll}
               detail={(row) => "Level " + row.level}
@@ -174,8 +187,20 @@ export async function DepartmentLeague({ roll }: { roll: string }) {
       />
       {count ? (
         <div className="grid gap-6" data-guide="league">
-          <Table rows={first} roll={roll} detail={detail} />
-          <Table rows={lower} roll={roll} detail={detail} label="Your place" />
+          <Table
+            fold="league-first"
+            label="First places"
+            rows={first}
+            roll={roll}
+            detail={detail}
+          />
+          <Table
+            fold="league-own"
+            rows={lower}
+            roll={roll}
+            detail={detail}
+            label="Your place"
+          />
         </div>
       ) : (
         nobody("the department")

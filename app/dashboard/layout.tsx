@@ -9,6 +9,8 @@ import PendingApproval from "@/components/dashboard/pending-approval";
 import { Toaster } from "@/components/ui/sonner";
 import Presence from "@/components/dashboard/presence";
 import UnsavedSchedule from "@/components/schedule/unsaved-schedule";
+import { FoldProvider } from "@/components/shared/fold";
+import { FOLD_COOKIE, readFolded } from "@/components/shared/fold-cookie";
 import { getStudentSession, requireStudent } from "@/lib/student-session";
 import { wasUsed } from "@/lib/student-data";
 import { studentRoll } from "@/lib/student-directory";
@@ -21,6 +23,12 @@ import {
 import { COLOURS_COOKIE, readColours } from "@/lib/donations/colours";
 import { guestMode } from "@/lib/guest-rules";
 import { loadStats } from "@/lib/stats";
+import Welcome from "@/components/dashboard/welcome";
+import {
+  WELCOME_COOKIE,
+  whatToAsk,
+} from "@/components/dashboard/welcome-rules";
+import { getProfileFieldRows } from "@/lib/student-profile-data";
 import SendWaiting from "./questions/send-waiting";
 
 export const metadata = {
@@ -49,6 +57,15 @@ export default async function DashboardLayout({
     profile ? activeTimer(studentRoll(profile)).catch(() => null) : null,
     cookies(),
   ]);
+
+  // Nobody should miss a page because these questions could not load.
+  const asks =
+    profile && access && !guestMode() && !jar.has(WELCOME_COOKIE)
+      ? await getProfileFieldRows(studentRoll(profile)).then(
+          whatToAsk,
+          () => null,
+        )
+      : null;
 
   return (
     <DashboardShell
@@ -79,12 +96,15 @@ export default async function DashboardLayout({
     >
       {!guestMode() && <Presence />}
       {access && <SendWaiting roll={access.studentId.slice(8)} />}
+      {asks && profile && <Welcome roll={studentRoll(profile)} asks={asks} />}
       <Toaster />
       {!!dashboard?.editableSeries.length && <UnsavedSchedule />}
-      {children}
+      <FoldProvider defaultFolded={readFolded(jar.get(FOLD_COOKIE)?.value)}>
+        {children}
+      </FoldProvider>
       {timer && profile && (
         <>
-          <FocusClock initial={timer} />
+          <FocusClock roll={studentRoll(profile)} initial={timer} />
           <FocusWindow roll={studentRoll(profile)} initial={timer} />
         </>
       )}

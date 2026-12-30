@@ -16,23 +16,28 @@ import {
   keepsXp,
   LONGEST,
   LONGEST_ADDED,
+  LONGEST_EXTRA,
   minutesLeft,
   RECENT_DAYS,
   SHORTEST,
 } from "./format";
 
+/** Minutes to go on after the time is up. A page from before has none. */
+const extra = z.int().min(0).max(LONGEST_EXTRA).default(0);
 const command = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("start"),
     minutes: z.int().min(SHORTEST).max(LONGEST),
     courseId: z.uuid().nullable(),
     open: z.boolean(),
+    extra,
   }),
   // The `id` is of the session to join. The new one ends when that one does.
   z.object({
     type: z.literal("join"),
     id: z.uuid(),
     courseId: z.uuid().nullable(),
+    extra,
   }),
   z.object({ type: z.literal("share"), id: z.uuid(), open: z.boolean() }),
   z.object({ type: z.enum(["pause", "resume", "stop"]), id: z.uuid() }),
@@ -100,7 +105,14 @@ export async function changeTimer(
       if (!start || start.minutes < SHORTEST) return null;
       const [created] = await tx
         .insert(focusSessions)
-        .values({ roll: expectedRoll, courseId: action.courseId, ...start })
+        .values({
+          roll: expectedRoll,
+          courseId: action.courseId,
+          open: start.open,
+          extra: action.extra,
+          minutes: start.minutes + action.extra,
+          endsAt: new Date(start.endsAt.getTime() + action.extra * 60_000),
+        })
         .returning();
       return created;
     }

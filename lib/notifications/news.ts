@@ -83,6 +83,7 @@ const toldLabels: Record<string, string> = {
   role: "See profile",
   challenge: "See challenge",
   donation: "Open Donate",
+  friend: "See students",
 };
 /** What is gone has no panel to open, only the board it was on. */
 const boardLabels: Record<string, string> = {
@@ -95,6 +96,7 @@ const toldKinds: Record<string, Draft["kind"]> = {
   role: "work",
   challenge: "progress",
   donation: "donation",
+  friend: "friend",
 };
 
 function toldNotes({ told = [] }: News, group: Half, now: number): Draft[] {
@@ -262,7 +264,7 @@ function workNotes(
             key: "donations:" + donations.at,
             kind: "donation" as const,
             title: counted(donations.count, "donation") + " to check",
-            body: "No bKash message with the same transaction ID and amount arrived.",
+            body: "Compare the transaction ID and the amount with your bKash.",
             href: DONATE + "#work",
             at: donations.at,
             action: open("Check"),

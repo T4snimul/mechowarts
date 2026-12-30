@@ -16,6 +16,8 @@ import {
   studentDataLinks,
   studentRoles,
 } from "@/db/schema";
+import { isGender } from "@/lib/gender";
+import { firstGender } from "@/lib/gender-data";
 import { queuePerson } from "@/lib/google-calendar/sync";
 import { forgetWaitingNews, tellWaitingBuyers } from "@/lib/notes/buyers";
 import { getScheduleAccess, noAccessReason } from "@/lib/schedule/access";
@@ -90,12 +92,14 @@ export async function rollLogin(
   const roll = String(form.get("roll") ?? "").trim();
   const password = String(form.get("password") ?? "");
   const fullName = String(form.get("fullName") ?? "").trim();
+  const gender = form.get("gender");
   const register = form.get("mode") === "register";
   if (!rollPattern.test(roll))
     return "Enter a seven-digit Mechatronics roll number.";
   if (badLength(password)) return passwordRule();
   if (register && (fullName.length < 2 || fullName.length > 100))
     return "Enter your full name.";
+  if (register && !isGender(gender)) return "Choose male or female.";
   try {
     const db = getScheduleDb();
     const seriesCode = roll.slice(0, 2);
@@ -110,6 +114,7 @@ export async function rollLogin(
           roll,
           seriesCode,
           fullName,
+          gender: isGender(gender) ? gender : null,
           passwordHash: await hashPassword(password),
         })
         .onConflictDoNothing()
@@ -197,8 +202,9 @@ export interface RollLookup {
 }
 
 // Public by design: anyone who enters a roll learns how that student signs in,
-// and sees their short name and photo. Return nothing else here, and never a
-// name that is still unapproved, except to the browser that registered it.
+// and sees their short name. Return nothing else here, and never a name that is
+// still unapproved, except to the browser that registered it. Nobody knows who
+// is asking, so the photo is only for a browser that signed in with this roll.
 export async function lookupRoll(roll: string): Promise<RollLookup | null> {
   if (guestMode()) return null;
   if (typeof roll !== "string" || !rollPattern.test(roll)) return null;
@@ -239,7 +245,7 @@ export async function lookupRoll(roll: string): Promise<RollLookup | null> {
           ? "register"
           : "closed",
     name: name && shortName(name),
-    image: google?.image ?? null,
+    image: (remembered && google?.image) || null,
   };
 }
 export async function rollLogout() {
@@ -272,6 +278,7 @@ export async function reviewRoll(input: {
       const [account] = await tx
         .select({
           roll: rollAccounts.roll,
+          gender: rollAccounts.gender,
           approvedBy: rollAccounts.approvedBy,
         })
         .from(rollAccounts)
@@ -301,6 +308,8 @@ export async function reviewRoll(input: {
           .update(rollAccounts)
           .set({ approvedBy: access.userId })
           .where(mine);
+        // Until now it could have been anybody's answer.
+        if (account.gender) await firstGender(tx, account.roll, account.gender);
         await forgetWaitingNews(tx, account.roll);
         return;
       }
@@ -423,6 +432,7 @@ export async function setOwnPassword(form: FormData): Promise<string> {
             passwordHash,
             // The name in a request that nobody approved can be anybody's.
             fullName: sql`case when ${rollAccounts.approvedBy} is null then excluded.full_name else ${rollAccounts.fullName} end`,
+            gender: sql`case when ${rollAccounts.approvedBy} is null then null else ${rollAccounts.gender} end`,
             approvedBy: admin
               ? sql`excluded.approved_by`
               : sql`coalesce(${rollAccounts.approvedBy}, excluded.approved_by)`,

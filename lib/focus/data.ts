@@ -60,11 +60,17 @@ export const activeTimer = cache(
     return { session: row ?? null, now: now.getTime() };
   },
 );
-/** Timers that run now and are open to everyone who studies with a series. */
+/**
+ * Timers that run now and are open to everyone who studies with a series. In
+ * extra time there is nothing left to share, so they are not among them.
+ */
 const openTo = (series: string, now: Date) =>
   and(
     eq(sessions.open, true),
-    gt(sessions.endsAt, now),
+    gt(
+      sessions.endsAt,
+      sql`${now.toISOString()}::timestamptz + make_interval(mins => ${sessions.extra})`,
+    ),
     // After a re-add it is not the series of their roll. The tables are named
     // by hand, because Drizzle drops them from a column, and both have a roll.
     sql`coalesce((select place.series_code from ${studentPlacements} place where place.roll = ${sessions}.roll), left(${sessions}.roll, 2)) = ${series}`,
@@ -80,36 +86,43 @@ export async function focusingNow(
       roll: sessions.roll,
       course: courses.code,
       endsAt: sessions.endsAt,
+      extra: sessions.extra,
     })
     .from(sessions)
     .leftJoin(courses, eq(courses.id, sessions.courseId))
     .where(and(openTo(series, now), ne(sessions.roll, roll)))
-    .orderBy(asc(sessions.endsAt), asc(sessions.roll))
+    .orderBy(
+      sql`${sessions.endsAt} - make_interval(mins => ${sessions.extra})`,
+      asc(sessions.roll),
+    )
     .limit(100);
   if (!rows.length) return [];
-  const { people } = await studentDirectory();
+  const { people } = await studentDirectory(roll);
   const known = new Map(people.map((person) => [person.roll, person]));
-  return rows.map(({ endsAt, ...row }) => ({
+  return rows.map(({ endsAt, extra, ...row }) => ({
     ...row,
     name: known.get(row.roll)?.name ?? row.roll,
     image: known.get(row.roll)?.image ?? null,
-    endsAt: endsAt!.getTime(),
+    // Everyone chooses their own extra time, so it isn't part of the end.
+    endsAt: endsAt!.getTime() - extra * 60_000,
   }));
 }
 export type FocusPerson = Awaited<ReturnType<typeof focusingNow>>[number];
-/** When a timer that can be joined ends. Nothing when it can't be any more. */
+/** When a timer that can be joined is up. Nothing when it can't be any more. */
 export async function endToJoin(
   id: string,
   { series, roll }: { series: string; roll: string },
   now: Date,
 ) {
   const [row] = await getScheduleDb()
-    .select({ endsAt: sessions.endsAt })
+    .select({ endsAt: sessions.endsAt, extra: sessions.extra })
     .from(sessions)
     .where(
       and(eq(sessions.id, id), openTo(series, now), ne(sessions.roll, roll)),
     );
-  return row?.endsAt ?? null;
+  return row?.endsAt
+    ? new Date(row.endsAt.getTime() - row.extra * 60_000)
+    : null;
 }
 const total = sql<number>`sum(${sessions.minutes})`.mapWith(Number);
 export async function courseMinutes(roll: string, courseIds: CourseIds) {

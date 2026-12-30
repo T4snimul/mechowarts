@@ -34,7 +34,7 @@ export async function loadGraduates(access: ScheduleAccess, viewer: string) {
   if (!access.graduatedSeries.length)
     return { graduates: [], incomplete: false };
   const [{ people, incomplete }, rows, seriesOf, works] = await Promise.all([
-    studentDirectory(),
+    studentDirectory(viewer),
     directoryRows(),
     seriesOfStudents(),
     getScheduleDb()

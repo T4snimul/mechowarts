@@ -77,6 +77,6 @@ export async function readChallenges(
   }));
 }
 
-/** Everyone's name and picture, by their roll. */
-export const peopleByRoll = async () =>
-  new Map((await studentDirectory()).people.map((p) => [p.roll, p]));
+/** Everyone's name, by their roll, with the pictures that `viewer` may see. */
+export const peopleByRoll = async (viewer?: string) =>
+  new Map((await studentDirectory(viewer)).people.map((p) => [p.roll, p]));

@@ -1,6 +1,4 @@
-import { cookies } from "next/headers";
 import DonationAsk from "@/components/dashboard/donation-ask";
-import { FOLD_COOKIE, readFolded } from "@/components/dashboard/fold-cookie";
 import Today from "@/components/dashboard/today";
 import { championshipToday } from "@/lib/championship/plan";
 import { clock } from "@/lib/clock";
@@ -123,7 +121,6 @@ export default async function DashboardPage() {
         }
         days={days}
         machine={data && buildMachine(data, learned, classes, now)}
-        folded={readFolded((await cookies()).get(FOLD_COOKIE)?.value)}
       />
     </>
   );

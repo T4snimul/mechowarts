@@ -11,6 +11,7 @@ const sizes = {
   default: "size-8",
   md: "size-10",
   lg: "size-16 *:data-[slot=avatar-fallback]:text-section",
+  card: "size-20 *:data-[slot=avatar-fallback]:text-title",
   xl: "size-28 *:data-[slot=avatar-fallback]:text-title",
 };
 
@@ -42,7 +43,11 @@ export default function TeacherAvatar({
   return (
     <Avatar className={cn(sizes[size], className)} aria-hidden="true">
       {photo && isRuetPhoto(photo) ? (
-        <RuetPhoto key={photo} src={photo} size={size === "xl" ? 128 : 64}>
+        <RuetPhoto
+          key={photo}
+          src={photo}
+          size={size === "xl" || size === "card" ? 128 : 64}
+        >
           {fallback}
         </RuetPhoto>
       ) : (

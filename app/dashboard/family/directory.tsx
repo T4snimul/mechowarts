@@ -3,7 +3,10 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, ListFilter, Search } from "lucide-react";
+import { ArrowLeft, ListFilter, Search, SlidersHorizontal } from "lucide-react";
+import Choice from "@/components/shared/choice";
+import FoldSection, { FoldAll } from "@/components/shared/fold";
+import { foldName } from "@/components/shared/fold-cookie";
 import { TopBarTools } from "@/components/shared/toolbar";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,12 +21,25 @@ import {
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
+/** More people than this fold away even when they are the only group. */
+const MANY = 12;
+
 type Member = {
   id: string;
   name: string;
   /** Everything a search can find this person by. */
   keywords: (string | null | undefined)[];
   card: ReactNode;
+  /** What the filters look at, by the key of the filter. */
+  facets?: Record<string, string[]>;
+};
+/** One filter above the people. Its answers are what the people have. */
+export type Facet = {
+  /** Its word in the address. */
+  key: string;
+  label: string;
+  /** The choice that shows everybody, such as "Any blood group". */
+  all: string;
 };
 export type DirectoryGroup<M extends Member = Member> = {
   title: string;
@@ -31,9 +47,12 @@ export type DirectoryGroup<M extends Member = Member> = {
 };
 
 /**
- * A grid of people, grouped, that filters while you type. The search and
+ * A grid of people, grouped, that filters while you type. Each group folds into
+ * its title, but never while somebody is looked for. The search and
  * filters sit in the top bar. Phones fold them into one button there. Give it
- * `children` to show the people it finds in another way than a grid.
+ * `children` to show the people it finds in another way than a grid. With
+ * `facets` it has a row of filters above the people, and the groups are the
+ * first of them.
  */
 export default function Directory<M extends Member>({
   label,
@@ -42,6 +61,7 @@ export default function Directory<M extends Member>({
   orderBy = "name",
   groups,
   missing = "Try a shorter search.",
+  facets,
   children,
 }: {
   label: string;
@@ -52,17 +72,53 @@ export default function Directory<M extends Member>({
   groups: DirectoryGroup<M>[];
   /** What to say after a search that finds nobody. */
   missing?: string;
+  /** The filters. The first one is the group, without a key in the members. */
+  facets?: [group: Facet, ...others: Facet[]];
   children?: (found: M[]) => ReactNode;
 }) {
   const params = useSearchParams();
   const [query, setQuery] = useState(params?.get("q") ?? "");
   const [sorted, setSorted] = useState(params?.get("sort") === orderBy);
-  const [only, setOnly] = useState("");
+  const [groupFacet, ...others] = facets ?? [];
+  const [only, setOnly] = useState(
+    (groupFacet && params?.get(groupFacet.key)) ?? "",
+  );
+  const [chosen, setChosen] = useState<Record<string, string>>(() =>
+    Object.fromEntries(others.map(({ key }) => [key, params?.get(key) ?? ""])),
+  );
+  const [unfolded, setUnfolded] = useState(false);
   const [searching, setSearching] = useState(!!query || sorted);
   const [filtering, setFiltering] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
+
+  // An answer from an old address that nobody has any more counts for nothing.
+  const choices = others
+    .map((facet) => {
+      const answers = new Set(
+        groups.flatMap(({ members }) =>
+          members.flatMap((member) => member.facets?.[facet.key] ?? []),
+        ),
+      );
+      return {
+        ...facet,
+        answers: [...answers].sort((a, b) => a.localeCompare(b)),
+        answer: answers.has(chosen[facet.key]) ? chosen[facet.key] : "",
+      };
+    })
+    .filter(({ answers }) => answers.length);
+  const group = groups.some(({ title }) => title === only) ? only : "";
+  const filters = choices.filter(({ answer }) => answer);
+  const inAddress = groupFacet
+    ? JSON.stringify([
+        [groupFacet.key, group],
+        ...others.map(({ key }) => [
+          key,
+          filters.find((filter) => filter.key === key)?.answer ?? "",
+        ]),
+      ])
+    : "[]";
 
   // Keeps the address shareable without asking the server again.
   useEffect(() => {
@@ -72,6 +128,11 @@ export default function Directory<M extends Member>({
       next.delete("sort");
       if (query.trim()) next.set("q", query.trim());
       if (sorted) next.set("sort", orderBy);
+      for (const [key, answer] of JSON.parse(inAddress) as [string, string][]) {
+        // Taken out first, so the same filters always make the same address.
+        next.delete(key);
+        if (answer) next.set(key, answer);
+      }
       const search = next.size ? "?" + next : "";
       if (search !== window.location.search)
         window.history.replaceState(
@@ -81,7 +142,7 @@ export default function Directory<M extends Member>({
         );
     }, 300);
     return () => clearTimeout(timer);
-  }, [query, sorted, orderBy]);
+  }, [query, sorted, orderBy, inAddress]);
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = groups
@@ -89,23 +150,38 @@ export default function Directory<M extends Member>({
     .map((group) => {
       const members = group.members.filter((member) => {
         const text = [member.name, ...member.keywords].join(" ").toLowerCase();
-        return words.every((word) => text.includes(word));
+        return (
+          words.every((word) => text.includes(word)) &&
+          filters.every(({ key, answer }) =>
+            member.facets?.[key]?.includes(answer),
+          )
+        );
       });
       if (sorted) members.sort((a, b) => a[orderBy].localeCompare(b[orderBy]));
       return { ...group, members };
     });
-  const visible = shown.filter((group) => !only || group.title === only);
-  const count = visible.reduce((sum, group) => sum + group.members.length, 0);
+  const visible = shown.filter(({ title }) => !group || title === group);
+  // Somebody can be in two groups.
+  const people = (some: typeof shown) =>
+    new Set(some.flatMap(({ members }) => members.map(({ id }) => id))).size;
+  const count = people(visible);
+  const total = people(shown);
+  const narrowed = filters.length + (group ? 1 : 0);
+  // The menu of the search has the groups when there is no row of filters.
+  const counting = words.length > 0 || (!!facets && narrowed > 0);
 
-  const total = shown.reduce((sum, group) => sum + group.members.length, 0);
-
-  function clear() {
+  function clearSearch() {
     setQuery("");
     setSorted(false);
+    if (!facets) setOnly("");
+  }
+  function clear() {
+    clearSearch();
     setOnly("");
+    setChosen({});
   }
   function closeSearch() {
-    clear();
+    clearSearch();
     setSearching(false);
     opener.current?.focus();
   }
@@ -120,6 +196,18 @@ export default function Directory<M extends Member>({
     </DropdownMenuRadioItem>
   );
   const grouped = shown.length > 1;
+  const inMenu = grouped && !facets;
+  const folds = (grouped || total > MANY) && !words.length && !narrowed;
+  const nameOf = (title: string) => foldName(label, title);
+  const grid = (members: M[]) => (
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
+      {members.map((member) => (
+        <li key={member.id} className="min-w-0">
+          {member.card}
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <>
@@ -183,25 +271,30 @@ export default function Directory<M extends Member>({
               <Button
                 type="button"
                 variant="outline"
-                aria-label={"Filter and sort, " + (only || "everyone")}
+                aria-label={
+                  facets
+                    ? "Sort " + label
+                    : "Filter and sort, " + (group || "everyone")
+                }
                 className={cn(
                   "max-lg:size-11 max-lg:p-0",
-                  (only || sorted) && "border-action bg-selected text-action",
+                  ((inMenu && group) || sorted) &&
+                    "border-action bg-selected text-action",
                 )}
               >
                 <ListFilter aria-hidden />
                 <span className="max-lg:hidden">
-                  {only || (grouped ? "Everyone" : "Sort")}
+                  {inMenu ? group || "Everyone" : "Sort"}
                 </span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
-              {grouped && (
+              {inMenu && (
                 <>
                   <DropdownMenuLabel id={id + "show"}>Show</DropdownMenuLabel>
                   <DropdownMenuRadioGroup
                     aria-labelledby={id + "show"}
-                    value={only}
+                    value={group}
                     onValueChange={setOnly}
                   >
                     {option("", "Everyone", total)}
@@ -225,39 +318,104 @@ export default function Directory<M extends Member>({
           </DropdownMenu>
         </form>
       </TopBarTools>
+      {groupFacet && (
+        <div
+          role="group"
+          aria-label={"Filter " + label}
+          data-guide="filters"
+          className="flex flex-wrap gap-2"
+        >
+          <Choice
+            label={groupFacet.label}
+            value={group}
+            onChange={setOnly}
+            options={[
+              ["", groupFacet.all],
+              ...groups.map(({ title }) => [title, title] as const),
+            ]}
+            className={cn(
+              "max-sm:flex-1",
+              group && "border-action bg-selected text-action",
+            )}
+          />
+          {choices.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              aria-expanded={unfolded}
+              className="sm:hidden"
+              onClick={() => setUnfolded(!unfolded)}
+            >
+              <SlidersHorizontal aria-hidden />
+              Filters{filters.length ? ` (${filters.length})` : ""}
+            </Button>
+          )}
+          {choices.map(({ key, label, all, answers, answer }) => (
+            <div
+              key={key}
+              className={cn("max-sm:w-full", !unfolded && "max-sm:hidden")}
+            >
+              <Choice
+                label={label}
+                value={answer}
+                onChange={(next) => setChosen({ ...chosen, [key]: next })}
+                options={[
+                  ["", all],
+                  ...answers.map((one) => [one, one] as const),
+                ]}
+                className={cn(
+                  "max-sm:w-full",
+                  answer && "border-action bg-selected text-action",
+                )}
+              />
+            </div>
+          ))}
+        </div>
+      )}
       <div
         className={cn(
           "flex flex-wrap items-center gap-x-4",
-          !words.length && !only && "sr-only",
+          !words.length && !narrowed && "sr-only",
         )}
       >
         <p role="status" className="text-base wrap-anywhere">
-          {words.length
-            ? count
+          {!counting
+            ? ""
+            : count
               ? count + (count === 1 ? " match" : " matches")
-              : "No matches for “" + query.trim() + "”. " + missing
-            : ""}
+              : narrowed && facets
+                ? "Nobody matches these filters."
+                : "No matches for “" + query.trim() + "”. " + missing}
         </p>
-        {(!!words.length || only) && (
+        {(!!words.length || narrowed > 0) && (
           <Button variant="ghost" onClick={clear}>
             Clear
           </Button>
         )}
       </div>
       {children?.(visible.flatMap(({ members }) => members))}
+      {!children && folds && grouped && (
+        <FoldAll
+          names={visible.map(({ title }) => nameOf(title))}
+          className="-my-4 self-end"
+        />
+      )}
       {(children ? [] : visible).map(({ title, members }) =>
-        members.length ? (
+        !members.length ? null : folds ? (
+          <FoldSection
+            key={title}
+            name={nameOf(title)}
+            title={title}
+            note={String(members.length)}
+          >
+            {grid(members)}
+          </FoldSection>
+        ) : (
           <section key={title} aria-label={title}>
             {grouped && <h2 className="text-section mb-3">{title}</h2>}
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3">
-              {members.map((member) => (
-                <li key={member.id} className="min-w-0">
-                  {member.card}
-                </li>
-              ))}
-            </ul>
+            {grid(members)}
           </section>
-        ) : null,
+        ),
       )}
     </>
   );

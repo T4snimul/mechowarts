@@ -5,6 +5,7 @@ import { useSignIn } from "@clerk/nextjs";
 import Brand from "@/components/shared/brand";
 import { UserRound } from "lucide-react";
 import { lookupRoll, rollLogin, type RollLookup } from "@/lib/roll-actions";
+import GenderChoice from "@/components/people/gender-choice";
 import { withWayBack } from "@/lib/way-back";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -350,6 +351,9 @@ function Credentials({
             maxLength={100}
             className="mb-2"
           />
+          <div className="mb-2">
+            <GenderChoice />
+          </div>
         </>
       )}
       <Label htmlFor="password">

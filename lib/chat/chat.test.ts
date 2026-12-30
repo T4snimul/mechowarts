@@ -139,10 +139,9 @@ it.runIf(process.env.CHAT_DB_TEST)(
         expect((await studentDirectory()).people).toHaveLength(2);
         const accounts = async () =>
           Object.fromEntries(
-            (await registeredUsers(null)).users.map(({ roll, account }) => [
-              roll,
-              [account?.used, account?.shared],
-            ]),
+            (await registeredUsers(null, "2408001")).users.map(
+              ({ roll, account }) => [roll, [account?.used, account?.shared]],
+            ),
           );
         expect(await accounts()).toEqual({
           [roll]: [false, false],

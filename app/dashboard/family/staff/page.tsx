@@ -4,8 +4,7 @@ import { ArrowUpRight, Contact } from "lucide-react";
 import { requireStudent } from "@/lib/student-session";
 import { getScheduleAccess } from "@/lib/schedule/access";
 import { getStaffRows } from "@/lib/student-profile-data";
-import PersonCard from "@/components/shared/person-card";
-import PersonDetails from "@/components/shared/person-details";
+import ProfileCard from "@/components/people/profile-card";
 import directory from "@/data/ruet-staff.json";
 
 export const metadata = { title: "Staff" };
@@ -50,13 +49,12 @@ export default async function FamilyStaffPage() {
                 member.email,
               ],
               card: (
-                <PersonCard
+                <ProfileCard
                   name={member.name}
                   photo={member.photo}
                   detail={member.role}
-                >
-                  <PersonDetails lines={contactLines(member)} />
-                </PersonCard>
+                  lines={contactLines(member)}
+                />
               ),
             })),
           },
@@ -67,17 +65,17 @@ export default async function FamilyStaffPage() {
               name: row.name,
               keywords: [row.role, row.contact],
               card: (
-                <PersonCard name={row.name} detail={row.role}>
-                  <PersonDetails
-                    lines={[
-                      {
-                        icon: Contact,
-                        label: "Contact",
-                        text: row.contact || "Contact not listed",
-                      },
-                    ]}
-                  />
-                </PersonCard>
+                <ProfileCard
+                  name={row.name}
+                  detail={row.role}
+                  lines={[
+                    {
+                      icon: Contact,
+                      label: "Contact",
+                      text: row.contact || "Contact not listed",
+                    },
+                  ]}
+                />
               ),
             })),
           },

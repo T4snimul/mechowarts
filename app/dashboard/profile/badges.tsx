@@ -1,4 +1,5 @@
 import { badgeIcons } from "@/components/shared/badge-icons";
+import FoldSection from "@/components/shared/fold";
 import type { loadBadges } from "@/lib/badges/data";
 import { DHAKA_TIME_ZONE } from "@/lib/schedule/dates";
 import type { ProfileVisibility } from "@/lib/student-profile";
@@ -26,23 +27,21 @@ export default function Badges({
     ({ id, earnedAt }) => id === "supporter" && earnedAt,
   );
   return (
-    <section
-      aria-labelledby="badges-title"
-      data-guide="badges"
-      className="grid gap-4"
+    <FoldSection
+      id="badges"
+      name="profile-badges"
+      title="Badges"
+      note={`${earned} of ${badges.length}`}
+      guide="badges"
+      className="grid gap-4 pt-0"
     >
-      <div className="grid gap-1">
-        <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <h2 id="badges-title" className="text-section">
-            Badges
-          </h2>
-          <BadgeAudience audience={audience} />
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
         <p className="text-muted-foreground text-base tabular-nums">
           {earned} of {badges.length}
           {donated &&
             ". Supporter shows with a profile you share, unless you donated without your name."}
         </p>
+        <BadgeAudience audience={audience} />
       </div>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(8.5rem,100%),1fr))] gap-2">
         {badges.map(({ id, name, todo, earnedAt }) => {
@@ -78,6 +77,6 @@ export default function Badges({
           );
         })}
       </ul>
-    </section>
+    </FoldSection>
   );
 }

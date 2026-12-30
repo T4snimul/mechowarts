@@ -24,19 +24,35 @@ import {
 } from "@/lib/donations/actions";
 import CopyButton from "./copy-button";
 
+/** What the student reads after they sent it. */
+const answers = {
+  arrived: {
+    title: "It arrived. Thank you!",
+    text: "You can now vote for what we upgrade first.",
+  },
+  message: {
+    title: "Thank you!",
+    text: "We are waiting for the bKash message. The bell tells you when your donation is confirmed, and then you can vote.",
+  },
+  approval: {
+    title: "Waiting for approval",
+    text: "Thank you! The administrator checks your donation in bKash. The bell tells you when it is approved, and then you can vote.",
+  },
+};
+
 /** Where to send the money, and the form that says it was sent. */
 export function Donate({ number }: { number: string }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ amount: "", trxId: "", hidden: false });
-  const [verified, setVerified] = useState<boolean | null>(null);
+  const [answer, setAnswer] = useState<keyof typeof answers | null>(null);
   const action = useScheduleAction(JSON.stringify(form));
   return (
     <Sheet
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (next) setVerified(null);
+        if (next) setAnswer(null);
       }}
     >
       <SheetTrigger asChild>
@@ -45,21 +61,15 @@ export function Donate({ number }: { number: string }) {
       <SheetContent className="overflow-y-auto sm:max-w-md">
         <SheetHeader>
           <SheetTitle>
-            {verified === null
-              ? "Donate with bKash"
-              : verified
-                ? "It arrived. Thank you!"
-                : "Thank you!"}
+            {answer ? answers[answer].title : "Donate with bKash"}
           </SheetTitle>
           <SheetDescription>
-            {verified === null
-              ? "Any amount helps. All of it pays for the services on this page."
-              : verified
-                ? "You can now vote for what we upgrade first."
-                : "We are waiting for the bKash message. The bell tells you when your donation is confirmed, and then you can vote."}
+            {answer
+              ? answers[answer].text
+              : "Any amount helps. All of it pays for the services on this page."}
           </SheetDescription>
         </SheetHeader>
-        {verified !== null ? (
+        {answer ? (
           <SheetBody>
             <Button className="self-start" onClick={() => setOpen(false)}>
               Done
@@ -73,7 +83,13 @@ export function Donate({ number }: { number: string }) {
                 void action.run(
                   () => sendDonation(form),
                   (result) => {
-                    setVerified(!!result?.verified);
+                    setAnswer(
+                      result?.verified
+                        ? "arrived"
+                        : result?.autoVerify === false
+                          ? "approval"
+                          : "message",
+                    );
                     setForm({ ...form, amount: "", trxId: "" });
                   },
                 );

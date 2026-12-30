@@ -14,6 +14,7 @@ import {
   ClipboardCheck,
   RotateCcw,
   Trophy,
+  UserPlus,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ export const noteIcons = {
   progress: Trophy,
   work: ClipboardCheck,
   donation: HandCoins,
+  friend: UserPlus,
 };
 
 const clock = new Intl.DateTimeFormat("en-US", {

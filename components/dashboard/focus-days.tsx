@@ -1,4 +1,4 @@
-import FoldSection from "@/components/dashboard/fold";
+import FoldSection from "@/components/shared/fold";
 import { formatDateLabel } from "@/lib/schedule/dates";
 
 const GOAL = 4;
@@ -12,7 +12,8 @@ export default function FocusDays({
   const count = days.filter((day) => day.done).length;
   return (
     <FoldSection
-      name="focus"
+      name="today-focus"
+      phones
       title={
         count < GOAL
           ? `${count} of ${GOAL} focus days`

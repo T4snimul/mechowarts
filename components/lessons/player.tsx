@@ -24,11 +24,14 @@ import {
 import { cn } from "@/lib/utils";
 import { ABOVE_TABS, bringIntoView, useInView } from "./bring-into-view";
 import QuickCheck from "./quick-check";
+import { letSleep, speak } from "./speaker";
 import Stage from "./stage";
 
 const SPEEDS = [1, 1.25, 1.5, 0.8];
 /** Part of the lines someone has to hear before the lesson counts. */
 const HEARD_ENOUGH = 0.8;
+/** After this long without the voice, headphones may switch off. */
+const QUIET = 60_000;
 
 /**
  * A lesson that is drawn here instead of being a video file. The track is the
@@ -130,13 +133,20 @@ export default function Player({
     return () => cancelAnimationFrame(frame);
   }, [playing, follow]);
 
+  // Not at once, because a question or its answer comes in between.
+  useEffect(() => {
+    if (playing || reading) return;
+    const timer = setTimeout(letSleep, QUIET);
+    return () => clearTimeout(timer);
+  }, [playing, reading]);
+  useEffect(() => letSleep, []);
+
   const read = () => {
     const player = reader.current;
     if (!player || !stop) return;
     player.currentTime = startOf([stop.time], 0);
-    player.playbackRate = speed;
     // The question is on the screen too, so it is no problem without a sound.
-    player.play().catch(() => {});
+    speak(player, speed).catch(() => {});
   };
   useEffect(() => {
     if (asking === undefined) return;
@@ -166,9 +176,8 @@ export default function Player({
       bringIntoView(frame.current);
     }
     player.currentTime = resumeAt(times, to ?? now);
-    player.playbackRate = speed;
     try {
-      await player.play();
+      await speak(player, speed);
     } catch (error) {
       // Pausing right after playing is not a problem.
       if ((error as Error).name !== "AbortError") setFailed(true);

@@ -1,23 +1,15 @@
 import Link from "next/link";
-import {
-  Briefcase,
-  Building2,
-  IdCard,
-  MapPin,
-  MessageSquare,
-  Plus,
-} from "lucide-react";
+import { Building2, MapPin, MessageSquare, Plus } from "lucide-react";
 import EmptyNote from "@/components/shared/empty-note";
-import PersonCard from "@/components/shared/person-card";
-import PersonDetails, {
-  type PersonLine,
-} from "@/components/shared/person-details";
-import { profileIcons } from "@/components/shared/profile-icons";
+import WarmLink from "@/components/shared/warm-link";
+import FriendButton from "@/components/people/friend-button";
+import ProfileCard, { sharedParts } from "@/components/people/profile-card";
 import ViewLinks from "@/components/shared/view-links";
 import { Button } from "@/components/ui/button";
 import { loadGraduates, type Graduate } from "@/lib/alumni/data";
 import { ALUMNI, jobLine, MARK_SERIES, placeLine } from "@/lib/alumni/words";
-import { contactLink } from "@/lib/contact-links";
+import { friendStates } from "@/lib/friends/data";
+import type { FriendState } from "@/lib/friends/rules";
 import { getScheduleAccess } from "@/lib/schedule/access";
 import { requireStudent } from "@/lib/student-session";
 import AlumniView from "./alumni-view";
@@ -55,7 +47,10 @@ export default async function AlumniPage({
     );
 
   const roll = access.studentId.slice(8);
-  const { graduates, incomplete } = await loadGraduates(access, roll);
+  const [{ graduates, incomplete }, friends] = await Promise.all([
+    loadGraduates(access, roll),
+    friendStates(roll),
+  ]);
   const me = graduates.find((person) => person.roll === roll);
   const map = view !== "people";
   const groups = access.graduatedSeries
@@ -83,6 +78,11 @@ export default async function AlumniPage({
               person={person}
               viewer={roll}
               admin={access.isAdmin}
+              friend={
+                person.account && person.series !== access.ownSeries
+                  ? (friends.get(person.roll) ?? "none")
+                  : undefined
+              }
             />
           ),
         })),
@@ -140,71 +140,64 @@ function GraduateCard({
   person,
   viewer,
   admin,
+  friend,
 }: {
   person: Graduate;
   viewer: string;
   admin: boolean;
+  /** Missing for those they cannot ask. */
+  friend?: FriendState;
 }) {
   const { roll, name, series, work, fields, account } = person;
   const own = roll === viewer;
-  const lines: PersonLine[] = [
-    ...(work
-      ? [
-          { icon: Building2, label: "Works at", text: work.company },
-          ...(work.job
-            ? [{ icon: Briefcase, label: "Job", text: work.job }]
-            : []),
-          { icon: MapPin, label: "City", text: placeLine(work) },
-        ]
-      : []),
-    { icon: IdCard, label: "Roll number", text: roll },
-    ...fields.map(({ key, label, value }) => ({
-      icon: profileIcons[key],
-      label,
-      text: value,
-      href: contactLink(key, value),
-    })),
-  ];
+  const { lines, ...shared } = sharedParts(fields);
   return (
-    <PersonCard
+    <ProfileCard
       name={name}
       photo={person.image}
+      badges={person.badges}
       detail={
-        work ? (
-          <>
-            {jobLine(work)}
-            <span className="block">
-              {placeLine(work)}, {series} Series
-            </span>
-          </>
-        ) : (
-          series + " Series"
-        )
+        <>
+          {work && (
+            <span className="text-ink block font-medium">{jobLine(work)}</span>
+          )}
+          {series} Series · {roll}
+        </>
       }
-      actions={
-        ((account && !own) || own || admin) && (
-          <>
-            {account && !own && (
-              <Button asChild>
-                <Link href={"/dashboard/chat?thread=" + roll}>
-                  <MessageSquare aria-hidden />
-                  Message
-                </Link>
-              </Button>
-            )}
-            {(own || admin) && (
-              <WorkplaceForm person={person} own={own}>
-                <Button variant="outline">
-                  <MapPin aria-hidden />
-                  {work ? "Change the workplace" : "Add the workplace"}
-                </Button>
-              </WorkplaceForm>
-            )}
-          </>
-        )
-      }
+      lines={[
+        ...(work
+          ? [{ icon: Building2, label: "Works in", text: placeLine(work) }]
+          : []),
+        ...lines,
+      ]}
+      {...shared}
     >
-      <PersonDetails lines={lines} />
-    </PersonCard>
+      {((account && !own) || own || admin) && (
+        <>
+          {/* Whoever asks to be friends gets an answer first. */}
+          {account && !own && friend !== "received" && (
+            <Button asChild variant="outline">
+              <WarmLink
+                cold
+                href={"/dashboard/chat?thread=" + roll}
+                aria-label={"Message " + name}
+              >
+                <MessageSquare aria-hidden />
+                Message
+              </WarmLink>
+            </Button>
+          )}
+          {friend && <FriendButton roll={roll} name={name} state={friend} />}
+          {(own || admin) && (
+            <WorkplaceForm person={person} own={own}>
+              <Button variant="outline">
+                <MapPin aria-hidden />
+                {work ? "Change the workplace" : "Add the workplace"}
+              </Button>
+            </WorkplaceForm>
+          )}
+        </>
+      )}
+    </ProfileCard>
   );
 }

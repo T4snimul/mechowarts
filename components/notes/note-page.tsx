@@ -58,7 +58,11 @@ export default function NotePage({
         }
       />
       {!!note.payments.length && (
-        <ListSection title="Payments to check">
+        <ListSection
+          title="Payments to check"
+          fold="note-payments"
+          note={String(note.payments.length)}
+        >
           {note.payments.map((payment) => (
             <PaymentRow
               key={payment.buyer.roll}

@@ -40,6 +40,7 @@ export const KEEP_DAYS = {
   progress: 14,
   work: 30,
   donation: 30,
+  friend: 30,
 };
 
 /** What a student can do without leaving the notification. */

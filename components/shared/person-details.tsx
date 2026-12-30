@@ -1,7 +1,7 @@
-import type { LucideIcon } from "lucide-react";
+import type { Icon } from "./profile-icons";
 
 export type PersonLine = {
-  icon: LucideIcon;
+  icon: Icon;
   label: string;
   text: string;
   href?: string;

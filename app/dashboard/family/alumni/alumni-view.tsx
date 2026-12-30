@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import EmptyNote from "@/components/shared/empty-note";
+import FoldSection from "@/components/shared/fold";
 import { Button } from "@/components/ui/button";
 import type { Spot } from "@/lib/alumni/map";
 import { x, y } from "@/lib/alumni/projection";
@@ -80,6 +81,13 @@ function MapAndList({ found, everyone }: { found: OnMap[]; everyone: Spot[] }) {
     ? found.filter(({ work }) => chosen.includes(spotKey(work)))
     : found;
   const countries = new Set(spots.map(({ country }) => country)).size;
+  const title =
+    chosen.length === 1
+      ? placeLine(shown[0].work)
+      : chosen.length
+        ? `${graduates(shown.length)} in ${chosen.length} places`
+        : graduates(found.length) +
+          (countries > 1 ? ` in ${countries} countries` : "");
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
       <div className="h-[50svh] min-h-80 lg:sticky lg:top-0 lg:h-[calc(100dvh-11.5rem)] lg:min-h-96">
@@ -90,7 +98,7 @@ function MapAndList({ found, everyone }: { found: OnMap[]; everyone: Spot[] }) {
           onChoose={setKeys}
         />
       </div>
-      <section aria-label="Graduates on the map" className="min-w-0">
+      <div className="min-w-0">
         {!everyone.length ? (
           <EmptyNote title="Nobody is on the map yet">
             Graduates add where they work themselves. Each one then appears here
@@ -98,31 +106,29 @@ function MapAndList({ found, everyone }: { found: OnMap[]; everyone: Spot[] }) {
           </EmptyNote>
         ) : (
           <>
-            <div className="mb-3 flex min-h-11 items-center justify-between gap-3">
-              <h2 className="text-section text-ink wrap-anywhere" role="status">
-                {chosen.length === 1
-                  ? placeLine(shown[0].work)
-                  : chosen.length
-                    ? `${graduates(shown.length)} in ${chosen.length} places`
-                    : graduates(found.length) +
-                      (countries > 1 ? ` in ${countries} countries` : "")}
-              </h2>
-              {!!chosen.length && (
-                <Button variant="ghost" onClick={() => setKeys([])}>
-                  Show all
-                </Button>
-              )}
-            </div>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-              {shown.map(({ id, card }) => (
-                <li key={id} className="min-w-0">
-                  {card}
-                </li>
-              ))}
-            </ul>
+            <FoldSection
+              name="alumni-list"
+              title={title}
+              live
+              aside={
+                !!chosen.length && (
+                  <Button variant="ghost" onClick={() => setKeys([])}>
+                    Show all
+                  </Button>
+                )
+              }
+            >
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                {shown.map(({ id, card }) => (
+                  <li key={id} className="min-w-0">
+                    {card}
+                  </li>
+                ))}
+              </ul>
+            </FoldSection>
           </>
         )}
-      </section>
+      </div>
     </div>
   );
 }

@@ -3,7 +3,9 @@ import {
   detailIssue,
   profileFieldVisible,
   roleLines,
+  tidyDetail,
   visibleDetails,
+  withPlace,
 } from "./student-profile";
 
 it("takes only real blood groups, phone numbers and Facebook profiles", () => {
@@ -75,4 +77,28 @@ it("caps field audiences at profile visibility, defaults to hidden and never exp
   expect(visibleDetails(rows, "2308002", "2308001")).toEqual([
     { key: "school", label: "School", value: "School" },
   ]);
+});
+
+it("shows a school with its place, to whoever may see the school", () => {
+  const rows = [
+    { fieldKey: "profile", value: null, visibility: "public" },
+    { fieldKey: "school", value: "Zilla School", visibility: "public" },
+    { fieldKey: "schoolDistrict", value: "Bogura", visibility: "public" },
+    { fieldKey: "college", value: null, visibility: "private" },
+    { fieldKey: "collegeDistrict", value: "Dhaka", visibility: "public" },
+    { fieldKey: "gender", value: "female", visibility: "private" },
+  ];
+  expect(visibleDetails(rows, "2408001", "2308001")).toEqual([
+    {
+      key: "school",
+      label: "School",
+      value: "Zilla School, Bogura",
+      place: "Bogura",
+    },
+  ]);
+  expect(withPlace("Rajshahi College, Rajshahi", "Rajshahi")).toBe(
+    "Rajshahi College, Rajshahi",
+  );
+  expect(tidyDetail("schoolDistrict", " bogra ")).toBe("Bogura");
+  expect(tidyDetail("school", " bogra ")).toBe("bogra");
 });

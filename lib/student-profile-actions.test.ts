@@ -1,6 +1,10 @@
 import { it, expect, vi } from "vitest";
 import { sql } from "drizzle-orm";
-import { saveStudentProfile } from "./student-profile-actions";
+import {
+  saveOwnGender,
+  saveStudentProfile,
+  saveWelcome,
+} from "./student-profile-actions";
 import { studentProfileFields } from "@/db/schema";
 import { directoryRows, getProfileFieldRows } from "./student-profile-data";
 import { PROFILE_FIELD_KEYS, visibleDetails } from "./student-profile";
@@ -23,6 +27,36 @@ it("blocks updates from an account that is not approved", async () => {
   state.pending = true;
   expect(await saveStudentProfile("", new FormData())).toContain("approved");
   state.pending = false;
+});
+it("saves a gender once, and only for whoever is signed in", async () => {
+  let saved: string | undefined;
+  state.db = {
+    insert: () => ({
+      values: ({ value }: { value: string }) => ({
+        onConflictDoNothing: async () => void (saved ??= value),
+      }),
+    }),
+    select: () => ({ from: () => ({ where: async () => [{ value: saved }] }) }),
+  };
+  const form = (roll: string, gender: string) => {
+    const data = new FormData();
+    data.set("roll", roll);
+    data.set("gender", gender);
+    return data;
+  };
+  expect(await saveOwnGender(form("2308002", "male"))).toContain(
+    "Someone else",
+  );
+  expect(await saveOwnGender(form("2308001", "other"))).toContain("Choose");
+  expect(saved).toBeUndefined();
+  // Without the other questions it saves only this.
+  expect(await saveWelcome("", form("2308001", "female"))).toBe(
+    "Profile saved.",
+  );
+  expect(await saveOwnGender(form("2308001", "male"))).toContain(
+    "administrator",
+  );
+  expect(saved).toBe("female");
 });
 it.runIf(process.env.PROFILE_DB_TEST)(
   "saves one profile and respects audience changes",

@@ -390,8 +390,8 @@ it("asks the administrator for a longer password, and marks it as theirs", async
       fullName: "Administrator",
     },
   };
-  choose("elevenchars");
-  expect(await setOwnPassword(form)).toContain("between 12 and 128");
+  choose("gears");
+  expect(await setOwnPassword(form)).toContain("between 6 and 128");
 
   const update = vi.fn((conflict: { set: { approvedBy: object } }) => ({
     returning: async () => [{ id, conflict }],
@@ -406,7 +406,7 @@ it("asks the administrator for a longer password, and marks it as theirs", async
     transaction: (fn: (tx: unknown) => unknown) => fn(db),
   };
   state.db = db;
-  choose("twelve chars");
+  choose("gears!");
   expect(await setOwnPassword(form)).toBe("");
   expect(values).toHaveBeenCalledWith(
     expect.objectContaining({ approvedBy: "admin:user_1" }),
@@ -420,9 +420,9 @@ it("asks the administrator for a longer password, and marks it as theirs", async
   // Users can't give the account a short one either.
   state.admin = true;
   state.scope = ["24"];
-  choose("elevenchars");
-  expect(await resetRollPassword(form)).toContain("between 12 and 128");
-  choose("twelve chars");
+  choose("gears");
+  expect(await resetRollPassword(form)).toContain("between 6 and 128");
+  choose("gears!");
   expect(await resetRollPassword(form)).toBe("");
   // A student's may stay short.
   reset.mockResolvedValueOnce([{ id, roll: "2408001" }]);

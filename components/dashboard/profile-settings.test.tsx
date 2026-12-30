@@ -99,10 +99,10 @@ it("asks the administrator for a longer password that opens Admin", async () => 
   );
   await user.click(screen.getByRole("button", { name: /^Set a password/ }));
   expect(screen.getByText(/opens the Admin pages too/)).toBeTruthy();
-  expect(screen.getByText(/At least 12 characters/)).toBeTruthy();
+  expect(screen.getByText(/At least 6 characters/)).toBeTruthy();
   expect(
     screen.getByLabelText<HTMLInputElement>("New password").minLength,
-  ).toBe(12);
+  ).toBe(6);
 });
 
 const none = { email: null, link: null, refused: false, on: true };

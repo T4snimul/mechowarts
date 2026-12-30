@@ -1,6 +1,6 @@
 /** The shortest password of a student, and of the administrator. */
 export const PASSWORD_LENGTH = 4;
-export const ADMIN_PASSWORD_LENGTH = 12;
+export const ADMIN_PASSWORD_LENGTH = 6;
 
 /**
  * Who approved the login of the administrator, when they chose its password

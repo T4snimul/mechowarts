@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import Choice from "@/components/shared/choice";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { CourseOption } from "@/lib/schedule/curriculum";
@@ -64,7 +65,8 @@ export function TickList({
       {matches ? (
         <div
           className={cn(
-            "border-line divide-line divide-y overflow-y-auto overscroll-contain border-y",
+            // Relative, or the hidden inputs of the checkboxes stretch the panel.
+            "border-line divide-line relative divide-y overflow-y-auto overscroll-contain border-y",
             tall ? "max-h-[50svh]" : "max-h-60",
           )}
         >
@@ -78,13 +80,11 @@ export function TickList({
               key={value}
               className="hover:bg-muted flex min-h-11 cursor-pointer items-center gap-3 py-2 pr-2 text-base"
             >
-              <input
-                type="checkbox"
-                className="accent-action size-4 shrink-0"
+              <Checkbox
                 checked={chosen.includes(value)}
-                onChange={(event) =>
+                onCheckedChange={(checked) =>
                   onChange(
-                    event.target.checked
+                    checked === true
                       ? [...chosen, value]
                       : chosen.filter((other) => other !== value),
                   )

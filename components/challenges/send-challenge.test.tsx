@@ -121,8 +121,8 @@ it("puts whom it is pressed from first, already ticked", async () => {
   await open({ name: "Student 6", rolls: ["2408016", "2308001"] });
   const [first, second] = screen.getAllByRole("checkbox");
   expect(first.closest("label")?.textContent).toBe("Student 6 · 2408016");
-  expect(first).toHaveProperty("checked", true);
-  expect(second).toHaveProperty("checked", false);
+  expect(first.ariaChecked).toBe("true");
+  expect(second.ariaChecked).toBe("false");
   // Somebody of another series is not in the list, and is not sent either.
   expect(screen.getByText("1 chosen")).toBeTruthy();
 });

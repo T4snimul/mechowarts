@@ -67,7 +67,8 @@ export default function SyllabusTopicsPicker({
           if (event.key === "Enter") event.preventDefault();
         }}
       />
-      <div className="border-line divide-line max-h-52 divide-y overflow-y-auto overscroll-contain border-y">
+      {/* Relative, or the hidden inputs of the checkboxes stretch the panel. */}
+      <div className="border-line divide-line relative max-h-52 divide-y overflow-y-auto overscroll-contain border-y">
         {!matches.length && (
           <p role="status" className="text-muted-foreground p-3 text-sm">
             No matching topics or chapters.

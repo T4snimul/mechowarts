@@ -47,7 +47,8 @@ export default function TestSyllabus({
       {slides.length > 0 && (
         <fieldset className="flex min-w-0 flex-col gap-1">
           <legend className="mb-1 text-sm font-medium">Lecture slides</legend>
-          <div className="border-line divide-line max-h-40 divide-y overflow-y-auto border-y">
+          {/* Relative, or the hidden inputs of the checkboxes stretch the panel. */}
+          <div className="border-line divide-line relative max-h-40 divide-y overflow-y-auto border-y">
             {slides.map((slide) => (
               <label
                 key={slide.id}

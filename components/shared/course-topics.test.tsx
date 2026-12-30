@@ -49,9 +49,9 @@ it("finds topics by any words, and keeps what was already chosen", async () => {
   expect(screen.getByText("2 chosen")).toBeTruthy();
   await user.clear(search);
   expect(shown()).toHaveLength(7);
-  expect(screen.getByLabelText<HTMLInputElement>("Convolution").checked).toBe(
-    true,
-  );
+  expect(
+    screen.getByRole("checkbox", { name: "Convolution", checked: true }),
+  ).toBeTruthy();
   await user.type(search, "cooking");
   expect(screen.getByText("Nothing matches “cooking”.")).toBeTruthy();
 });

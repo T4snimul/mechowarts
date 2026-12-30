@@ -29,7 +29,8 @@ export default function PickPeople({
           onChange={(e) => setSearch(e.target.value)}
         />
       </Field>
-      <div className="max-h-[32dvh] overflow-auto">
+      {/* Relative, or the hidden inputs of the checkboxes stretch the panel. */}
+      <div className="relative max-h-[32dvh] overflow-auto">
         {people
           .filter((p) => (p.name + " " + p.roll).toLowerCase().includes(words))
           .map((p) => (

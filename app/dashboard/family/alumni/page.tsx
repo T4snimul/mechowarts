@@ -12,12 +12,15 @@ import PersonCard from "@/components/shared/person-card";
 import PersonDetails, {
   type PersonLine,
 } from "@/components/shared/person-details";
+import FriendButton from "@/components/people/friend-button";
+import SocialLinks, { isSocial } from "@/components/people/social-links";
 import { profileIcons } from "@/components/shared/profile-icons";
 import ViewLinks from "@/components/shared/view-links";
 import { Button } from "@/components/ui/button";
 import { loadGraduates, type Graduate } from "@/lib/alumni/data";
 import { ALUMNI, jobLine, MARK_SERIES, placeLine } from "@/lib/alumni/words";
-import { contactLink } from "@/lib/contact-links";
+import { friendStates } from "@/lib/friends/data";
+import type { FriendState } from "@/lib/friends/rules";
 import { getScheduleAccess } from "@/lib/schedule/access";
 import { requireStudent } from "@/lib/student-session";
 import AlumniView from "./alumni-view";
@@ -55,7 +58,10 @@ export default async function AlumniPage({
     );
 
   const roll = access.studentId.slice(8);
-  const { graduates, incomplete } = await loadGraduates(access, roll);
+  const [{ graduates, incomplete }, friends] = await Promise.all([
+    loadGraduates(access, roll),
+    friendStates(roll),
+  ]);
   const me = graduates.find((person) => person.roll === roll);
   const map = view !== "people";
   const groups = access.graduatedSeries
@@ -83,6 +89,11 @@ export default async function AlumniPage({
               person={person}
               viewer={roll}
               admin={access.isAdmin}
+              friend={
+                person.account && person.series !== access.ownSeries
+                  ? (friends.get(person.roll) ?? "none")
+                  : undefined
+              }
             />
           ),
         })),
@@ -140,10 +151,13 @@ function GraduateCard({
   person,
   viewer,
   admin,
+  friend,
 }: {
   person: Graduate;
   viewer: string;
   admin: boolean;
+  /** Missing for those they cannot ask. */
+  friend?: FriendState;
 }) {
   const { roll, name, series, work, fields, account } = person;
   const own = roll === viewer;
@@ -158,12 +172,13 @@ function GraduateCard({
         ]
       : []),
     { icon: IdCard, label: "Roll number", text: roll },
-    ...fields.map(({ key, label, value }) => ({
-      icon: profileIcons[key],
-      label,
-      text: value,
-      href: contactLink(key, value),
-    })),
+    ...fields
+      .filter((field) => !isSocial(field))
+      .map(({ key, label, value }) => ({
+        icon: profileIcons[key],
+        label,
+        text: value,
+      })),
   ];
   return (
     <PersonCard
@@ -192,6 +207,7 @@ function GraduateCard({
                 </Link>
               </Button>
             )}
+            {friend && <FriendButton roll={roll} name={name} state={friend} />}
             {(own || admin) && (
               <WorkplaceForm person={person} own={own}>
                 <Button variant="outline">
@@ -205,6 +221,7 @@ function GraduateCard({
       }
     >
       <PersonDetails lines={lines} />
+      <SocialLinks name={name} fields={fields} />
     </PersonCard>
   );
 }

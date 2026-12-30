@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  AlarmClockPlus,
   Coffee,
   History,
   Lock,
@@ -9,6 +10,7 @@ import {
   Play,
   Share2,
   Square,
+  Timer,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -25,11 +27,19 @@ import {
 } from "@/components/ui/sheet";
 import { changeFocus } from "@/lib/focus/change";
 import { prepareChime } from "@/lib/focus/chime";
-import { countdown, duration } from "@/lib/focus/format";
 import {
-  BREAK_MS,
+  countdown,
+  duration,
+  LONGEST_BREAK,
+  minutesLeft,
+  SHORTEST_BREAK,
+} from "@/lib/focus/format";
+import {
+  BREAKS,
+  extraMinutes,
   LENGTHS,
   restoreChoice,
+  restoreSettings,
   useFocus,
   useFocusSession,
   type FocusChoice,
@@ -44,11 +54,15 @@ import type {
 import { useFocusPeople } from "@/lib/focus/use-people";
 import { cn } from "@/lib/utils";
 import Dial from "./dial";
+import ExtraTime from "./extra-time";
 import People, { Faces, namesOf } from "./people";
 import Sessions from "./sessions";
 
 const PILL =
   "hover:border-dash border-line rounded-full px-4 text-base font-medium";
+
+const LENGTH =
+  "text-muted-foreground aria-pressed:bg-selected aria-pressed:text-action hover:text-ink h-11 rounded-full px-3 text-base whitespace-nowrap min-[25rem]:px-4";
 
 /** The one big round button of the timer, with its name under it. */
 function RoundButton({
@@ -129,12 +143,21 @@ export default function FocusTimer({
     breakEndsAt,
     finished,
     endedId,
+    endedExtra,
+    mode,
     choice,
-    setBreak,
+    settings,
+    startBreak,
+    endBreak,
+    setMode,
     choose,
+    set,
     sync,
   } = useFocus();
   const rest = session ? null : breakEndsAt;
+  /** The dial is about the break: one that runs, or the next one. */
+  const resting = !session && (!!rest || mode === "break");
+  const { breakMinutes } = settings;
   // The course in the address comes first, until another one is chosen.
   const [linked, setLinked] = useState(selected);
   const last = linked ?? choice?.courseId;
@@ -152,7 +175,9 @@ export default function FocusTimer({
     look,
   } = useFocusPeople(initialPeople, serverNow);
   const [showing, setShowing] = useState(false);
-  const minutes = session?.minutes ?? length;
+  /** The extra time of the session that runs, or of the next one. */
+  const extra = session ? session.extra : extraMinutes(settings);
+  const minutes = session ? session.minutes - session.extra : length;
   const course = session ? (session.courseId ?? "none") : (tag ?? "none");
   const [now, setNow] = useState(serverNow);
   const pending = !!guess;
@@ -166,7 +191,9 @@ export default function FocusTimer({
   const notice =
     message ||
     (finished === "focus"
-      ? "Focus complete." +
+      ? (endedExtra
+          ? `The timer stopped after ${duration(endedExtra)} of extra time.`
+          : "Focus complete.") +
         (earned
           ? ` You earned ${earned} XP.`
           : " Your study time has been recorded.") +
@@ -175,11 +202,18 @@ export default function FocusTimer({
         ? "Break over. Ready to focus?"
         : "");
   const end = session?.endsAt?.getTime() ?? rest;
-  const total = rest ? BREAK_MS : minutes * 60000;
+  const planned = (resting ? breakMinutes : minutes) * 60000;
+  /** Until it ends by itself, so with the extra time. */
+  const untilEnd = session?.pausedMs ?? (end ? Math.max(0, end - now) : null);
+  const extraMs = (session?.extra ?? 0) * 60000;
+  /** Below zero the time is up, and it is the extra time so far. */
   const left =
-    session?.pausedMs ??
-    (end ? Math.min(total, Math.max(0, end - now)) : total);
+    untilEnd === null ? planned : Math.min(planned, untilEnd - extraMs);
+  const over = !!extraMs && left < 0;
+  // In extra time the dial shows how much of that is left.
+  const total = over ? extraMs : planned;
   useEffect(restoreChoice, []);
+  useEffect(restoreSettings, []);
   useEffect(
     () => sync({ session: initial, now: serverNow }),
     [initial, serverNow, sync],
@@ -222,17 +256,21 @@ export default function FocusTimer({
   const active = !!session || !!rest;
   function startFocus() {
     pick({});
-    void run({ type: "start", ...chosen });
+    void run({ type: "start", ...chosen, extra });
   }
   function join({ id, endsAt }: FocusPerson) {
     setShowing(false);
-    setBreak(null);
+    endBreak();
     // The next session is open too, so they can go on together. It isn't saved:
     // after a reload the student's own choice is back.
     useFocus.setState({ choice: { ...chosen, open: true } });
-    void run({ type: "join", id, courseId: tag }, endsAt);
+    void run({ type: "join", id, courseId: tag, extra }, endsAt);
   }
-  const together = people.filter((person) => person.endsAt === end);
+  // Their own extra time comes after the end they share.
+  const sharedEnd = session?.endsAt
+    ? session.endsAt.getTime() - extraMs
+    : undefined;
+  const together = people.filter((person) => person.endsAt === sharedEnd);
   const faces = session ? together : people;
   const list = (inPanel?: boolean) => (
     <People
@@ -241,20 +279,39 @@ export default function FocusTimer({
       now={seenAt}
       series={series}
       active={!!session}
-      end={session?.endsAt?.getTime()}
+      end={sharedEnd}
       open={open}
       pending={pending}
       onJoin={join}
     />
   );
-  function startBreak() {
+  function rests() {
     prepareChime();
     setMessage("");
-    const time = Date.now();
-    setNow(time);
-    setBreak(time + BREAK_MS);
+    setNow(Date.now());
+    startBreak();
   }
-  const breakFirst = finished === "focus";
+  function turnTo(next: typeof mode) {
+    setMessage("");
+    setMode(next);
+  }
+  const setLength = (m: number) =>
+    resting ? set({ breakMinutes: m }) : pick({ minutes: m });
+  const paused = !!session && !session.endsAt;
+  const pauseOrResume = {
+    icon: paused ? Play : Pause,
+    label: paused ? "Resume" : "Pause",
+    disabled: pending,
+    onClick: () =>
+      void run({ type: paused ? "resume" : "pause", id: session!.id }),
+  };
+  // It doesn't ask first: the time so far is kept.
+  const stop = {
+    icon: Square,
+    label: "Stop",
+    disabled: pending,
+    onClick: () => void run({ type: "stop", id: session!.id }),
+  };
   return (
     <div className="mx-auto grid min-h-full max-w-6xl content-center lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-x-8 xl:grid-cols-[1fr_22rem_1fr]">
       {/* The rows keep their height, so the dial never jumps. */}
@@ -296,13 +353,24 @@ export default function FocusTimer({
             phone has its tabs below too. */}
         <div className="@container relative grid aspect-square w-full max-w-[clamp(12rem,calc(100dvh-28rem),24rem)] place-items-center lg:max-w-[clamp(12rem,calc(100dvh-24rem),24rem)]">
           <Dial
-            left={left / 60000}
+            left={(over ? extraMs + left : left) / 60000}
             total={total / 60000}
-            onTurn={active || pending ? undefined : (m) => pick({ minutes: m })}
+            onTurn={active || pending ? undefined : setLength}
+            {...(resting && {
+              label: "Break time",
+              min: SHORTEST_BREAK,
+              max: LONGEST_BREAK,
+            })}
           />
           <div className="text-center">
             <p className="text-muted-foreground text-base">
-              {rest ? "Short break" : session?.pausedMs ? "Paused" : "Focus"}
+              {resting
+                ? "Break"
+                : paused
+                  ? "Paused"
+                  : over
+                    ? "Extra time"
+                    : "Focus"}
             </p>
             <div
               role="timer"
@@ -310,7 +378,7 @@ export default function FocusTimer({
                 "leading-none font-semibold tracking-tight tabular-nums",
                 // It stays clear of the marks. The second ring, and a third
                 // figure for the minutes, leave less room.
-                total <= 60 * 60000
+                total <= 60 * 60000 && !over
                   ? "text-[clamp(1.75rem,23cqw,5.5rem)]"
                   : left > 99 * 60000
                     ? "text-[clamp(1.75rem,16cqw,5.5rem)]"
@@ -367,24 +435,51 @@ export default function FocusTimer({
         </div>
         <div
           role="group"
-          aria-label="Session length"
+          aria-label={resting ? "Break length" : "Session length"}
           className={cn(
-            "col-start-1 row-start-3 flex gap-2",
+            "col-start-1 row-start-3 flex gap-1 min-[25rem]:gap-2",
             active && "invisible",
           )}
         >
-          {LENGTHS.map((m) => (
+          {(resting ? BREAKS : LENGTHS).map((m) => (
             <button
               type="button"
               key={m}
-              aria-pressed={minutes === m}
+              aria-pressed={(resting ? breakMinutes : minutes) === m}
               disabled={active || pending}
-              onClick={() => pick({ minutes: m })}
-              className="text-muted-foreground aria-pressed:bg-selected aria-pressed:text-action hover:text-ink h-11 rounded-full px-4 text-base aria-pressed:font-semibold"
+              onClick={() => setLength(m)}
+              className={cn(LENGTH, "aria-pressed:font-semibold")}
             >
               {m} min
             </button>
           ))}
+          {!resting && (
+            <Sheet>
+              <SheetTrigger asChild>
+                <button
+                  type="button"
+                  disabled={active || pending}
+                  aria-label={
+                    extra ? `Extra time, up to ${extra} minutes` : "Extra time"
+                  }
+                  className={cn(LENGTH, "flex items-center gap-1.5")}
+                >
+                  <AlarmClockPlus aria-hidden className="size-4 shrink-0" />
+                  {extra ? "+" + extra : "Extra"}
+                </button>
+              </SheetTrigger>
+              <SheetContent>
+                <SheetHeader>
+                  <SheetTitle>Extra time</SheetTitle>
+                  <SheetDescription>
+                    When your time is up, the timer can go on and count until
+                    you stop it.
+                  </SheetDescription>
+                </SheetHeader>
+                <ExtraTime />
+              </SheetContent>
+            </Sheet>
+          )}
         </div>
         <div className="col-start-1 row-start-4 grid w-full grid-cols-[1fr_auto_1fr] items-end gap-2">
           <Sheet>
@@ -411,47 +506,33 @@ export default function FocusTimer({
           </Sheet>
           {session ? (
             <>
-              <RoundButton
-                icon={session.endsAt ? Pause : Play}
-                label={session.endsAt ? "Pause" : "Resume"}
-                disabled={pending}
-                onClick={() =>
-                  run({
-                    type: session.endsAt ? "pause" : "resume",
-                    id: session.id,
-                  })
-                }
-              />
-              {/* It doesn't ask first: the time so far is kept. */}
-              <SideButton
-                icon={Square}
-                label="Stop"
-                disabled={pending}
-                onClick={() => void run({ type: "stop", id: session.id })}
-              />
+              {/* Once the time is up, stopping is what comes next. */}
+              <RoundButton {...(over ? stop : pauseOrResume)} />
+              <SideButton {...(over ? pauseOrResume : stop)} />
             </>
           ) : rest ? (
             <Button
               size="lg"
               variant="outline"
               className="self-center text-base"
-              onClick={() => setBreak(null)}
+              onClick={endBreak}
             >
               End break
             </Button>
           ) : (
             <>
               <RoundButton
-                icon={breakFirst ? Coffee : Play}
-                label={breakFirst ? "5 min break" : "Start focus"}
+                icon={resting ? Coffee : Play}
+                label={resting ? "Start break" : "Start focus"}
                 disabled={pending}
-                onClick={breakFirst ? startBreak : startFocus}
+                onClick={resting ? rests : startFocus}
               />
+              {/* It only turns the dial to the other one. */}
               <SideButton
-                icon={breakFirst ? Play : Coffee}
-                label={breakFirst ? "Start focus" : "5 min break"}
+                icon={resting ? Timer : Coffee}
+                label={resting ? "Focus" : "Break"}
                 disabled={pending}
-                onClick={breakFirst ? startFocus : startBreak}
+                onClick={() => turnTo(resting ? "focus" : "break")}
               />
             </>
           )}
@@ -465,17 +546,21 @@ export default function FocusTimer({
           )}
         >
           {notice ||
-            (session && together.length
-              ? `With ${namesOf(together)}.`
-              : today.count
-                ? duration(today.minutes) +
-                  " today in " +
-                  today.count +
-                  (today.count === 1 ? " session." : " sessions.") +
-                  limit
-                : active
-                  ? ""
-                  : "Turn the dial to set your time.")}
+            (over
+              ? `Extra time is counted. It stops by itself in ${duration(
+                  minutesLeft(extraMs + left, 0),
+                )}.`
+              : session && together.length
+                ? `With ${namesOf(together)}.`
+                : today.count
+                  ? duration(today.minutes) +
+                    " today in " +
+                    today.count +
+                    (today.count === 1 ? " session." : " sessions.") +
+                    limit
+                  : active
+                    ? ""
+                    : "Turn the dial to set your time.")}
         </p>
       </section>
       <aside

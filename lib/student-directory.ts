@@ -4,6 +4,8 @@ import { and, asc, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
 import { after } from "next/server";
 import { getScheduleDb } from "@/db";
 import { rollAccounts, studentDataLinks } from "@/db/schema";
+import { photosFor, type Gender } from "@/lib/gender";
+import { genders } from "@/lib/gender-data";
 import { guestMode } from "@/lib/guest-rules";
 import {
   STUDENT_EMAIL_REGEX,
@@ -121,6 +123,8 @@ export interface RegisteredUser {
   roll: string;
   name: string;
   image: string | null;
+  /** What the profile says, or else what they said when they signed up. */
+  gender: Gender | null;
   google: boolean;
   account: {
     id: string;
@@ -137,16 +141,21 @@ const linked = (same: SQL) =>
   // Drizzle drops the table from a column here, and both tables have a roll.
   sql<boolean>`exists(select 1 from ${studentDataLinks} link where link.roll = ${rollAccounts}.roll and link.account_id ${same} 'roll:' || ${rollAccounts}.id)`;
 
-/** Everyone with a Google or roll login, one row per roll. */
+/**
+ * Everyone with a Google or roll login, one row per roll. Pictures are only
+ * those that the `viewer` may see.
+ */
 export async function registeredUsers(
   seriesCodes: string[] | null,
+  viewer: string,
 ): Promise<{ users: RegisteredUser[]; incomplete: boolean }> {
-  const [accounts, { students, incomplete }] = await Promise.all([
+  const [accounts, { students, incomplete }, known] = await Promise.all([
     getScheduleDb()
       .select({
         id: rollAccounts.id,
         roll: rollAccounts.roll,
         name: rollAccounts.fullName,
+        gender: rollAccounts.gender,
         approvedBy: rollAccounts.approvedBy,
         used: linked(sql`=`),
         shared: linked(sql`<>`),
@@ -158,14 +167,17 @@ export async function registeredUsers(
       .orderBy(asc(rollAccounts.roll)),
     // Whoever manages accounts needs to see somebody who just signed up.
     clerkStudents(FRESH_MS),
+    genders(),
   ]);
+  const photo = photosFor(viewer, known);
   const users = new Map<string, RegisteredUser>(
-    accounts.map(({ id, roll, name, approvedBy, used, shared }) => [
+    accounts.map(({ id, roll, name, gender, approvedBy, used, shared }) => [
       roll,
       {
         roll,
         name,
         image: null,
+        gender: known.get(roll) ?? gender,
         google: false,
         account: { id, approved: !!approvedBy, used, shared },
       },
@@ -177,7 +189,8 @@ export async function registeredUsers(
     users.set(roll, {
       roll,
       name: name === roll ? (existing?.name ?? roll) : name,
-      image,
+      image: photo(roll, image),
+      gender: known.get(roll) ?? null,
       google: true,
       account: existing?.account ?? null,
     });
@@ -188,14 +201,20 @@ export async function registeredUsers(
   };
 }
 
-export async function studentDirectory() {
-  const [rows, { students, incomplete }] = await Promise.all([
+/**
+ * Everyone who can sign in. Pictures are only for a `viewer`, and only those
+ * that this student may see. Leave it out where names are enough.
+ */
+export async function studentDirectory(viewer?: string) {
+  const [rows, { students, incomplete }, known] = await Promise.all([
     getScheduleDb()
       .select({ roll: rollAccounts.roll, name: rollAccounts.fullName })
       .from(rollAccounts)
       .where(isNotNull(rollAccounts.approvedBy)),
     clerkStudents(),
+    viewer ? genders() : new Map<string, Gender>(),
   ]);
+  const photo = photosFor(viewer, known);
   const people = new Map<
     string,
     { roll: string; name: string; image: string | null }
@@ -204,7 +223,7 @@ export async function studentDirectory() {
     people.set(roll, {
       roll,
       name: name === roll ? (people.get(roll)?.name ?? roll) : name,
-      image,
+      image: photo(roll, image),
     });
   return {
     people: [...people.values()].sort((a, b) => a.name.localeCompare(b.name)),

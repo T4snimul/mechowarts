@@ -12,6 +12,7 @@ import {
 } from "@/lib/schedule/actions";
 import { setGraduated } from "@/lib/alumni/actions";
 import { reviewRoll } from "@/lib/roll-actions";
+import { setStudentGender } from "@/lib/student-profile-actions";
 import type { Placement, RoleAssignment } from "@/lib/schedule/types";
 import type { RegisteredUser } from "@/lib/student-directory";
 import Users from "./users";
@@ -23,6 +24,9 @@ vi.mock("@/lib/alumni/actions", () => ({
 vi.mock("@/lib/roll-actions", () => ({
   resetRollPassword: vi.fn(),
   reviewRoll: vi.fn(),
+}));
+vi.mock("@/lib/student-profile-actions", () => ({
+  setStudentGender: vi.fn().mockResolvedValue({ ok: true }),
 }));
 vi.mock("@/lib/schedule/actions", () => ({
   assignRoleAction: vi.fn().mockResolvedValue({ ok: true }),
@@ -36,7 +40,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const base = { image: null, google: false, account: null };
+const base = { gender: null, image: null, google: false, account: null };
 const used = { approved: true, used: true, shared: false };
 const users: RegisteredUser[] = [
   { ...base, roll: "2308002", name: "Rafi Ahmed", google: true },
@@ -410,4 +414,24 @@ it("deletes a series only while nothing is in it", async () => {
   expect(question.getByText("Delete 99 Series?")).toBeTruthy();
   await user.click(question.getByRole("button", { name: "Delete" }));
   expect(deleteSeriesAction).toHaveBeenCalledWith({ code: "99" });
+});
+
+it("shows the gender of a student, and lets only the administrator correct it", async () => {
+  const user = userEvent.setup();
+  const told = users.map((one) => ({ ...one, gender: "female" as const }));
+  const view = render(<Users {...list} users={told} admin={false} />);
+  expect(row("Nabil Khan").getByText(/2408003 · Female/)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: /Rafi Ahmed/ }));
+  expect(screen.queryByRole("combobox", { name: "Gender" })).toBeNull();
+  expect(within(screen.getByRole("dialog")).getByText("Female")).toBeTruthy();
+  view.unmount();
+
+  render(<Users {...list} users={told} admin />);
+  await user.click(screen.getByRole("button", { name: /Rafi Ahmed/ }));
+  await user.click(screen.getByRole("combobox", { name: "Gender" }));
+  await user.click(screen.getByRole("option", { name: "Male" }));
+  expect(setStudentGender).toHaveBeenCalledWith({
+    roll: "2308002",
+    gender: "male",
+  });
 });

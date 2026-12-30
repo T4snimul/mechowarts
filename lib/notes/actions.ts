@@ -207,7 +207,7 @@ export async function publishNote(input: { id: string; pages: number }) {
 export async function removeNote(id: string) {
   return runAction(async (access) => {
     const roll = rollOf(access);
-    const directory = access.isAdmin ? await owners() : null;
+    const directory = access.isAdmin ? await owners(roll) : null;
     return getScheduleDb().transaction(async (tx) => {
       const note = await holdNote(tx, id);
       const mine = note.roll === roll;

@@ -3,7 +3,13 @@
 import { changeTimer } from "./actions";
 import { prepareChime } from "./chime";
 import { minutesLeft } from "./format";
-import { restoreChoice, useFocus, type FocusSession } from "./store";
+import {
+  extraMinutes,
+  restoreChoice,
+  restoreSettings,
+  useFocus,
+  type FocusSession,
+} from "./store";
 
 type Action = Parameters<typeof changeTimer>[1];
 
@@ -16,11 +22,15 @@ function guessFor(
   const time = Date.now();
   if (action.type === "start" || action.type === "join") {
     const starts = action.type === "start";
+    const extra = action.extra ?? 0;
+    const minutes = starts ? action.minutes : minutesLeft(joinedEnd, time);
+    const end = starts ? time + minutes * 60_000 : joinedEnd;
     return {
       id: "",
       courseId: action.courseId,
-      minutes: starts ? action.minutes : minutesLeft(joinedEnd, time),
-      endsAt: new Date(starts ? time + action.minutes * 60_000 : joinedEnd),
+      minutes: minutes + extra,
+      extra,
+      endsAt: new Date(end + extra * 60_000),
       pausedMs: null,
       open: starts ? action.open : true,
     };
@@ -60,6 +70,11 @@ export async function changeFocus(
   try {
     const result = await changeTimer(roll, action);
     sync(result);
+    // Stopped after its time was up, it is as good as finished.
+    if (action.type === "stop" && session && !result.session) {
+      const left = session.pausedMs ?? session.endsAt!.getTime() - result.now;
+      if (left < session.extra * 60_000) useFocus.setState({ mode: "break" });
+    }
     return result;
   } catch {
     return;
@@ -74,14 +89,21 @@ export async function changeFocus(
  */
 export function startWithLesson(roll: string, courseId: string | null) {
   restoreChoice();
-  const { session, choice, choose, setBreak } = useFocus.getState();
+  restoreSettings();
+  const { session, choice, choose, endBreak, settings } = useFocus.getState();
   if (session?.endsAt) return;
-  setBreak(null);
+  endBreak();
   if (session)
     return void changeFocus(roll, { type: "resume", id: session.id });
   const minutes = choice?.minutes ?? 25;
   const open = choice?.open ?? false;
   // The timer page then opens at the same course.
   if (courseId) choose({ minutes, courseId, open });
-  void changeFocus(roll, { type: "start", minutes, courseId, open });
+  void changeFocus(roll, {
+    type: "start",
+    minutes,
+    courseId,
+    open,
+    extra: extraMinutes(settings),
+  });
 }

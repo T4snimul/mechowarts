@@ -1,6 +1,7 @@
 import Link from "next/link";
 import PersonAvatar from "@/components/schedule/teacher-avatar";
 import ListRow, { ListSection } from "@/components/shared/list-row";
+import { foldName } from "@/components/shared/fold-cookie";
 import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -156,7 +157,12 @@ export function ChallengeList({ views }: { views: ChallengeView[] }) {
   return parts.map(
     ([title, shown]) =>
       !!shown.length && (
-        <ListSection key={title} title={title}>
+        <ListSection
+          key={title}
+          title={title}
+          fold={foldName("challenges", title)}
+          note={String(shown.length)}
+        >
           {shown.map((view) => (
             <ListRow
               key={view.id}

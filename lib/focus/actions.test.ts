@@ -241,6 +241,36 @@ it.runIf(process.env.FOCUS_DB_TEST)(
         // A timer that isn't over is no session to delete.
         await removeSession(roll, paused);
         expect((await stop(paused)).counted).toBe(90);
+        await removeSession(roll, paused);
+
+        // Extra time counts as well, and is part of the end from the start.
+        const late = await changeTimer(roll, {
+          type: "start",
+          minutes: 25,
+          courseId: null,
+          open: true,
+          extra: 15,
+        });
+        expect(late.session).toMatchObject({ minutes: 40, extra: 15 });
+        expect(late.session!.endsAt!.getTime() - late.now).toBe(40 * MINUTE);
+        const seen = () => focusingNow({ series: "99", roll: "9908002" });
+        expect((await seen()).map(({ endsAt }) => endsAt - late.now)).toEqual([
+          25 * MINUTE,
+        ]);
+        await tx
+          .update(focusSessions)
+          .set({ endsAt: new Date(Date.now() + 11.5 * MINUTE) })
+          .where(eq(focusSessions.id, late.session!.id));
+        // Its time is up, so there is nothing to join.
+        expect(await seen()).toEqual([]);
+        expect((await stop(late.session!.id)).counted).toBe(28);
+        await removeSession(roll, late.session!.id);
+        await tx.insert(focusSessions).values({
+          id: paused,
+          roll,
+          minutes: 90,
+          endsAt: new Date(),
+        });
 
         const yesterday = todayInDhaka(new Date(Date.now() - 24 * 60 * MINUTE));
         expect(

@@ -6,12 +6,15 @@ import {
   useId,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import { Globe, Lock, Users, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import DistrictInput from "@/components/people/district-input";
 import { profileIcons } from "@/components/shared/profile-icons";
 import Choice from "@/components/shared/choice";
+import FoldSection, { useFolds } from "@/components/shared/fold";
 import SignInAgain from "@/components/shared/sign-in-again";
 import {
   keepProfileDraft,
@@ -22,10 +25,12 @@ import { saveStudentProfile } from "@/lib/student-profile-actions";
 import {
   BLOOD_GROUPS,
   PROFILE_FIELDS,
+  PROFILE_FIELD_KEYS,
   PROFILE_SAVED,
   PROFILE_VISIBILITIES,
   audienceLabels,
   detailIssue,
+  placeKeyOf,
   type ProfileDetails,
   type ProfileFieldKey,
   type ProfileVisibility,
@@ -46,6 +51,9 @@ const bloodOptions = (saved: string | null) => [
     .concat(BLOOD_GROUPS)
     .map((group) => [group, group] as const),
 ];
+
+/** The details among the folds. */
+const DETAILS = "profile-details";
 
 type Props = {
   roll: string;
@@ -75,6 +83,7 @@ function ProfileForm({
   ready = false,
 }: Props & { draft?: ProfileDraft; ready?: boolean }) {
   const field = useId();
+  const { fold } = useFolds();
   const [saved, setSaved] = useState({ scope: audience, details: initial });
   const [scope, setScope] = useState(draft?.scope ?? audience);
   const [details, setDetails] = useState({ ...initial, ...draft?.details });
@@ -91,8 +100,8 @@ function ProfileForm({
   const typed = (key: ProfileFieldKey) => details[key].value ?? "";
   const retyped = (key: ProfileFieldKey) =>
     typed(key).trim() !== (saved.details[key].value ?? "");
-  const changed = PROFILE_FIELDS.filter(
-    ({ key }) =>
+  const changed = PROFILE_FIELD_KEYS.filter(
+    (key) =>
       details[key].visibility !== saved.details[key].visibility ||
       typed(key) !== (saved.details[key].value ?? ""),
   );
@@ -105,7 +114,7 @@ function ProfileForm({
     JSON.stringify({
       scope: scope === saved.scope ? undefined : scope,
       details: Object.fromEntries(
-        changed.map(({ key }) => [
+        changed.map((key) => [
           key,
           { value: typed(key), visibility: details[key].visibility },
         ]),
@@ -133,6 +142,8 @@ function ProfileForm({
         setChecked(true);
         const wrong = PROFILE_FIELDS.find(({ key }) => issue(key));
         if (wrong) {
+          // Nobody can correct what is folded away.
+          flushSync(() => fold([DETAILS], false));
           const box = document.getElementById(field + wrong.key);
           box?.focus();
           // The bar at the bottom would cover what is wrong.
@@ -148,7 +159,7 @@ function ProfileForm({
         <legend className="text-section">Who can see your profile</legend>
         <p className="text-muted-foreground mt-1 mb-4 text-base">
           {scope === "private"
-            ? "Nobody can find you on the Students page."
+            ? "Only your friends can find you on the Students page."
             : "They see your name, your roll and the details you share below."}
         </p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -174,9 +185,8 @@ function ProfileForm({
           })}
         </div>
       </fieldset>
-      <section>
-        <h2 className="text-section">Personal details</h2>
-        <p className="text-muted-foreground mt-1 text-base">
+      <FoldSection name={DETAILS} title="Personal details" className="pt-0">
+        <p className="text-muted-foreground text-base">
           You can share each detail with fewer people than your profile.
         </p>
         <div className="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2">
@@ -184,6 +194,7 @@ function ProfileForm({
             const Icon = profileIcons[key];
             const id = field + key;
             const wrong = checked && issue(key);
+            const placeKey = placeKeyOf(key);
             const change = (value: string) =>
               setDetails({ ...details, [key]: { ...details[key], value } });
             return (
@@ -245,6 +256,24 @@ function ProfileForm({
                     aria-describedby={wrong ? id + "issue" : undefined}
                   />
                 )}
+                {placeKey && (
+                  <DistrictInput
+                    name={placeKey}
+                    className="mt-2"
+                    aria-label={label + " location"}
+                    placeholder="Location, such as Rajshahi"
+                    value={typed(placeKey)}
+                    onChange={(e) =>
+                      setDetails({
+                        ...details,
+                        [placeKey]: {
+                          ...details[placeKey],
+                          value: e.target.value,
+                        },
+                      })
+                    }
+                  />
+                )}
                 {wrong && (
                   <p
                     id={id + "issue"}
@@ -258,7 +287,7 @@ function ProfileForm({
             );
           })}
         </div>
-      </section>
+      </FoldSection>
       {(dirty || pending || message) && (
         <div className="bg-sheet border-line shadow-overlay sticky bottom-0 flex min-h-16 flex-wrap items-center justify-end gap-2 rounded-xl border p-3">
           <p
@@ -272,7 +301,7 @@ function ProfileForm({
             {pending
               ? ""
               : dirty && (!message || message === PROFILE_SAVED)
-                ? checked && changed.some(({ key }) => issue(key))
+                ? checked && changed.some((key) => issue(key))
                   ? "Correct the marked details first."
                   : "Unsaved changes"
                 : message}

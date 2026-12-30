@@ -1,11 +1,14 @@
 import { ROLE_LABELS } from "@/constants";
 import { contactLink } from "./contact-links";
+import { districtName } from "./districts";
 import { listed } from "./schedule/names";
 
 export const PROFILE_FIELD_KEYS = [
   "bloodGroup",
   "school",
+  "schoolDistrict",
   "college",
+  "collegeDistrict",
   "hometown",
   "whatsapp",
   "facebook",
@@ -17,13 +20,30 @@ export const PROFILE_SAVED = "Profile saved.";
 
 export type ProfileFieldKey = (typeof PROFILE_FIELD_KEYS)[number];
 
+/** Where a school or college is. Whoever sees the one sees the other. */
+export const PLACE_OF = {
+  school: "schoolDistrict",
+  college: "collegeDistrict",
+} as const;
+export type PlaceKey = (typeof PLACE_OF)[keyof typeof PLACE_OF];
+export type ShownFieldKey = Exclude<ProfileFieldKey, PlaceKey>;
+export const placeKeyOf = (key: ProfileFieldKey): PlaceKey | undefined =>
+  key === "school" || key === "college" ? PLACE_OF[key] : undefined;
+/** Whose choice of who sees it counts for this detail. */
+export const audienceKeyOf = (key: ProfileFieldKey): ShownFieldKey =>
+  key === "schoolDistrict"
+    ? "school"
+    : key === "collegeDistrict"
+      ? "college"
+      : key;
+
 export const PROFILE_FIELDS: {
-  key: ProfileFieldKey;
+  key: ShownFieldKey;
   label: string;
   placeholder: string;
 }[] = [
   { key: "bloodGroup", label: "Blood group", placeholder: "Not set" },
-  { key: "school", label: "School", placeholder: "RUET High School" },
+  { key: "school", label: "School", placeholder: "Rajshahi Collegiate School" },
   { key: "college", label: "College", placeholder: "Rajshahi College" },
   { key: "hometown", label: "Hometown", placeholder: "Dhaka" },
   { key: "whatsapp", label: "WhatsApp", placeholder: "01712345678" },
@@ -38,6 +58,22 @@ export const PROFILE_VISIBILITIES = [
 ] as const;
 
 export type ProfileVisibility = (typeof PROFILE_VISIBILITIES)[number];
+
+/** How a detail is saved. A district has one spelling, so filters find it. */
+export function tidyDetail(key: ProfileFieldKey, typed: string) {
+  return key === "hometown" || audienceKeyOf(key) !== key
+    ? districtName(typed)
+    : typed.trim();
+}
+
+/** "Rajshahi College, Rajshahi" */
+export function withPlace(name?: string | null, place?: string | null) {
+  if (!name || !place) return name || place || "";
+  // Some wrote it behind the name before there was a box for it.
+  return name.toLowerCase().endsWith(", " + place.toLowerCase())
+    ? name
+    : `${name}, ${place}`;
+}
 
 /** What is wrong with a detail someone typed, or "" when it is fine. */
 export function detailIssue(key: ProfileFieldKey, typed: string) {
@@ -118,14 +154,18 @@ export function visibleDetails(
     return null;
   return PROFILE_FIELDS.flatMap(({ key, label }) => {
     const field = rows.find((r) => r.fieldKey === key);
+    const placeKey = placeKeyOf(key);
+    const place = placeKey && rows.find((r) => r.fieldKey === placeKey)?.value;
+    const value = withPlace(field?.value, place);
     if (
-      !field?.value ||
+      !field ||
+      !value ||
       !isProfileVisibility(field.visibility) ||
       field.visibility === "private" ||
       !profileFieldVisible(viewer, owner, field.visibility)
     )
       return [];
-    return [{ key, label, value: field.value }];
+    return [{ key, label, value, ...(place && { place }) }];
   });
 }
 

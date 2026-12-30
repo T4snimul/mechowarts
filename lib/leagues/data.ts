@@ -145,9 +145,9 @@ function thisWeeksXp(week: string, sources: Source[], series?: string) {
 }
 
 /** Adds the name, picture and level. The roll stands in for a missing name. */
-async function withPeople<T extends Ranked>(rows: T[]) {
+async function withPeople<T extends Ranked>(rows: T[], viewer: string) {
   const [{ people }, levels] = await Promise.all([
-    studentDirectory(),
+    studentDirectory(viewer),
     loadLevels(rows.map((row) => row.roll)),
   ]);
   const byRoll = new Map(people.map((person) => [person.roll, person]));
@@ -196,7 +196,7 @@ export async function loadLeague(roll: string, now = clock()) {
   return {
     week,
     ...standing,
-    rows: await withPeople(rows),
+    rows: await withPeople(rows, roll),
     /** How this student's last week ended. Nothing without XP in it. */
     last: before.at(0),
   };
@@ -208,6 +208,7 @@ export async function loadDepartmentLeague(roll: string, now = clock()) {
   const ranked = rank(await thisWeeksXp(week, SHARED_SOURCES));
   const rows = await withPeople(
     ranked.filter((row, i) => i < FIRST_PLACES || row.roll === roll),
+    roll,
   );
   return {
     week,

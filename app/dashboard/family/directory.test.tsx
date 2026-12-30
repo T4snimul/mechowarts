@@ -10,7 +10,8 @@ import {
 } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { cloneElement } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FoldProvider } from "@/components/shared/fold";
 import Directory from "./directory";
 
 const params = vi.hoisted(() => ({ value: "" }));
@@ -91,6 +92,25 @@ it("shows one group at a time when asked", () => {
   expect(names()).toHaveLength(3);
 });
 
+it("folds a series away, and finds who is in it all the same", () => {
+  render(<FoldProvider defaultFolded={[]}>{directory}</FoldProvider>);
+  const fold = () => screen.getByRole("button", { name: "24 Series" });
+  const hidden = (name: string) => !!screen.getByText(name).closest(".hidden");
+  fireEvent.click(fold());
+  expect(fold().getAttribute("aria-expanded")).toBe("false");
+  expect([hidden("Anika"), hidden("Zubayer")]).toEqual([true, false]);
+
+  search("anika");
+  expect(hidden("Anika")).toBe(false);
+  search("");
+  expect(hidden("Anika")).toBe(true);
+
+  fireEvent.click(screen.getByRole("button", { name: "Close all" }));
+  expect(hidden("Zubayer")).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Open all" }));
+  expect([hidden("Anika"), hidden("Zubayer")]).toEqual([false, false]);
+});
+
 it("sorts by name, also with the keyboard, and keeps it in the address", async () => {
   const user = userEvent.setup();
   render(directory);
@@ -129,4 +149,72 @@ it("opens a shared search and keeps the address up to date", () => {
   search("");
   act(() => void vi.advanceTimersByTime(400));
   expect(window.location.search).toBe("?view=people");
+});
+
+describe("with a row of filters", () => {
+  const person = (id: string, name: string, blood: string, town?: string) => ({
+    ...member(id, name, blood),
+    facets: { blood: [blood], town: town ? [town] : [], friends: [] },
+  });
+  const filtered = (
+    <Directory
+      label="students"
+      placeholder="Name"
+      facets={[
+        { key: "series", label: "Series", all: "Every series" },
+        { key: "blood", label: "Blood group", all: "Any blood group" },
+        { key: "town", label: "Hometown", all: "Any hometown" },
+        { key: "friends", label: "Friends", all: "Friends or not" },
+      ]}
+      groups={[
+        {
+          title: "24 Series",
+          members: [
+            person("2408031", "Anika", "O+", "Bogura"),
+            person("2408002", "Rafid", "B+"),
+          ],
+        },
+        { title: "23 Series", members: [person("2308001", "Zubayer", "B+")] },
+      ]}
+    />
+  );
+  const choose = async (label: string, option: string) => {
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("combobox", { name: label }));
+    await user.click(screen.getByRole("option", { name: option }));
+  };
+
+  it("narrows by series and details together, and keeps it in the address", async () => {
+    render(filtered);
+    // Nobody has a friend here, so there is nothing to choose.
+    expect(screen.queryByRole("combobox", { name: "Friends" })).toBeNull();
+    await choose("Blood group", "B+");
+    expect(names()).toEqual(["Rafid", "Zubayer"]);
+    expect(screen.getByRole("status").textContent).toBe("2 matches");
+    await choose("Series", "23 Series");
+    expect(names()).toEqual(["Zubayer"]);
+    await waitFor(() =>
+      expect(window.location.search).toBe("?series=23+Series&blood=B%2B"),
+    );
+    await choose("Hometown", "Bogura");
+    expect(names()).toEqual([]);
+    expect(screen.getByRole("status").textContent).toBe(
+      "Nobody matches these filters.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(names()).toHaveLength(3);
+    await waitFor(() => expect(window.location.search).toBe(""));
+  });
+
+  it("opens a shared filter, and ignores an answer nobody has", () => {
+    params.value = "series=24+Series&blood=O%2B&town=Atlantis";
+    render(filtered);
+    expect(names()).toEqual(["Anika"]);
+    // Closing the search leaves the filters alone.
+    fireEvent.click(screen.getByRole("button", { name: "Search students" }));
+    search("rafid");
+    expect(names()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Close search" }));
+    expect(names()).toEqual(["Anika"]);
+  });
 });

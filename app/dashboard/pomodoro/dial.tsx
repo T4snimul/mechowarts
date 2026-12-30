@@ -1,12 +1,10 @@
 "use client";
 
-import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { LONGEST, SHORTEST } from "@/lib/focus/format";
 
 /** One turn of the dial is an hour, and each of its marks a minute. */
 const TURN = 60;
-const within = (minutes: number, slack = 0) =>
-  Math.min(LONGEST + slack, Math.max(SHORTEST - slack, minutes));
 /** How far a key turns it. */
 const keys: Record<string, number> = {
   ArrowUp: 1,
@@ -33,6 +31,19 @@ const between = (from: number, to: number) =>
   ((to - from + 1.5 * TURN) % TURN) - TURN / 2;
 
 /**
+ * Keeps the page still under a finger that turns the dial. `touch-action` can't
+ * do it: browsers leave it out for the shapes of a drawing, take the finger for
+ * scrolling, and the dial stops after a step. React can't do it either, because
+ * its own touch listeners are passive.
+ */
+function holdPage(node: HTMLElement | null) {
+  if (!node) return;
+  const hold = (event: TouchEvent) => event.preventDefault();
+  node.addEventListener("touchstart", hold, { passive: false });
+  return () => node.removeEventListener("touchstart", hold);
+}
+
+/**
  * A dial with sixty marks, one for each minute that is left. They go out as
  * time passes. A second hour has its own ring inside the first. With `onTurn`
  * it is also a knob that sets the time.
@@ -41,13 +52,24 @@ export default function Dial({
   left,
   total,
   onTurn,
+  label = "Focus time",
+  min = SHORTEST,
+  max = LONGEST,
 }: {
   /** In minutes. */
   left: number;
   total: number;
   onTurn?: (minutes: number) => void;
+  /** What it sets, and the least and the most of it. */
+  label?: string;
+  min?: number;
+  max?: number;
 }) {
+  const within = (minutes: number, slack = 0) =>
+    Math.min(max + slack, Math.max(min - slack, minutes));
   const held = useRef<{ mark: number; minutes: number }>(undefined);
+  /** Where the finger holds the knob, also between two marks. */
+  const [turned, setTurned] = useState<number>();
   const lit = Math.ceil(left);
   const rings = total > TURN ? [0, 1] : [0];
   const turnTo = (minutes: number) => {
@@ -85,10 +107,11 @@ export default function Dial({
             cy={total > TURN ? 24 : 9.5}
             r="7"
             strokeWidth="3"
-            transform={`rotate(${(total * 360) / TURN} 100 100)`}
+            transform={`rotate(${((turned ?? total) * 360) / TURN} 100 100)`}
             className="fill-action stroke-sheet"
           />
-          {/* Only this ring turns, so a phone still scrolls from the middle. */}
+          {/* Only this ring can be held, so a phone still scrolls from the
+              middle. */}
           <circle
             cx="100"
             cy="100"
@@ -97,7 +120,7 @@ export default function Dial({
             stroke="transparent"
             strokeWidth="32"
             pointerEvents="stroke"
-            className="cursor-grab touch-none active:cursor-grabbing"
+            className="cursor-grab active:cursor-grabbing"
           />
         </>
       )}
@@ -106,11 +129,12 @@ export default function Dial({
   if (!onTurn) return drawing;
   return (
     <div
+      ref={holdPage}
       role="slider"
       tabIndex={0}
-      aria-label="Focus time"
-      aria-valuemin={SHORTEST}
-      aria-valuemax={LONGEST}
+      aria-label={label}
+      aria-valuemin={min}
+      aria-valuemax={max}
       aria-valuenow={total}
       aria-valuetext={total + " minutes"}
       data-guide="dial"
@@ -122,9 +146,10 @@ export default function Dial({
         const near = Math.abs(between(total % TURN, mark)) < 3;
         const minutes = near
           ? total
-          : (total > TURN ? TURN : 0) + (mark < SHORTEST / 2 ? TURN : mark);
+          : (total > TURN ? TURN : 0) + (mark < min / 2 ? TURN : mark);
         held.current = { mark, minutes };
         event.currentTarget.setPointerCapture(event.pointerId);
+        setTurned(within(minutes));
         turnTo(minutes);
       }}
       onPointerMove={(event) => {
@@ -138,9 +163,14 @@ export default function Dial({
           TURN / 2,
         );
         held.current = { mark, minutes };
+        setTurned(within(minutes));
         turnTo(minutes);
       }}
-      onLostPointerCapture={() => (held.current = undefined)}
+      onLostPointerCapture={() => {
+        held.current = undefined;
+        // It settles on the nearest mark.
+        setTurned(undefined);
+      }}
       onKeyDown={(event: KeyboardEvent) => {
         const by = keys[event.key];
         if (!by) return;

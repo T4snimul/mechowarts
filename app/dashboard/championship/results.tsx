@@ -1,4 +1,5 @@
 import PersonAvatar from "@/components/schedule/teacher-avatar";
+import FoldSection from "@/components/shared/fold";
 import PageHeader from "@/components/shared/page-header";
 import type { Results as Loaded } from "@/lib/championship/data";
 import { FEWEST_PLAYERS } from "@/lib/championship/marks";
@@ -52,13 +53,11 @@ export default function Results({
         <MarkAgain championship={id} changed={correct.changed} />
       )}
       {!!first.length && (
-        <section
-          aria-labelledby="first-places"
-          className="grid max-w-3xl gap-3"
+        <FoldSection
+          name="championship-first"
+          title="First ten places"
+          className="max-w-3xl"
         >
-          <h2 id="first-places" className="text-section">
-            First ten places
-          </h2>
           <ol className="border-line divide-line divide-y border-y tabular-nums">
             {first.map((row) => {
               const me = row.roll === roll;
@@ -88,12 +87,13 @@ export default function Results({
               );
             })}
           </ol>
-        </section>
+        </FoldSection>
       )}
-      <section aria-labelledby="paper" className="grid grid-cols-1 gap-3">
-        <h2 id="paper" className="text-section">
-          The questions
-        </h2>
+      <FoldSection
+        name="championship-questions"
+        title="The questions"
+        note={String(count)}
+      >
         <ol className="divide-line border-line grid grid-cols-1 divide-y border-y">
           {questions.map((question, i) => (
             <SolvedQuestion
@@ -114,7 +114,7 @@ export default function Results({
             </SolvedQuestion>
           ))}
         </ol>
-      </section>
+      </FoldSection>
     </>
   );
 }

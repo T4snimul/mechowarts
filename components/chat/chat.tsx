@@ -5,6 +5,7 @@ import EmptyNote from "@/components/shared/empty-note";
 import SignInAgain from "@/components/shared/sign-in-again";
 import GroupMembers from "./group-members";
 import NewGroup from "./new-group";
+import SendIntro from "./send-intro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -58,6 +59,7 @@ import {
   type Person,
 } from "@/lib/chat/model";
 import { MOST_OTHERS } from "@/lib/challenges/rules";
+import { introText, isSenior, type IntroDetails } from "@/lib/chat/intro";
 import { loadRead, markRead, useChatRead } from "@/lib/chat/read";
 import { addDays, todayInDhaka } from "@/lib/schedule/dates";
 import { inUse } from "@/lib/use-beat";
@@ -140,6 +142,7 @@ export default function Chat({
   incomplete,
   initialThread,
   rivals = [],
+  intro,
 }: {
   people: Person[];
   initial: Snapshot;
@@ -148,6 +151,8 @@ export default function Chat({
   initialThread?: string;
   /** The classmates this student can challenge. */
   rivals?: string[];
+  /** What a junior says about themselves, and how to call each senior. */
+  intro?: { details: IntroDetails; calls: Record<string, string> };
 }) {
   const { me } = initial;
   const [thread, setThread] = useState(initialThread ?? GROUP);
@@ -324,8 +329,9 @@ export default function Chat({
     );
   }
   const draft = drafts[thread] ?? "";
-  async function send() {
-    const body = draft.trim();
+  /** Sends the draft, or another text that leaves the draft as it is. */
+  async function send(ready?: string) {
+    const body = (ready ?? draft).trim();
     if (!body) return;
     const retry = retries.current.get(thread);
     const request =
@@ -334,7 +340,7 @@ export default function Chat({
         : { clientId: crypto.randomUUID(), thread, body };
     retries.current.delete(thread);
     setOutgoing((current) => [...current, request]);
-    setDrafts((current) => ({ ...current, [thread]: "" }));
+    if (!ready) setDrafts((current) => ({ ...current, [thread]: "" }));
     setFailed((current) => ({ ...current, [thread]: "" }));
     let error = "Message not sent. Check your connection and try again.";
     let message: ChatMessage | undefined;
@@ -352,14 +358,20 @@ export default function Chat({
       setPreviews((prev) => new Map(prev).set(thread, saved));
       return;
     }
-    // Put the text back, after anything typed since.
     retries.current.set(thread, request);
     setFailed((current) => ({ ...current, [thread]: error }));
+    // The intro still has its button.
+    if (ready) return;
+    // Put the text back, after anything typed since.
     setDrafts((current) => ({
       ...current,
       [thread]: [current[thread], body].filter(Boolean).join("\n"),
     }));
   }
+  const hello =
+    intro && !closed && isSenior(thread, me)
+      ? introText(intro.details, intro.calls[thread])
+      : "";
   return (
     <div className="bg-card flex h-full min-h-0">
       <aside
@@ -552,6 +564,23 @@ export default function Chat({
               setOnline={setOnline}
               setPreviews={setPreviews}
               open={open}
+              suggestion={
+                intro &&
+                hello && (
+                  <SendIntro
+                    text={hello}
+                    details={intro.details}
+                    onSend={() => void send(hello)}
+                    onEdit={() => {
+                      setDrafts({
+                        ...drafts,
+                        [thread]: [draft, hello].filter(Boolean).join("\n"),
+                      });
+                      document.getElementById("chat-message")?.focus();
+                    }}
+                  />
+                )
+              }
             />
             <form
               data-bottom-bar
@@ -668,6 +697,7 @@ function Transcript({
   setOnline,
   setPreviews,
   open,
+  suggestion,
 }: {
   thread: string;
   me: string;
@@ -682,6 +712,8 @@ function Transcript({
   setOnline: React.Dispatch<React.SetStateAction<Set<string>>>;
   setPreviews: React.Dispatch<React.SetStateAction<Map<string, ChatMessage>>>;
   open: (roll: string) => void;
+  /** What to send first, while nobody has written anything. */
+  suggestion?: React.ReactNode;
 }) {
   const setPage = useCallback(
     (update: (current: Page | null) => Page | null) =>
@@ -827,7 +859,7 @@ function Transcript({
             <Skeleton className="ml-auto h-12 w-1/3" />
           </div>
         ) : (
-          <Empty className="min-h-0 flex-1 overflow-auto">
+          <Empty className="min-h-0 flex-1 justify-center-safe overflow-auto max-sm:p-4">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <MessageSquareText />
@@ -841,6 +873,7 @@ function Transcript({
                     : "Only you and this student can read this conversation."}
               </EmptyDescription>
             </EmptyHeader>
+            {suggestion}
           </Empty>
         )
       ) : (

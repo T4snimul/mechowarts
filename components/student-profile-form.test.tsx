@@ -98,3 +98,20 @@ it("keeps unsaved changes for whoever made them until they are saved", async () 
   render(form("2408001"));
   expect(home()).toBe("");
 });
+
+it("asks where the school is, and keeps that among the unsaved changes", async () => {
+  vi.mocked(saveStudentProfile).mockResolvedValue(PROFILE_SAVED);
+  const user = userEvent.setup();
+  render(
+    <StudentProfileForm roll="2408001" audience="public" initial={initial} />,
+  );
+  await user.type(screen.getByLabelText("School location"), "Bogura");
+  expect(sessionStorage.getItem("mechowarts:profile:2408001")).toContain(
+    "schoolDistrict",
+  );
+  await user.click(screen.getByRole("button", { name: "Save profile" }));
+  expect(await screen.findByText(PROFILE_SAVED)).toBeTruthy();
+  expect(
+    vi.mocked(saveStudentProfile).mock.calls[0][1].get("schoolDistrict"),
+  ).toBe("Bogura");
+});

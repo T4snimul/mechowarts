@@ -114,7 +114,7 @@ async function load(roll: string, which?: SQL) {
     found = await read();
   }
   if (!found.length) return [];
-  const people = await peopleByRoll();
+  const people = await peopleByRoll(roll);
   const now = clock().getTime();
   return found.map((challenge) => seenBy(challenge, roll, people, now));
 }

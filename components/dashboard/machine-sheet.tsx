@@ -3,11 +3,13 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
+import { FoldHeader, foldTitleId, useFold } from "@/components/shared/fold";
 import ProgressTrack from "@/components/shared/progress-track";
 import type { Machine } from "@/lib/schedule/machines";
 import { cn } from "@/lib/utils";
-import { FoldHeader, foldTitleId, useFold } from "./fold";
 import { drawings } from "./machine-drawing";
+
+const FOLD = "today-machine";
 
 const count = (sum: { done: number; total: number }, unit: string) =>
   sum.done + " of " + sum.total + " " + unit;
@@ -20,7 +22,7 @@ export default function MachineSheet({ machine }: { machine: Machine }) {
   const [active, setActive] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   const list = useId();
-  const fold = useFold("machine");
+  const fold = useFold(FOLD, true);
   const Drawing = drawings[machine.level];
   const numbered = Drawing && machine.rows.some((row) => row.number !== null);
   const folds = !!Drawing && machine.rows.length > 1;
@@ -37,7 +39,7 @@ export default function MachineSheet({ machine }: { machine: Machine }) {
   );
   return (
     <section
-      aria-labelledby={foldTitleId("machine")}
+      aria-labelledby={foldTitleId(FOLD)}
       className="blueprint @container min-w-0 rounded-sm"
     >
       {/* The drawing stays in view while the parts scroll under it, unless the
@@ -52,7 +54,8 @@ export default function MachineSheet({ machine }: { machine: Machine }) {
       >
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-3">
           <FoldHeader
-            name="machine"
+            name={FOLD}
+            phones
             title={`Your ${machine.level} ${Drawing ? "machine" : "courses"}`}
             className="max-lg:w-full"
           />

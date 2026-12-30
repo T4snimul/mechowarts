@@ -524,12 +524,17 @@ const google = {
 
 it("greets with the Google photo and name, then the approved roll name", async () => {
   const values = greetingDb(approved);
+  // Anybody can type a roll, so a photo needs a browser that signed in with it.
+  state.clerk.mockResolvedValueOnce(google);
+  expect((await lookupRoll("2408001"))?.image).toBeNull();
+  state.jar.set("mechowarts-roll-welcome", approved.id);
   state.clerk.mockResolvedValueOnce(google);
   expect(await lookupRoll("2408001")).toEqual({
     next: "password",
     name: "Tanim",
     image: "photo",
   });
+  state.jar.clear();
   expect(values).toHaveBeenCalledWith(
     expect.objectContaining({ roll: expect.stringMatching(/^~[0-9a-f]{6}$/) }),
   );
@@ -563,7 +568,7 @@ it("knows who is new, who uses Google and whose series is missing", async () => 
   expect(await lookupRoll("2408001")).toEqual({
     next: "google",
     name: "Tanim",
-    image: "photo",
+    image: null,
   });
 });
 it("shows a pending name only to the browser that registered it", async () => {

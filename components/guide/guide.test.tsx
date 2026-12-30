@@ -79,10 +79,10 @@ it("names the guide and picks a hint from the address", () => {
 it("walks through a page once, then stays away", async () => {
   render(page());
   await wait();
-  expect(screen.getByRole("dialog", { name: "Find a classmate" })).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "Find a student" })).toBeTruthy();
   expect(screen.getByText("1 of 2")).toBeTruthy();
   await user().click(screen.getByRole("button", { name: "Next" }));
-  expect(screen.getByRole("dialog", { name: "Open a person" })).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "Get in touch" })).toBeTruthy();
   await user().click(screen.getByRole("button", { name: "Got it" }));
   expect(screen.queryByRole("dialog")).toBeNull();
   cleanup();

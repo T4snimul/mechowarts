@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
-import FoldSection from "@/components/dashboard/fold";
+import FoldSection from "@/components/shared/fold";
 import WarmLink from "@/components/shared/warm-link";
 import { Button } from "@/components/ui/button";
 import {
@@ -96,7 +96,8 @@ export default function ToSubmit({
   );
   return (
     <FoldSection
-      name="submissions"
+      name="today-submissions"
+      phones
       title="Submissions"
       note={all.length + " to submit"}
     >

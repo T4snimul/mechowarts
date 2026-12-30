@@ -18,6 +18,7 @@ import { CourseFields, readCourseFields, typeNames } from "./course-fields";
 import { stateLabels } from "./schedule-pickers";
 import SemesterState from "./semester-state";
 import ConfirmAction from "@/components/shared/confirm-action";
+import FoldSection from "@/components/shared/fold";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -303,10 +304,13 @@ export default function SemesterSetup({
           const courses = data.courses.filter((c) => c.type === type);
           return (
             !!courses.length && (
-              <div key={type} className="mt-2">
-                <h3 className="mb-3 text-base font-semibold">
-                  {type === "lab" ? "Sessionals" : "Theories"}
-                </h3>
+              <FoldSection
+                key={type}
+                name={"setup-" + type}
+                title={type === "lab" ? "Sessionals" : "Theories"}
+                note={counted(courses.length, "course")}
+                look="part"
+              >
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {courses.map((course) => (
                     <CourseCard
@@ -320,7 +324,7 @@ export default function SemesterSetup({
                     />
                   ))}
                 </div>
-              </div>
+              </FoldSection>
             )
           );
         })}

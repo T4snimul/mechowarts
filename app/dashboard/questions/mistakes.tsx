@@ -1,10 +1,10 @@
 "use client";
 
-import { useId } from "react";
 import ActionError from "@/components/schedule/action-error";
 import { useScheduleAction } from "@/components/schedule/use-schedule-action";
 import ConfirmAction from "@/components/shared/confirm-action";
 import EmptyNote from "@/components/shared/empty-note";
+import { ListSection } from "@/components/shared/list-row";
 import { Button } from "@/components/ui/button";
 import { undoFix } from "@/lib/questions/community";
 import { reasons, type Reason } from "@/lib/questions/marking";
@@ -24,7 +24,11 @@ export default function MistakeList({
   return (
     <>
       {here.length ? (
-        <Reported title={"Reported in " + title} questions={here} />
+        <Reported
+          fold="mistakes-here"
+          title={"Reported in " + title}
+          questions={here}
+        />
       ) : (
         <EmptyNote title="No reports in this course">
           If a question looks wrong, report it from its page. Another student
@@ -32,16 +36,19 @@ export default function MistakeList({
         </EmptyNote>
       )}
       <Reported
+        fold="mistakes-elsewhere"
         title="Reported in your other courses"
         questions={open.filter((question) => question.code !== code)}
         named
       />
       <Changes
+        fold="mistakes-fixed"
         title="Fixed lately"
         changes={fixes.filter((fix) => fix.fixed)}
       />
       {/* Only for whoever looks after the course, who can undo them. */}
       <Changes
+        fold="mistakes-changed"
         title="Changed lately"
         changes={fixes.filter((fix) => !fix.fixed)}
       />
@@ -51,60 +58,59 @@ export default function MistakeList({
 
 function Reported({
   title,
+  fold,
   questions,
   named,
 }: {
   title: string;
+  /** The name of this part among the folds. */
+  fold: string;
   questions: Mistakes["open"];
   /** Says which course each one is from. */
   named?: boolean;
 }) {
-  const heading = useId();
   if (!questions.length) return null;
   return (
-    <section aria-labelledby={heading} className="grid grid-cols-1 gap-3">
-      <h2 id={heading} className="text-section">
-        {title}
-      </h2>
-      <ul className="border-line divide-line divide-y border-y">
-        {questions.map(({ id, body, course, reasons: wrong, yours }) => (
-          <li
-            key={id}
-            className="hover:bg-muted relative grid gap-1 py-4 lg:px-2"
-          >
-            <Gist id={id} body={body} />
-            <p className="text-muted-foreground text-sm">
-              {[
-                named && course,
-                ...wrong.map((reason) => reasons[reason as Reason]),
-                yours && "Reported by you",
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ListSection title={title} fold={fold} note={String(questions.length)}>
+      {questions.map(({ id, body, course, reasons: wrong, yours }) => (
+        <li
+          key={id}
+          className="hover:bg-muted relative grid gap-1 py-4 lg:px-2"
+        >
+          <Gist id={id} body={body} />
+          <p className="text-muted-foreground text-sm">
+            {[
+              named && course,
+              ...wrong.map((reason) => reasons[reason as Reason]),
+              yours && "Reported by you",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </li>
+      ))}
+    </ListSection>
   );
 }
 
 type Change = Mistakes["fixes"][number];
 
-function Changes({ title, changes }: { title: string; changes: Change[] }) {
-  const heading = useId();
+function Changes({
+  title,
+  fold,
+  changes,
+}: {
+  title: string;
+  fold: string;
+  changes: Change[];
+}) {
   if (!changes.length) return null;
   return (
-    <section aria-labelledby={heading} className="grid grid-cols-1 gap-3">
-      <h2 id={heading} className="text-section">
-        {title}
-      </h2>
-      <ul className="border-line divide-line divide-y border-y">
-        {changes.map((change) => (
-          <Changed key={change.id} change={change} />
-        ))}
-      </ul>
-    </section>
+    <ListSection title={title} fold={fold} note={String(changes.length)}>
+      {changes.map((change) => (
+        <Changed key={change.id} change={change} />
+      ))}
+    </ListSection>
   );
 }
 

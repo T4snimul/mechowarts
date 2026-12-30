@@ -1,6 +1,13 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { BookOpen, KeyRound, LogIn, ShieldCheck, UserPlus } from "lucide-react";
+import {
+  BookOpen,
+  KeyRound,
+  LogIn,
+  ShieldCheck,
+  UserPlus,
+  UserRound,
+} from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -14,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { SheetFooter } from "@/components/ui/sheet";
 import NewPasswordForm from "@/components/new-password-form";
 import FilterPills from "@/components/shared/filter-pills";
+import FoldSection, { FoldAll } from "@/components/shared/fold";
 import PersonCard from "@/components/shared/person-card";
 import PersonDetails from "@/components/shared/person-details";
 import TeacherAvatar from "@/components/schedule/teacher-avatar";
@@ -28,10 +36,14 @@ import { resetRollPassword } from "@/lib/roll-actions";
 import { ADMIN_PASSWORD_LENGTH, isWaiting } from "@/lib/roll-rules";
 import type { OpenSale } from "@/lib/notes/buyers";
 import { placeOf } from "@/lib/schedule/groups";
-import { listed } from "@/lib/schedule/names";
+import { counted, listed } from "@/lib/schedule/names";
 import type { Placement, RoleAssignment } from "@/lib/schedule/types";
 import type { RegisteredUser } from "@/lib/student-directory";
+import { genderNames } from "@/lib/gender";
 import RollReview from "./roll-review";
+import StudentGender from "./student-gender";
+
+const seriesFold = (code: string) => "users-" + code;
 
 function signIn(user: RegisteredUser) {
   if (!user.account) return "Google";
@@ -83,6 +95,17 @@ export default function Users({
   const codes = [...new Set(known.map((user) => user.roll.slice(0, 2)))]
     .sort()
     .reverse();
+  // Who looks for somebody sees them at once, not behind a folded series.
+  const folds = codes.length > 1 && !words && !series;
+  const cards = (some: RegisteredUser[]) => (
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
+      {some.map((user) => (
+        <li key={user.roll} className="min-w-0">
+          {renderUser(user)}
+        </li>
+      ))}
+    </ul>
+  );
   const rolesOf = (roll: string) => [
     ...new Set(
       roles
@@ -104,11 +127,13 @@ export default function Users({
         </p>
       )}
       {!!pending.length && (
-        <section aria-labelledby="waiting-title">
-          <h2 id="waiting-title" className="text-section">
-            Waiting for approval
-          </h2>
-          <p className="text-muted-foreground mt-1 mb-4 text-base">
+        <FoldSection
+          name="users-waiting"
+          title="Waiting for approval"
+          note={counted(pending.length, "student")}
+          className="pt-0"
+        >
+          <p className="text-muted-foreground mb-4 text-base">
             Check the name and roll against the student’s ID before you approve.
           </p>
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
@@ -129,6 +154,7 @@ export default function Users({
                     </p>
                     <p className="text-muted-foreground text-sm tabular-nums">
                       {user.roll}
+                      {user.gender && ` · ${genderNames[user.gender]}`}
                     </p>
                   </div>
                 </div>
@@ -153,7 +179,7 @@ export default function Users({
               </li>
             ))}
           </ul>
-        </section>
+        </FoldSection>
       )}
       {children && (
         <div className="xl:col-start-2 xl:row-span-2 xl:row-start-1">
@@ -164,9 +190,12 @@ export default function Users({
         aria-labelledby="users-title"
         className="flex min-w-0 flex-col gap-4 xl:col-start-1"
       >
-        <h2 id="users-title" className="text-section">
-          Everyone with an account
-        </h2>
+        <div className="flex min-h-11 items-center justify-between gap-4">
+          <h2 id="users-title" className="text-section">
+            Everyone with an account
+          </h2>
+          {folds && <FoldAll names={codes.map(seriesFold)} />}
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <Input
             aria-label="Search users"
@@ -198,14 +227,23 @@ export default function Users({
             {notice}
           </p>
         )}
-        {rows.length ? (
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
-            {rows.map((user) => (
-              <li key={user.roll} className="min-w-0">
-                {renderUser(user)}
-              </li>
-            ))}
-          </ul>
+        {folds ? (
+          codes.map((code) => {
+            const some = rows.filter((user) => user.roll.startsWith(code));
+            return (
+              <FoldSection
+                key={code}
+                name={seriesFold(code)}
+                title={code + " Series"}
+                note={counted(some.length, "student")}
+                look="part"
+              >
+                {cards(some)}
+              </FoldSection>
+            );
+          })
+        ) : rows.length ? (
+          cards(rows)
         ) : (
           <p className="text-muted-foreground border-line border-y py-6 text-base">
             {known.length ? "No matching users." : "No accounts yet."}
@@ -291,8 +329,20 @@ export default function Users({
               label: "Role",
               text: duties.join(". ") || "Student",
             },
+            ...(admin
+              ? []
+              : [
+                  {
+                    icon: UserRound,
+                    label: "Gender",
+                    text: user.gender
+                      ? genderNames[user.gender]
+                      : "Not known yet",
+                  },
+                ]),
           ]}
         />
+        {admin && <StudentGender roll={roll} gender={user.gender} />}
         <SheetFooter className="grid empty:hidden sm:grid-cols-2 [&_button]:w-full">
           {admin && (
             <PlaceStudent

@@ -28,6 +28,7 @@ const session = (): FocusSession & { roll: string; manual: boolean } => ({
   minutes: 25,
   endsAt: new Date(Date.now() + 20 * 60_000),
   pausedMs: null,
+  extra: 0,
   open: false,
   manual: false,
 });
@@ -121,9 +122,18 @@ it("asks before it stops, then shows the time that was counted", async () => {
 it("counts a break too, which can end early", async () => {
   useFocus.setState({ session: null, breakEndsAt: Date.now() + 300_000 });
   render(page);
-  expect(await screen.findByText("Short break")).toBeTruthy();
+  expect(await screen.findByText("Break")).toBeTruthy();
   await userEvent.click(button(/End break/));
   expect(box()).toBeNull();
+});
+
+it("counts up in extra time", async () => {
+  const late = { minutes: 35, extra: 10 };
+  const endsAt = new Date(Date.now() + 7.5 * 60_000);
+  useFocus.setState({ session: { ...session(), ...late, endsAt } });
+  render(page);
+  expect(await screen.findByText("Extra time")).toBeTruthy();
+  expect(screen.getByRole("timer").textContent).toMatch(/^\+02:3\d$/);
 });
 
 it("moves with the arrow keys and by dragging", async () => {

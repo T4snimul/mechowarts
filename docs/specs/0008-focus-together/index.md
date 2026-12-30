@@ -37,9 +37,10 @@ Fast
 
 ## Data
 
-| Table            | Change                                 | Rules                                                                   |
-| ---------------- | -------------------------------------- | ----------------------------------------------------------------------- |
-| `focus_sessions` | `open`, no unless the student chose it | `minutes` may be anything from 5 to 50, because a joined one is shorter |
+| Table            | Change                                 | Rules                                                                                                                                                                   |
+| ---------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `focus_sessions` | `open`, no unless the student chose it | `minutes` may be anything from 5 to 50, because a joined one is shorter                                                                                                 |
+| `focus_sessions` | `extra`, 0 unless the student chose it | Minutes to go on after the time is up. `minutes` and `ends_at` include them while it runs, so it ends without anybody. The end that others see and join is without them |
 
 ## Actions
 

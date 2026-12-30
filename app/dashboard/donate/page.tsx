@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Check, Palette, Sparkles, Vote, type LucideIcon } from "lucide-react";
 import { badgeIcons } from "@/components/shared/badge-icons";
+import FoldSection, { FoldAll } from "@/components/shared/fold";
 import { ListSection } from "@/components/shared/list-row";
 import PageHeader from "@/components/shared/page-header";
 import ProgressTrack from "@/components/shared/progress-track";
@@ -77,10 +78,10 @@ export default async function DonatePage() {
 
       {!!data.own.length && <Own rows={data.own} />}
 
-      <section aria-labelledby="perks" className="grid gap-4">
-        <h2 id="perks" className="text-section">
-          {data.perks ? "Yours, with our thanks" : "What you get"}
-        </h2>
+      <FoldSection
+        name="donate-perks"
+        title={data.perks ? "Yours, with our thanks" : "What you get"}
+      >
         <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
           {perks.map(({ icon: Icon, name, text, own }) => (
             <li key={name} className="flex gap-3">
@@ -103,13 +104,16 @@ export default async function DonatePage() {
             </li>
           ))}
         </ul>
-      </section>
+      </FoldSection>
 
       <section aria-labelledby="services" className="grid gap-3">
         <div className="grid gap-1" data-guide="services">
-          <h2 id="services" className="text-section">
-            What the app runs on
-          </h2>
+          <div className="flex items-center justify-between gap-4">
+            <h2 id="services" className="text-section">
+              What the app runs on
+            </h2>
+            <FoldAll names={services.map(serviceFold)} />
+          </div>
           <p className="text-muted-foreground max-w-prose text-base">
             All of it together would cost about {taka(all("month"))} a month and{" "}
             {taka(all("year"))} a year.{" "}
@@ -120,38 +124,39 @@ export default async function DonatePage() {
         </div>
         <ul className="border-line divide-line divide-y border-y">
           {services.map((service) => (
-            <li
-              key={service.id}
-              className="grid gap-x-12 gap-y-6 py-6 lg:grid-cols-2"
-            >
-              <div className="flex flex-col gap-4">
-                <div>
-                  <h3 className="text-base font-semibold">{service.name}</h3>
+            <li key={service.id} className="py-2">
+              <FoldSection
+                name={serviceFold(service)}
+                title={service.name}
+                look="part"
+                className="grid gap-x-12 gap-y-6 pt-0 pb-4 lg:grid-cols-2"
+              >
+                <div className="flex flex-col gap-4">
                   <p className="text-muted-foreground text-base">
                     {service.does}
                   </p>
-                </div>
-                <Suspense fallback={<Skeleton className="h-16 w-full" />}>
-                  <Meters
-                    usage={loadUsage(service.id)}
-                    period={service.period}
-                  />
-                </Suspense>
-                <p className="text-base">{service.full}</p>
-              </div>
-              <ul className="grid content-start gap-6">
-                {upgrades
-                  .filter((upgrade) => upgrade.service === service.id)
-                  .map((upgrade) => (
-                    <UpgradeItem
-                      key={upgrade.id}
-                      upgrade={upgrade}
-                      data={data}
-                      first={upgrade === next && !!data.votes[upgrade.id]}
-                      paid={paid.includes(upgrade.id)}
+                  <Suspense fallback={<Skeleton className="h-16 w-full" />}>
+                    <Meters
+                      usage={loadUsage(service.id)}
+                      period={service.period}
                     />
-                  ))}
-              </ul>
+                  </Suspense>
+                  <p className="text-base">{service.full}</p>
+                </div>
+                <ul className="grid content-start gap-6">
+                  {upgrades
+                    .filter((upgrade) => upgrade.service === service.id)
+                    .map((upgrade) => (
+                      <UpgradeItem
+                        key={upgrade.id}
+                        upgrade={upgrade}
+                        data={data}
+                        first={upgrade === next && !!data.votes[upgrade.id]}
+                        paid={paid.includes(upgrade.id)}
+                      />
+                    ))}
+                </ul>
+              </FoldSection>
             </li>
           ))}
         </ul>
@@ -175,7 +180,7 @@ export default async function DonatePage() {
       </section>
 
       {!!data.costs.length && (
-        <ListSection title="Where the money went">
+        <ListSection title="Where the money went" fold="donate-costs">
           {data.costs.map(({ id, upgrade, amount, createdAt }) => (
             <li
               key={id}
@@ -194,10 +199,11 @@ export default async function DonatePage() {
       )}
 
       {people > 0 && (
-        <section aria-labelledby="donors" className="grid gap-2">
-          <h2 id="donors" className="text-section">
-            Thank you
-          </h2>
+        <FoldSection
+          name="donate-donors"
+          title="Thank you"
+          note={counted(people, "person", "people")}
+        >
           <p className="max-w-prose text-base wrap-anywhere">
             {listed([
               ...data.donors,
@@ -210,7 +216,7 @@ export default async function DonatePage() {
             ])}
             .
           </p>
-        </section>
+        </FoldSection>
       )}
 
       {work && (
@@ -231,6 +237,8 @@ export default async function DonatePage() {
   );
 }
 
+const serviceFold = ({ id }: (typeof services)[number]) => "donate-" + id;
+
 /** What a donor gets. The links are for whoever has it. */
 const perks: {
   icon: LucideIcon;
@@ -247,7 +255,7 @@ const perks: {
     icon: badgeIcons.supporter,
     name: "The Supporter badge",
     text: "On your profile, and with your name on People.",
-    own: { label: "See your badges", href: "/dashboard/profile#badges-title" },
+    own: { label: "See your badges", href: "/dashboard/profile#badges" },
   },
   {
     icon: Palette,
@@ -332,7 +340,11 @@ const states = {
 
 function Own({ rows }: { rows: Donations["own"] }) {
   return (
-    <ListSection title="Your donations">
+    <ListSection
+      title="Your donations"
+      fold="donate-own"
+      note={counted(rows.length, "donation")}
+    >
       {rows.map(({ id, amount, trxId, state, at }) => (
         <li
           key={id}

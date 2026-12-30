@@ -122,7 +122,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: '[data-guide="dial"]',
       title: "Turn it to set the time",
-      text: "One mark is a minute. Two turns give two hours. Pick a course above, and your time is added to it.",
+      text: "One mark is a minute. Two turns give two hours. Break turns it to your next break, and Extra lets the timer go on when your time is up.",
     },
     {
       target: 'button[aria-label="Who can join"]',
@@ -311,13 +311,18 @@ export const guides: Record<string, GuideStep[]> = {
   Students: [
     {
       target: search,
-      title: "Find a classmate",
-      text: "Search by name, roll or blood group. Only students who share their profile are here, but everyone is in Chat.",
+      title: "Find a student",
+      text: "Search by name, roll or school. Only your friends and students who share their profile are here, but everyone is in Chat.",
+    },
+    {
+      target: '[data-guide="filters"]',
+      title: "Show only some",
+      text: "Choose a series, or filter by blood group, hometown and where they studied.",
     },
     {
       target: person,
-      title: "Open a person",
-      text: "See what they share with you, and message them.",
+      title: "Get in touch",
+      text: "Message them, or open their WhatsApp or Facebook. Students of other series can become your friends.",
     },
   ],
   Teachers: [
@@ -394,7 +399,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: '[data-guide="audience"]',
       title: "You decide who sees you",
-      text: "Choose Only me to stay off the Students page.",
+      text: "Choose Only me to stay off the Students page. Only your friends still find you there.",
     },
     {
       target: '[data-guide="badges"]',
@@ -485,13 +490,17 @@ const hints: Record<string, string[]> = {
     "Only you can see the marks you add.",
   ],
   People: [
-    "Search a blood group to find students who share it.",
-    "Tap a person to see how to reach them.",
+    "Filter Students by blood group to find who can donate.",
+    "Tap a teacher to see how to reach them.",
+    "Add students of other series as friends, on their card in Students.",
     "Search a company on the Alumni map to find a graduate who works there.",
     "Your series has its own album in Memories. Only your series can see it.",
     "Donate, under More in People, shows what the app costs to run.",
   ],
-  Chat: ["Make a group for your lab team or project."],
+  Chat: [
+    "Make a group for your lab team or project.",
+    "Open a chat with a senior and press Send intro to introduce yourself.",
+  ],
   Profile: [
     "You can share each detail with a different group of people.",
     "Choose which stats stay in the menu with the sliders beside dark mode.",

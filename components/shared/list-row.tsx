@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import FoldSection from "@/components/shared/fold";
 import WarmLink from "@/components/shared/warm-link";
 import { cn } from "@/lib/utils";
 
@@ -64,15 +65,30 @@ export default function ListRow({
 
 export function ListSection({
   title,
+  fold,
+  note,
   children,
 }: {
   title: string;
+  /** Its name among the folds, when it can grow long. */
+  fold?: string;
+  /** Stands beside the title while it is folded. */
+  note?: string;
   children: ReactNode;
 }) {
+  const list = (
+    <ul className="border-line divide-line divide-y border-y">{children}</ul>
+  );
+  if (fold)
+    return (
+      <FoldSection name={fold} title={title} note={note}>
+        {list}
+      </FoldSection>
+    );
   return (
     <section aria-label={title} className="grid gap-3">
       <h2 className="text-section">{title}</h2>
-      <ul className="border-line divide-line divide-y border-y">{children}</ul>
+      {list}
     </section>
   );
 }

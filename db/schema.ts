@@ -690,6 +690,8 @@ export const rollAccounts = pgTable(
       .references(() => series.code),
     fullName: varchar("full_name", { length: 100 }).notNull(),
     passwordHash: text("password_hash").notNull(),
+    /** What they said when they asked for it. An approval copies it to the profile. */
+    gender: text("gender").$type<import("@/lib/gender").Gender>(),
     approvedBy: text("approved_by"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
@@ -700,6 +702,7 @@ export const rollAccounts = pgTable(
       "roll_matches_series",
       sql`${t.roll} ~ '^[0-9]{2}08[0-9]{3}$' and left(${t.roll},2)=${t.seriesCode}`,
     ),
+    check("roll_gender", sql`${t.gender} in ('male','female')`),
   ],
 );
 export const studentProfileFields = pgTable(
@@ -746,6 +749,37 @@ export const studentPresence = pgTable("student_presence", {
   seenAt: timestamp("seen_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+/** Two students of different series. There is one row for the two of them. */
+export const friendships = pgTable(
+  "friendships",
+  {
+    fromRoll: varchar("from_roll", { length: 7 }).notNull(),
+    toRoll: varchar("to_roll", { length: 7 }).notNull(),
+    state: text("state")
+      .$type<import("@/lib/friends/rules").FriendRow["state"]>()
+      .default("sent")
+      .notNull(),
+    /** Who asked took it back after a no they do not know about. */
+    withdrawn: boolean("withdrawn").default(false).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.fromRoll, t.toRoll] }),
+    uniqueIndex("friendships_pair").on(
+      sql`least(${t.fromRoll}, ${t.toRoll})`,
+      sql`greatest(${t.fromRoll}, ${t.toRoll})`,
+    ),
+    index("friendships_to").on(t.toRoll),
+    check("friendships_two", sql`${t.fromRoll} <> ${t.toRoll}`),
+    check(
+      "friendships_state",
+      sql`${t.state} in ('sent','accepted','declined')`,
+    ),
+  ],
+);
+
 export const chatGroups = pgTable("chat_groups", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: varchar("name", { length: 64 }).notNull(),
@@ -773,6 +807,11 @@ export const focusSessions = pgTable(
     minutes: integer("minutes").notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }),
     pausedMs: integer("paused_ms"),
+    /**
+     * Minutes the timer may go on after its time is up. While it runs, both
+     * `minutes` and `endsAt` include them, so it ends by itself after them.
+     */
+    extra: integer("extra").default(0).notNull(),
     /** Their series sees it while it runs, and can join it. */
     open: boolean("open").default(false).notNull(),
     /** Typed in by the student. It counts as study time, but earns no XP. */
@@ -785,6 +824,7 @@ export const focusSessions = pgTable(
       "focus_duration",
       sql`${t.minutes} between 1 and 480 and ((${t.endsAt} is null) <> (${t.pausedMs} is null))`,
     ),
+    check("focus_extra", sql`${t.extra} between 0 and 60`),
   ],
 );
 /** Topics that have paid their XP. No link to the course, so XP outlives it. */

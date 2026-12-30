@@ -12,6 +12,7 @@ import {
   UserRoundCog,
 } from "lucide-react";
 import { setGuides, useGuides } from "@/components/guide/store";
+import FoldSection from "@/components/shared/fold";
 import { Switch } from "@/components/ui/switch";
 import { useHydrated } from "@/lib/use-hydrated";
 import type { CalendarSetting } from "@/lib/google-calendar/data";
@@ -51,10 +52,7 @@ export default function ProfileSettings({
   const clerk = useClerk();
   const [pending, start] = useTransition();
   return (
-    <section aria-labelledby="settings-title" data-guide="settings">
-      <h2 id="settings-title" className="text-section mb-2">
-        Settings
-      </h2>
+    <FoldSection name="profile-settings" title="Settings" guide="settings">
       <ul className="border-line divide-line divide-y border-y">
         <li>
           <label className={row + " cursor-pointer"}>
@@ -143,6 +141,6 @@ export default function ProfileSettings({
           </SignOut>
         </li>
       </ul>
-    </section>
+    </FoldSection>
   );
 }

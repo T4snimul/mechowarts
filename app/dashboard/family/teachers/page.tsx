@@ -15,6 +15,8 @@ const contacts = new Map(
 const teachers = faculty
   .filter((t) => t.department === "MTE")
   .map((t) => ({ ...t, ...contacts.get(t.profile) }));
+// RUET lists who leads the department on its own page, not beside the rank.
+const HEAD = { title: "Head", profile: "https://www.ruet.ac.bd/mfa_mte" };
 const ranks = [
   "Professor",
   "Associate Professor",
@@ -27,6 +29,10 @@ const groups = [...new Set(teachers.map((t) => t.designation))].sort((a, b) => {
   return order(a) - order(b) || a.localeCompare(b);
 });
 
+/** "Head, Associate Professor" */
+const rankOf = (t: { profile: string; designation: string }) =>
+  (t.profile === HEAD.profile ? HEAD.title + ", " : "") + t.designation;
+
 export default async function FamilyTeachersPage() {
   await requireStudent();
   if ((await getStudentSession())?.pendingApproval) return null;
@@ -36,19 +42,24 @@ export default async function FamilyTeachersPage() {
       <Directory
         label="teachers"
         placeholder="Search teachers"
-        groups={groups.map((role) => ({
+        // The head is a teacher of a rank too, and is in both.
+        groups={[HEAD.title, ...groups].map((role) => ({
           title: role,
           members: teachers
-            .filter((t) => t.designation === role)
+            .filter((t) =>
+              role === HEAD.title
+                ? t.profile === HEAD.profile
+                : t.designation === role,
+            )
             .map((t) => ({
               id: t.profile,
               name: t.fullName,
-              keywords: [t.designation, t.office, t.phone, t.email],
+              keywords: [rankOf(t), t.office, t.phone, t.email],
               card: (
                 <PersonCard
                   name={t.fullName}
                   photo={t.photo}
-                  detail={t.designation}
+                  detail={rankOf(t)}
                   actions={
                     <Button asChild variant="outline">
                       <a href={t.profile} target="_blank" rel="noreferrer">

@@ -272,7 +272,7 @@ export async function loadResults(
       .from(championshipQuestions)
       .innerJoin(questions, eq(questions.id, championshipQuestions.questionId))
       .where(eq(championshipQuestions.championshipId, id)),
-    studentDirectory(),
+    studentDirectory(roll),
     openCourses(access),
   ]);
   const own = entries.find((entry) => entry.roll === roll);

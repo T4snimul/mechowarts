@@ -19,8 +19,10 @@ afterEach(cleanup);
 it("groups MTE teachers by rank with contacts matched by RUET profile", async () => {
   render(await Teachers());
   expect(
-    screen.getAllByRole("region").map((s) => s.getAttribute("aria-label")),
-  ).toEqual(["Associate Professor", "Assistant Professor", "Lecturer"]);
+    screen
+      .getAllByRole("region")
+      .map((s) => within(s).getByRole("heading").textContent),
+  ).toEqual(["Head", "Associate Professor", "Assistant Professor", "Lecturer"]);
   const roster = faculty.filter((t) => t.department === "MTE");
   expect(directory.members).toHaveLength(roster.length);
   for (const teacher of roster) {
@@ -41,4 +43,19 @@ it("groups MTE teachers by rank with contacts matched by RUET profile", async ()
     expect(card.getByText(contact.office || "Office not listed")).toBeTruthy();
     fireEvent.click(card.getByRole("button", { name: "Close" }));
   }
+});
+
+it("has the head of the department under Head and under their rank", async () => {
+  render(await Teachers());
+  for (const name of ["Head", "Associate Professor"])
+    expect(
+      within(screen.getByRole("region", { name })).getByText("Md. Firoj Ali"),
+    ).toBeTruthy();
+  const head = within(screen.getByRole("region", { name: "Head" }));
+  expect(head.getAllByRole("listitem")).toHaveLength(1);
+  // Counted once, though there are two cards.
+  fireEvent.change(screen.getByRole("searchbox"), {
+    target: { value: "firoj" },
+  });
+  expect(screen.getByRole("status").textContent).toBe("1 match");
 });

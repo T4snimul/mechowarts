@@ -6,6 +6,8 @@ import { useState } from "react";
 import ConfirmAction from "@/components/shared/confirm-action";
 import PageHeader from "@/components/shared/page-header";
 import FilterPills from "@/components/shared/filter-pills";
+import FoldSection, { FoldAll } from "@/components/shared/fold";
+import { foldName } from "@/components/shared/fold-cookie";
 import PersonCard from "@/components/shared/person-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +19,7 @@ import {
 } from "@/lib/schedule/actions";
 import ActionError from "@/components/schedule/action-error";
 import { useScheduleAction } from "@/components/schedule/use-schedule-action";
+import { counted } from "@/lib/schedule/names";
 import ProfilePicker from "./profile-picker";
 
 export type DirectoryEntry = {
@@ -29,6 +32,9 @@ export type DirectoryEntry = {
 };
 
 const profiles = new Map(faculty.map((p) => [p.profile, p]));
+const departmentFold = (department: string) =>
+  foldName("course teachers", department || "none");
+
 export default function TeacherDirectory({
   directory,
   canEdit,
@@ -49,6 +55,14 @@ export default function TeacherDirectory({
   );
   const missing = found.filter((t) => !profiles.has(t.ruetProfile ?? ""));
   const rows = unlinked ? missing : found;
+  const departmentOf = (t: DirectoryEntry) =>
+    profiles.get(t.ruetProfile ?? "")?.department ?? "";
+  // Those without a profile have no department, and come last.
+  const departments = [...new Set(rows.map(departmentOf))].sort(
+    (a, b) => Number(!a) - Number(!b) || a.localeCompare(b),
+  );
+  // Who looks for somebody sees them at once, not behind a folded part.
+  const folds = departments.length > 1 && !search.trim();
   return (
     <section className="flex flex-col gap-6">
       <PageHeader
@@ -96,8 +110,36 @@ export default function TeacherDirectory({
           </p>
         )}
       </div>
+      {folds ? (
+        <div className="flex flex-col gap-4">
+          <FoldAll
+            names={departments.map(departmentFold)}
+            className="-my-4 self-end"
+          />
+          {departments.map((department) => {
+            const some = rows.filter((t) => departmentOf(t) === department);
+            return (
+              <FoldSection
+                key={department}
+                name={departmentFold(department)}
+                title={department || "Without a RUET profile"}
+                note={counted(some.length, "teacher")}
+              >
+                {cards(some)}
+              </FoldSection>
+            );
+          })}
+        </div>
+      ) : (
+        cards(rows)
+      )}
+    </section>
+  );
+
+  function cards(some: DirectoryEntry[]) {
+    return (
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3">
-        {rows.map((t) => {
+        {some.map((t) => {
           const profile = profiles.get(t.ruetProfile ?? "");
           return (
             <li key={t.name} className="min-w-0">
@@ -133,8 +175,8 @@ export default function TeacherDirectory({
           );
         })}
       </ul>
-    </section>
-  );
+    );
+  }
 
   function editForm(t: DirectoryEntry) {
     return (

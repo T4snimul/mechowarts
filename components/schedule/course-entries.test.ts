@@ -90,7 +90,7 @@ it("finds a topic with its questions and slides", () => {
   expect(found[2].detail).toBe("Slides · Dr. Rahman · Slip of a motor");
   expect(found[2]).toHaveProperty(
     "url",
-    "https://drive.google.com/file/d/1QEgOgQwAcAjjdEn4H33/preview",
+    "https://drive.google.com/file/d/1QEgOgQwAcAjjdEn4H33/view",
   );
 });
 

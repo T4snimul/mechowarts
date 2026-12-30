@@ -1,9 +1,11 @@
+import ResourceLink from "@/components/shared/resource-link";
 import Link from "next/link";
 import { ArrowLeft, BookOpen, Link2, Play, Presentation } from "lucide-react";
 import PersonAvatar from "@/components/schedule/teacher-avatar";
 import { ListSection } from "@/components/shared/list-row";
 import PageHeader from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { drivePreviewUrl } from "@/lib/schedule/drive";
 import type { NoteView } from "@/lib/notes/data";
 import { isVideo, pagesText, taka } from "@/lib/notes/words";
 import type { CourseOption } from "@/lib/schedule/curriculum";
@@ -45,11 +47,16 @@ export default function NotePage({
         actions={
           <>
             {note.driveUrl && (
-              <Button asChild data-guide="open-note">
-                <a href={note.driveUrl} target="_blank" rel="noreferrer">
-                  Open in Google Drive
-                </a>
-              </Button>
+              <ResourceLink
+                className={buttonVariants()}
+                data-guide="open-note"
+                fileTitle={note.title}
+                href={note.driveUrl}
+              >
+                {drivePreviewUrl(note.driveUrl)
+                  ? "Preview notes"
+                  : "Open in Google Drive"}
+              </ResourceLink>
             )}
             {(note.mine || note.admin) && (
               <OwnerTools note={note} courses={courses} back={back} />
@@ -180,14 +187,13 @@ export default function NotePage({
                   return (
                     <li key={i}>
                       {link.url ? (
-                        <a
+                        <ResourceLink
+                          fileTitle={link.title}
                           href={link.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
                           className={row + " hover:bg-muted"}
                         >
                           {content}
-                        </a>
+                        </ResourceLink>
                       ) : (
                         <div className={row}>{content}</div>
                       )}

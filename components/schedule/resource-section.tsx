@@ -1,3 +1,4 @@
+import ResourceLink from "@/components/shared/resource-link";
 import ConfirmAction from "@/components/shared/confirm-action";
 import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 import {
@@ -153,15 +154,14 @@ export function ResourceRow({
     <li id={id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
       <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-1 py-1">
         {url ? (
-          <a
-            href={preview ?? url}
-            target="_blank"
-            rel="noreferrer"
+          <ResourceLink
+            fileTitle={title}
+            href={url}
             aria-label={(preview ? "Preview " : "Open ") + title}
             className="text-action text-base font-semibold wrap-anywhere hover:underline"
           >
             {title}
-          </a>
+          </ResourceLink>
         ) : (
           <p className="text-base font-semibold wrap-anywhere">{title}</p>
         )}

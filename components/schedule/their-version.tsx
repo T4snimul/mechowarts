@@ -1,3 +1,4 @@
+import ResourceLink from "@/components/shared/resource-link";
 /** What somebody else saved while this person was typing, in the same form. */
 export default function TheirVersion({
   kind,
@@ -22,15 +23,13 @@ export default function TheirVersion({
       </p>
       <p>
         {url ? (
-          <a
+          <ResourceLink
+            fileTitle={title}
             href={url}
-            target="_blank"
-            rel="noreferrer"
             className="text-action underline"
           >
             {title}
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
+          </ResourceLink>
         ) : (
           title
         )}

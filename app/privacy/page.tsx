@@ -249,8 +249,8 @@ export default function PrivacyPage() {
                   </li>
                   <li>
                     <strong>Google</strong> provides the sign-in, and will
-                    provide the class calendar. Slides and free notes open on
-                    Google Drive.
+                    provide the class calendar. Google Drive loads previews of
+                    slides, books and free notes when you open them.
                   </li>
                   <li>
                     <strong>Your browser’s maker</strong> delivers

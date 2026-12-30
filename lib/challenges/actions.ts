@@ -1,12 +1,14 @@
 "use server";
 import { and, count, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { visibleQuestion } from "@/lib/course-access/data";
 import { getScheduleDb } from "@/db";
 import {
   bellNews,
   challengePlayers,
   challenges,
   mockTests,
+  questions,
   questionTries,
 } from "@/db/schema";
 import { clock } from "@/lib/clock";
@@ -178,6 +180,17 @@ export async function startChallenge(id: string) {
       if (entry.test) return { test: entry.test.id };
       if (settled || state !== "waiting")
         throw new ActionError("This challenge is over.", true);
+      const gate = visibleQuestion(access);
+      if (gate) {
+        const open = await tx
+          .select({ id: questions.id })
+          .from(questions)
+          .where(and(inArray(questions.id, row.questions), gate));
+        if (open.length !== row.questions.length)
+          throw new ActionError(
+            "Unlock this course before joining this challenge.",
+          );
+      }
       await oneTestAtATime(tx, roll);
       const now = clock();
       const items = row.questions.map((question) => ({

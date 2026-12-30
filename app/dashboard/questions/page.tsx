@@ -1,3 +1,5 @@
+import { unlocked } from "@/lib/course-access/data";
+import { checkoutHref, FREE_THEORY_LESSONS } from "@/lib/course-access/rules";
 import Form from "next/form";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -676,8 +678,7 @@ async function Bank({
   if (!courses.length)
     return (
       <EmptyNote level="h1" title="No questions yet">
-        You practise the questions of your own semester. They appear here once
-        your semester is set up and someone adds them.
+        Questions appear here once someone adds them.
       </EmptyNote>
     );
   const course = params.course
@@ -694,8 +695,7 @@ async function Bank({
           </Button>
         }
       >
-        You practise the questions of your own semester. This course is not in
-        it, or nobody has added questions yet.
+        Choose a course that has questions in the bank.
       </EmptyNote>
     );
   const { code } = course;
@@ -725,9 +725,10 @@ async function Bank({
   // The lessons were a view of this page before.
   if (params.view === "lessons") redirect(lessonsHref(course));
   const yours = params.view === "yours";
-  const [questions, tests] = await Promise.all([
+  const [questions, tests, full] = await Promise.all([
     courseQuestions(access, code),
     yours ? listMocks(access) : [],
+    unlocked(access, code),
   ]);
   const { topics, rows } = questions;
   const papers = papersOf(rows);
@@ -762,6 +763,12 @@ async function Bank({
         <CoursePicker courses={courses} course={code} view={view} />
         <SearchBox course={code} />
       </div>
+      {!full &&
+        (questions.hasLockedQuestions || toLearn > FREE_THEORY_LESSONS) && (
+          <Link href={checkoutHref(code)} className="section-link w-fit">
+            Unlock the full {code} question bank{toLearn ? " and lessons" : ""}
+          </Link>
+        )}
       <div className="grid gap-5">
         <PageHeader
           title={

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import ActionError from "@/components/schedule/action-error";
@@ -54,7 +55,7 @@ export default function AdminWork({
         </h2>
         <p className="text-muted-foreground max-w-prose text-base">
           {waiting.length
-            ? `${counted(waiting.length, "donation")} to check. ${
+            ? `${counted(waiting.length, "payment")} to check. ${
                 autoVerify && !waiting.some(confirmed)
                   ? "No bKash message with the same transaction ID and amount has arrived."
                   : "Each one waits for your approval."
@@ -62,6 +63,9 @@ export default function AdminWork({
             : "Nothing to check. Only you see this part, while admin editing is on."}
         </p>
       </div>
+      <Link href="/dashboard/course-access" className="section-link w-fit">
+        Course prices and discount codes
+      </Link>
       <AutoVerify on={autoVerify} />
       {!!waiting.length && (
         <ul className="border-line divide-line divide-y border-y">
@@ -77,7 +81,7 @@ export default function AdminWork({
         {!!messages.length && (
           <Fold title={`Money nobody has written down (${messages.length})`}>
             <p className="text-muted-foreground max-w-prose pb-3 text-base">
-              It arrived in bKash, but no donation has its transaction ID. When
+              It arrived in bKash, but no payment has its transaction ID. When
               it matches one above that has a typing mistake, press It arrived
               there.
             </p>
@@ -133,8 +137,8 @@ function AutoVerify({ on: saved }: { on: boolean }) {
           Auto verification
           <span className="text-muted-foreground block text-sm">
             {on
-              ? "A donation counts as soon as a bKash message proves it."
-              : "Every donation waits for your approval, also when a bKash message proves it."}
+              ? "A payment counts as soon as a bKash message proves it."
+              : "Every payment waits for your approval, also when a bKash message proves it."}
           </span>
         </span>
         <Switch
@@ -182,7 +186,7 @@ function Waiting({ row }: { row: DonationWork["waiting"][number] }) {
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 lg:px-2">
       <div className="min-w-0 flex-1 basis-64 wrap-anywhere">
         <p className="text-base font-semibold tabular-nums">
-          {taka(amount)} from {name}
+          {taka(amount)} from {name} · {row.course ?? "Donation"}
         </p>
         <p className="text-muted-foreground text-sm tabular-nums">
           {roll}, {trxId}, {when(at)}
@@ -192,14 +196,17 @@ function Waiting({ row }: { row: DonationWork["waiting"][number] }) {
         ) : (
           poisha !== null && (
             <p className="text-danger text-base">
-              bKash says {taka(poisha / 100)}. That amount will count.
+              bKash says {taka(poisha / 100)}.{" "}
+              {row.course
+                ? "Check the course price before approving."
+                : "That amount will count."}
             </p>
           )
         )}
       </div>
       <div className="flex flex-wrap gap-2">
         <ConfirmAction
-          title="This donation did not arrive?"
+          title="This payment did not arrive?"
           description={`Look for ${trxId} in the bKash app first. ${name} is told that we did not find it, and can send it again.`}
           confirm="Not found"
           onConfirm={() => decide(false)}
@@ -230,7 +237,7 @@ function Decided({ row }: { row: DonationWork["decided"][number] }) {
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
       <div className="min-w-0 flex-1 basis-64 text-base">
-        {taka(row.amount)} from {row.name}
+        {taka(row.amount)} from {row.name} · {row.course ?? "Donation"}
         <span className="text-muted-foreground block text-sm">
           {row.state === "verified" ? "Arrived" : "Not found"}, {row.trxId}
         </span>

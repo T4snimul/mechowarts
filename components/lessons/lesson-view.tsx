@@ -1,3 +1,6 @@
+import { redirect } from "next/navigation";
+import { canStudy } from "@/lib/course-access/lesson";
+import { checkoutHref } from "@/lib/course-access/rules";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import PageHeader from "@/components/shared/page-header";
@@ -37,6 +40,8 @@ export default async function LessonView({
   /** Opened to go over it again. Counts only while it is due. */
   again: boolean;
 }) {
+  if (!(await canStudy(props.access, props.lesson)))
+    redirect(checkoutHref(props.lesson.course));
   if (!again) return <WholeLesson {...props} />;
   const { access, lesson, back } = props;
   const due = await dueLessons(rollOf(access));

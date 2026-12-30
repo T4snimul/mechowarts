@@ -1661,10 +1661,34 @@ export const donationState = pgEnum("donation_state", [
   "refused",
 ]);
 
-/**
- * Money a student gave for the services the app runs on. It counts once a bKash
- * message or the administrator proves it.
- */
+/** An override replaces the default of 100 taka per credit. */
+export const coursePrices = pgTable(
+  "course_prices",
+  {
+    course: varchar("course", { length: 24 })
+      .primaryKey()
+      .references(() => curriculum.code),
+    amount: integer("amount").notNull(),
+  },
+  (t) => [check("course_price_range", sql`${t.amount} between 1 and 100000`)],
+);
+
+export const courseDiscounts = pgTable(
+  "course_discounts",
+  {
+    course: varchar("course", { length: 24 })
+      .notNull()
+      .references(() => curriculum.code),
+    code: varchar("code", { length: 32 }).notNull(),
+    percent: integer("percent").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.course, t.code] }),
+    check("discount_range", sql`${t.percent} between 1 and 99`),
+  ],
+);
+
+/** One bKash ledger keeps transaction IDs unique across both uses. */
 export const donations = pgTable(
   "donations",
   {
@@ -1673,6 +1697,11 @@ export const donations = pgTable(
     /** Whole taka. */
     amount: integer("amount").notNull(),
     trxId: varchar("trx_id", { length: 12 }).notNull(),
+    /** A payment for a course never counts towards donations or perks. */
+    course: varchar("course_code", { length: 24 }).references(
+      () => curriculum.code,
+    ),
+    discount: varchar("discount", { length: 32 }),
     /** Thanked without a name. */
     hidden: boolean("hidden").default(false).notNull(),
     state: donationState("state").default("waiting").notNull(),
@@ -1688,6 +1717,9 @@ export const donations = pgTable(
     uniqueIndex("donations_trx_idx")
       .on(t.trxId)
       .where(sql`${t.state} <> 'refused'`),
+    uniqueIndex("one_course_payment")
+      .on(t.roll, t.course)
+      .where(sql`${t.course} is not null and ${t.state} <> 'refused'`),
     index("donations_roll_idx").on(t.roll),
     check("donation_amount", sql`${t.amount} between 1 and 100000`),
   ],

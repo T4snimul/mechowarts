@@ -1,6 +1,7 @@
 "use server";
 import { and, count, eq, gte, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
+import { visibleQuestion } from "@/lib/course-access/data";
 import { getScheduleDb } from "@/db";
 import {
   curriculum,
@@ -42,12 +43,14 @@ const read = <T>(schema: z.ZodType<T>, input: unknown) => {
 };
 const questionId = z.uuid("That question was not found.");
 
-/** Only a question of their own semester, or of a course they look after. */
+/** Authorize each operation even when someone supplies the ID directly. */
 async function findQuestion(access: ScheduleAccess, id: string) {
   const [question] = await getScheduleDb()
     .select()
     .from(questions)
-    .where(eq(questions.id, read(questionId, id)));
+    .where(
+      and(eq(questions.id, read(questionId, id)), visibleQuestion(access)),
+    );
   if (!question) throw new ActionError("That question was not found.");
   if (!(await openCourses(access)).has(question.courseCode))
     throw new ActionError("That question is not from your semester.");
@@ -108,7 +111,7 @@ export async function openSolutions(ids: string[]) {
     const rows = await getScheduleDb()
       .select()
       .from(questions)
-      .where(inArray(questions.id, wanted));
+      .where(and(inArray(questions.id, wanted), visibleQuestion(access)));
     const open = await openCourses(access);
     const held = await heldQuestions(wanted);
     if (held.size === wanted.length) throw new ActionError(HELD);

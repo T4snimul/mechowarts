@@ -15,6 +15,8 @@ import {
   sql,
 } from "drizzle-orm";
 import { z } from "zod";
+import { visibleQuestion, unlocked } from "@/lib/course-access/data";
+import { FREE_QUESTIONS } from "@/lib/course-access/rules";
 import { getScheduleDb } from "@/db";
 import {
   challengePlayers,
@@ -41,10 +43,10 @@ export { gist };
 
 const inUse = ne(questions.state, "retired");
 
-/** The courses of a student's own semester that have questions, with how many. */
+/** All courses with questions, with the student's current semester first. */
 export async function practiceCourses(access: ScheduleAccess) {
   const level = await practiceLevel(access);
-  if (level === null) return [];
+
   return getScheduleDb()
     .select({
       code: curriculum.code,
@@ -55,14 +57,18 @@ export async function practiceCourses(access: ScheduleAccess) {
     })
     .from(questions)
     .innerJoin(curriculum, eq(curriculum.code, questions.courseCode))
-    .where(and(inUse, eq(curriculum.level, level)))
+    .where(and(inUse, visibleQuestion(access)))
     .groupBy(
       curriculum.code,
       curriculum.title,
       curriculum.type,
       curriculum.level,
     )
-    .orderBy(asc(curriculum.level), asc(curriculum.code));
+    .orderBy(
+      desc(sql`${curriculum.level} = ${level}`),
+      asc(curriculum.level),
+      asc(curriculum.code),
+    );
 }
 export type PracticeCourse = Awaited<
   ReturnType<typeof practiceCourses>
@@ -88,7 +94,7 @@ const readList = (code: string) =>
     })
     .from(questions)
     .where(inCourse(code))
-    .orderBy(asc(questions.id));
+    .orderBy(asc(questions.createdAt), asc(questions.id));
 
 /** Short, and another one as soon as anything in that list is different. */
 async function printOf(code: string) {
@@ -129,7 +135,7 @@ async function sharedList(code: string) {
 
 /**
  * Every question of a course, without its texts, in the order to practise.
- * There are none for a course of another semester.
+ * Apply access after reading the shared list, before any topic selection.
  */
 export async function courseQuestions(access: ScheduleAccess, code: string) {
   const db = getScheduleDb();
@@ -138,8 +144,8 @@ export async function courseQuestions(access: ScheduleAccess, code: string) {
     .select({ id: questions.id })
     .from(questions)
     .where(inCourse(code));
-  const [level, [course], all, tries, saves] = await Promise.all([
-    practiceLevel(access),
+  const [full, [course], all, tries, saves] = await Promise.all([
+    unlocked(access, code),
     db
       .select({
         title: curriculum.title,
@@ -179,7 +185,7 @@ export async function courseQuestions(access: ScheduleAccess, code: string) {
   ]);
   const triedOf = new Map(tries.map((row) => [row.id, row]));
   const savedOf = new Map(saves.map((row) => [row.id, row]));
-  const rows = (course?.level === level ? all : []).map((row) => {
+  const rows = (full ? all : all.slice(0, FREE_QUESTIONS)).map((row) => {
     const tried = triedOf.get(row.id);
     const saved = savedOf.get(row.id);
     return {
@@ -194,6 +200,7 @@ export async function courseQuestions(access: ScheduleAccess, code: string) {
   const place = new Map(topics.map((topic, i) => [topic.key, i]));
   const where = (key: string | null) => place.get(key ?? "") ?? topics.length;
   return {
+    hasLockedQuestions: rows.length < all.length,
     title: course?.title ?? code,
     /** For the address of its page. */
     course: course && { code, type: course.type, level: course.level },
@@ -356,7 +363,7 @@ async function questionViews(access: ScheduleAccess, ids: string[]) {
           eq(questionSaves.roll, roll),
         ),
       )
-      .where(inArray(questions.id, ids)),
+      .where(and(inArray(questions.id, ids), visibleQuestion(access))),
     db
       .select({
         questionId: questionReports.questionId,
@@ -492,6 +499,7 @@ export async function searchQuestions(
     .where(
       and(
         inUse,
+        visibleQuestion(access),
         inArray(questions.courseCode, codes),
         or(hasWords(words), inArray(questions.topicKey, keys)),
       ),
@@ -537,6 +545,7 @@ export const countMistakes = async (access: ScheduleAccess) =>
         and(
           eq(questionReports.state, "open"),
           inUse,
+          visibleQuestion(access),
           inArray(questions.courseCode, [...(await openCourses(access))]),
         ),
       )
@@ -578,6 +587,7 @@ export async function loadMistakes(access: ScheduleAccess) {
         and(
           eq(questionReports.state, "open"),
           inUse,
+          visibleQuestion(access),
           inArray(questions.courseCode, codes),
         ),
       )
@@ -609,6 +619,7 @@ export async function loadMistakes(access: ScheduleAccess) {
       .where(
         and(
           inUse,
+          visibleQuestion(access),
           inArray(questions.courseCode, codes),
           or(isFix, inArray(questions.courseCode, [...own])),
         ),

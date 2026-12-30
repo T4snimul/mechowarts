@@ -1,10 +1,13 @@
 import "server-only";
-import { and, desc, eq, max, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, max, sql } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
 import { donations } from "@/db/schema";
 import { adminRoll, isAdminRoll } from "@/lib/schedule/config";
 
-export const verified = eq(donations.state, "verified");
+export const verified = and(
+  isNull(donations.course),
+  eq(donations.state, "verified"),
+);
 
 /** Everyone whose donation arrived, the latest first. */
 export const loadDonors = () =>

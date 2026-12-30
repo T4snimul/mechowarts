@@ -6,6 +6,7 @@ import {
   eq,
   exists,
   isNotNull,
+  isNull,
   lt,
   max,
   or,
@@ -40,7 +41,7 @@ export async function loadDonations(access: ScheduleAccess) {
         at: donations.createdAt,
       })
       .from(donations)
-      .where(eq(donations.roll, roll))
+      .where(and(eq(donations.roll, roll), isNull(donations.course)))
       .orderBy(desc(donations.createdAt))
       .limit(20),
     db
@@ -99,6 +100,7 @@ export async function loadDonationWork() {
       .select({
         id: donations.id,
         roll: donations.roll,
+        course: donations.course,
         amount: donations.amount,
         trxId: donations.trxId,
         at: donations.createdAt,
@@ -113,6 +115,7 @@ export async function loadDonationWork() {
       .select({
         id: donations.id,
         roll: donations.roll,
+        course: donations.course,
         amount: donations.amount,
         trxId: donations.trxId,
         state: donations.state,

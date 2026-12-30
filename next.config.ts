@@ -15,6 +15,17 @@ const nextConfig: NextConfig = {
     imageSizes: [128, 256],
     minimumCacheTTL: 31 * 24 * 60 * 60,
   },
+  // Authorize the old player URLs before Next serves anything from public.
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/lessons/:file", destination: "/api/lessons/:file" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
+  outputFileTracingExcludes: { "/api/lessons/*": ["./public/lessons/**/*"] },
   async headers() {
     return [
       {

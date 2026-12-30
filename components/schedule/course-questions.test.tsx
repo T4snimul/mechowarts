@@ -74,6 +74,7 @@ const show = (list = rows) => (
     course="X"
     href={PAGE}
     questions={{
+      hasLockedQuestions: false,
       title: "X",
       course: { code: "X", type: "theory", level: "2-2" },
       chapters,

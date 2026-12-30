@@ -1,5 +1,6 @@
 "use server";
 import { z } from "zod";
+import { canStudy } from "@/lib/course-access/lesson";
 import { getScheduleDb } from "@/db";
 import { lessonSteps } from "@/db/schema";
 import { ActionError, runAction } from "@/lib/schedule/run-action";
@@ -43,7 +44,7 @@ export async function finishStep(values: z.input<typeof input>) {
   return runAction(async (access) => {
     const read = input.safeParse(values);
     const lesson = lessons.find(({ id }) => id === read.data?.lesson);
-    if (!read.success || !lesson)
+    if (!read.success || !lesson || !(await canStudy(access, lesson)))
       throw new ActionError("That step was not found.");
     const { step, practised } = read.data;
     if (step === "build" && !(practised && allRight(lesson, practised)))
@@ -71,7 +72,7 @@ export async function finishReview(values: z.input<typeof again>) {
   return runAction(async (access) => {
     const read = again.safeParse(values);
     const lesson = lessons.find(({ id }) => id === read.data?.lesson);
-    if (!read.success || !lesson)
+    if (!read.success || !lesson || !(await canStudy(access, lesson)))
       throw new ActionError("That lesson was not found.");
     if (!bothRight(lesson, read.data))
       throw new ActionError("One of the answers is not right yet.");

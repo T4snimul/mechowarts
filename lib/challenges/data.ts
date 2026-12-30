@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, count, eq, ne, type SQL } from "drizzle-orm";
 import { z } from "zod";
+import { visibleQuestion } from "@/lib/course-access/data";
 import { getScheduleDb } from "@/db";
 import {
   challenges,
@@ -70,6 +71,7 @@ async function challengeCourses(access: ScheduleAccess) {
         and(
           eq(curriculum.level, level),
           ne(questions.state, "retired"),
+          visibleQuestion(access),
           ne(questions.kind, "written"),
         ),
       )

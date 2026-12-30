@@ -1,7 +1,7 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
-import { and, eq, isNotNull, ne } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import { cookies } from "next/headers";
 import type { z } from "zod";
 import { getScheduleDb } from "@/db";
@@ -67,7 +67,11 @@ export const sendDonation = async (input: DonationInput) =>
       throw new ActionError("Donations are not open at the moment.");
     const waiting = await db.$count(
       donations,
-      and(eq(donations.roll, roll), eq(donations.state, "waiting")),
+      and(
+        isNull(donations.course),
+        eq(donations.roll, roll),
+        eq(donations.state, "waiting"),
+      ),
     );
     if (waiting >= MOST_WAITING)
       throw new ActionError(
@@ -142,12 +146,25 @@ export const decideDonation = async (id: string, received: boolean) =>
   administrator(async (by) => {
     const done = await getScheduleDb().transaction(async (tx) => {
       const [row] = await tx
-        .select({ amount: donations.amount, poisha: bkashMessages.poisha })
+        .select({
+          course: donations.course,
+          amount: donations.amount,
+          poisha: bkashMessages.poisha,
+        })
         .from(donations)
         .leftJoin(bkashMessages, eq(bkashMessages.trxId, donations.trxId))
         .where(and(eq(donations.id, id), eq(donations.state, "waiting")))
         .for("update", { of: donations });
       if (!row) return;
+      if (
+        row.course &&
+        received &&
+        row.poisha !== null &&
+        row.poisha !== row.amount * 100
+      )
+        throw new ActionError(
+          "The bKash amount does not match the course price.",
+        );
       const arrived = row.poisha && Math.floor(row.poisha / 100);
       const [changed] = await tx
         .update(donations)
@@ -162,10 +179,11 @@ export const decideDonation = async (id: string, received: boolean) =>
           id: donations.id,
           roll: donations.roll,
           amount: donations.amount,
+          course: donations.course,
         });
       return changed;
     });
-    if (!done) throw new ActionError("This donation was decided already.");
+    if (!done) throw new ActionError("This payment was decided already.");
     await tellDonor(done, received);
   });
 

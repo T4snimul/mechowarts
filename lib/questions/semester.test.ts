@@ -98,7 +98,7 @@ it("also opens courses someone looks after", async () => {
 
 it.each([
   ["2-2", 1],
-  ["1-1", 0],
+  ["1-1", 1],
 ])("lists the questions of a %s course: %i", async (level, count) => {
   mocks.results.push(
     [{ print: level }],
@@ -146,7 +146,7 @@ it("reads the list of a course again only when it changed", async () => {
     ).toEqual([{ ...two, ...untouched }]);
 });
 
-it("never marks, rates, saves or reports a question of another semester", async () => {
+it("never marks, rates, saves or reports a question outside the catalogue", async () => {
   const other = { id, courseCode: "MTE 1101", kind: "written" };
   for (const run of [
     () => tryQuestion({ id, answer: null }),
@@ -178,7 +178,7 @@ it("opens the solution of a question of this semester", async () => {
   expect(result).not.toHaveProperty("error");
 });
 
-it("opens only the solutions of their own semester while reading", async () => {
+it("opens only the solutions from the catalogue while reading", async () => {
   const row = { kind: "written", explanation: "Because.", figures: [] };
   const other = "3f0c7d1e-1111-4222-8333-444455557777";
   mocks.results.push(

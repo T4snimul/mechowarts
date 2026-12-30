@@ -2,6 +2,9 @@ import { ArrowLeft, Timer } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { unlocked } from "@/lib/course-access/data";
+import { freeLessons } from "@/lib/course-access/lesson";
+import { checkoutHref } from "@/lib/course-access/rules";
 import SendChallenge from "@/components/challenges/send-challenge";
 import PageHeader from "@/components/shared/page-header";
 import ProgressTrack from "@/components/shared/progress-track";
@@ -192,6 +195,7 @@ export default async function CourseResourceView({
     steps,
     due,
     questions,
+    full,
     notes,
   ] = await Promise.all([
     !here || isAdmin
@@ -232,10 +236,8 @@ export default async function CourseResourceView({
     // What is finished of the lessons. An open lesson loads its own.
     course && !lessonId && hasLessons ? loadSteps(viewer) : undefined,
     course && !lessonId && hasLessons ? dueLessons(rollOf(viewer)) : [],
-    // Only a course of the student's own semester gives any.
-    course && !lessonId && playable && personal
-      ? courseQuestions(viewer, course)
-      : null,
+    course && !lessonId && playable ? courseQuestions(viewer, course) : null,
+    course && !lessonId ? unlocked(viewer, course) : true,
     // Students of every series share these.
     course && !lessonId && !guestMode() ? courseNotes(viewer, course) : null,
   ]);
@@ -616,6 +618,16 @@ export default async function CourseResourceView({
             />
           )}
         </div>
+        {!full &&
+          !guestMode() &&
+          (hasLessons || questions?.hasLockedQuestions) && (
+            <Link className="section-link w-fit" href={checkoutHref(c.code)}>
+              Unlock all {c.code} {hasLessons ? "lessons" : "questions"}
+              {hasLessons && questions?.hasLockedQuestions
+                ? " and questions"
+                : ""}
+            </Link>
+          )}
         <CourseTabs
           href={page}
           first={
@@ -642,6 +654,7 @@ export default async function CourseResourceView({
           lessons={
             <CourseLessons
               course={c.code}
+              free={full ? undefined : freeLessons(c.code).map((l) => l.id)}
               shelves={shelves}
               next={plan.next}
               forTest={forTest.ids}

@@ -17,18 +17,15 @@ export async function practiceLevel(access: ScheduleAccess) {
 }
 
 /**
- * Courses whose questions this person may open: those of their own semester,
- * and any they look after, so they can still answer reports there.
+ * Practice spans semesters. Individual questions are gated by visibleQuestion.
+ * Course management still follows the student's assigned roles.
  */
 export async function openCourses(access: ScheduleAccess) {
-  const level = await practiceLevel(access);
   const [own, managed] = await Promise.all([
-    level === null
-      ? []
-      : getScheduleDb()
-          .select({ code: curriculum.code })
-          .from(curriculum)
-          .where(eq(curriculum.level, level)),
+    getScheduleDb()
+      .select({ code: curriculum.code })
+      .from(curriculum)
+      .where(eq(curriculum.type, "theory")),
     questionCourses(access),
   ]);
   return new Set([...own, ...managed].map((course) => course.code));

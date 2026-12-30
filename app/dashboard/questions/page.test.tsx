@@ -17,7 +17,9 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/student-session", () => ({ requireStudent: vi.fn() }));
 vi.mock("@/lib/student-directory", () => ({}));
-vi.mock("@/lib/schedule/access", () => ({ getScheduleAccess: () => ({}) }));
+vi.mock("@/lib/schedule/access", () => ({
+  getScheduleAccess: () => ({ ownSeries: "24", studentId: "student:2408001" }),
+}));
 vi.mock("@/lib/questions/mock", () => ({}));
 vi.mock("@/lib/questions/community", () => ({}));
 vi.mock("@/lib/challenges/actions", () => ({}));
@@ -65,6 +67,7 @@ const row = (
   savedAt: null,
 });
 mocked.questions = {
+  hasLockedQuestions: false,
   title: "Drives",
   course: { code: "X 1", type: "theory", level: "2-2" },
   chapters,

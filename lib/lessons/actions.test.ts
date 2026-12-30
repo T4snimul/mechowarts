@@ -13,7 +13,10 @@ vi.mock("./learned", () => ({
   learnTopics: vi.fn(async () => ({ learned: [] })),
 }));
 vi.mock("@/lib/schedule/access", () => ({
-  getScheduleAccess: async () => ({ studentId: "student:2408001" }),
+  getScheduleAccess: async () => ({
+    studentId: "student:2408001",
+    ownSeries: "24",
+  }),
 }));
 vi.mock("@/db", () => ({
   getScheduleDb: () => ({

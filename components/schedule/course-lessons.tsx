@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Play } from "lucide-react";
+import { checkoutHref } from "@/lib/course-access/rules";
+import { Play, LockKeyhole } from "lucide-react";
 import LessonPicture from "@/components/lessons/lesson-picture";
 import StayLink from "@/components/shared/stay-link";
 import { TopicMark } from "@/components/shared/topic-row";
@@ -23,6 +24,7 @@ const FEW = 6;
 export default function CourseLessons({
   course,
   shelves,
+  free,
   next,
   forTest = [],
   href,
@@ -31,6 +33,7 @@ export default function CourseLessons({
 }: {
   course: string;
   shelves: Shelf[];
+  free?: string[];
   /** The lesson to go on with. */
   next?: StudyLesson;
   /** The lessons about the next class test. */
@@ -42,6 +45,9 @@ export default function CourseLessons({
   /** Comes before the lessons. */
   children?: ReactNode;
 }) {
+  const locked = (id: string) => !!free && !free.includes(id);
+  const target = (id: string) =>
+    locked(id) ? checkoutHref(course) : href + "&lesson=" + id;
   const pictures = new Map(
     lessonsOf(course).map((lesson) => [
       lesson.id,
@@ -84,9 +90,13 @@ export default function CourseLessons({
         </div>
         {next && (
           <Button asChild className="max-sm:w-full">
-            <Link href={href + "&lesson=" + next.id}>
+            <Link href={target(next.id)}>
               <Play aria-hidden />{" "}
-              {next.done ? "Continue the lesson" : "Start the next lesson"}
+              {locked(next.id)
+                ? "Unlock the next lesson"
+                : next.done
+                  ? "Continue the lesson"
+                  : "Start the next lesson"}
             </Link>
           </Button>
         )}
@@ -159,7 +169,7 @@ export default function CourseLessons({
         <div className="grid min-w-0 content-start gap-1">
           <h3 className="text-base font-semibold wrap-anywhere">
             <Link
-              href={href + "&lesson=" + id}
+              href={target(id)}
               // All of the card opens it, except for the topics below.
               className="group-hover/lesson:underline after:absolute after:inset-0"
             >
@@ -167,9 +177,16 @@ export default function CourseLessons({
             </Link>
           </h3>
           <p className="text-muted-foreground flex items-start gap-1.5 text-sm tabular-nums">
-            <Play aria-hidden className="text-action mt-0.5 size-4 shrink-0" />
+            {locked(id) ? (
+              <LockKeyhole aria-hidden className="mt-0.5 size-4 shrink-0" />
+            ) : (
+              <Play
+                aria-hidden
+                className="text-action mt-0.5 size-4 shrink-0"
+              />
+            )}
             {[
-              isNext && "Next",
+              locked(id) ? "Locked" : isNext && "Next",
               over
                 ? "Done"
                 : done

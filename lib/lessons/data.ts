@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { and, desc, eq, inArray, ne } from "drizzle-orm";
+import { visibleQuestion } from "@/lib/course-access/data";
 import { getScheduleDb } from "@/db";
 import { lessonSteps, questions, questionTries } from "@/db/schema";
 import { drawFormulas } from "@/lib/questions/formulas";
@@ -63,6 +64,7 @@ export async function lessonQuestions(access: ScheduleAccess, ids: string[]) {
     .where(
       and(
         inArray(questions.id, ids),
+        visibleQuestion(access),
         inArray(questions.courseCode, codes),
         ne(questions.state, "retired"),
       ),
@@ -106,8 +108,8 @@ export function readyLesson(
     recap: scenes.findIndex((scene) => scene.id === lesson.recap),
     track: {
       // The name changes with the recording, so nobody hears an old one.
-      src: `/lessons/${id}.mp3?v=${track.sounds}`,
-      questions: `/lessons/${id}${QUESTIONS}.mp3?v=${lesson.questions.sounds}`,
+      src: `/api/lessons/${id}.mp3?v=${track.sounds}`,
+      questions: `/api/lessons/${id}${QUESTIONS}.mp3?v=${lesson.questions.sounds}`,
       begin: 0,
       seconds: track.seconds,
       lines: track.lines,

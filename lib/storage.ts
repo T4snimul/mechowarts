@@ -94,6 +94,26 @@ export async function deleteFiles(keys: string[]) {
   await Promise.all(keys.map((key) => ask("DELETE", key)));
 }
 
+/** Recording keys already published, so a build sends only changed audio. */
+export async function recordingKeys() {
+  const keys = new Set<string>();
+  for (let next = ""; ;) {
+    const page = await (
+      await ask(
+        "GET",
+        "?list-type=2&prefix=lessons%2F" +
+          (next && "&continuation-token=" + encodeURIComponent(next)),
+      )
+    ).text();
+    for (const [, key] of page.matchAll(/<Key>([^<]+)<\/Key>/g)) keys.add(key);
+    next =
+      /<NextContinuationToken>([^<]+)</
+        .exec(page)?.[1]
+        .replaceAll("&amp;", "&") ?? "";
+    if (!next) return keys;
+  }
+}
+
 /** How many bytes all files have together. */
 export async function storageSize() {
   let bytes = 0;

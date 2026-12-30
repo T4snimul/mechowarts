@@ -14,7 +14,6 @@ import {
   formatTime12,
   utcMilliseconds,
 } from "@/lib/schedule/dates";
-import { drivePreviewUrl } from "@/lib/schedule/drive";
 import type { Chapter } from "@/lib/schedule/topics";
 import type { LectureSlideView, SubmissionKind } from "@/lib/schedule/types";
 import { submissionKinds } from "@/lib/submissions/words";
@@ -106,15 +105,13 @@ export function courseEntries({
         teacherOf.get(teacherAssignmentId),
         topicKeys.flatMap((key) => topics.get(key) ?? []).join(", "),
       ),
-      url: drivePreviewUrl(driveUrl) ?? driveUrl,
+      url: driveUrl,
     })),
     ...books.map(({ title, author, url }) => ({
       tab: "materials" as const,
       title,
       detail: line("Book", author),
-      ...(url
-        ? { url: drivePreviewUrl(url) ?? url }
-        : { stay: href + "&tab=materials&part=book" }),
+      ...(url ? { url } : { stay: href + "&tab=materials&part=book" }),
     })),
     ...notes.map(({ id, title, topics, mine, owner }) => ({
       tab: "materials" as const,

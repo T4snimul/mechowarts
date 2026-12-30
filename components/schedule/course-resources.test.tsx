@@ -116,6 +116,21 @@ it("groups by teacher, opens one chapter at a time and lists each matching slide
   expect(
     screen.getByRole("link", { name: /Preview/ }).getAttribute("href"),
   ).toContain("/1QEgOgQwAcAjjdEn4H33/preview");
+  const trigger = screen.getByRole("link", { name: /Preview/ });
+  expect(document.querySelector("iframe")).toBeNull();
+  await user.click(trigger);
+  const dialog = within(screen.getByRole("dialog", { name: slide.title }));
+  expect(
+    dialog.getByTitle("Preview of " + slide.title).getAttribute("src"),
+  ).toBe(trigger.getAttribute("href"));
+  expect(
+    dialog
+      .getByRole("link", { name: "Open in Google Drive" })
+      .getAttribute("href"),
+  ).toBe(slide.driveUrl);
+  await user.click(dialog.getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(document.activeElement).toBe(trigger));
+  expect(document.querySelector("iframe")).toBeNull();
   expect(screen.getByRole("link", { name: /Download/ })).toBeTruthy();
   expect(screen.queryByRole("button", { name: /Edit/ })).toBeNull();
   await user.click(screen.getByRole("button", { name: /Control/ }));

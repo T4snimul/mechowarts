@@ -1,5 +1,6 @@
 "use client";
 
+import ResourceLink from "@/components/shared/resource-link";
 import CalendarEntryLink from "./calendar-entry-link";
 
 import { useSearchParams } from "next/navigation";
@@ -379,15 +380,14 @@ function Board({
               <p className="whitespace-pre-wrap">{selected.details}</p>
             )}
             {slides?.map((slide) => (
-              <a
+              <ResourceLink
                 key={slide.id}
                 className="text-primary underline"
+                fileTitle={slide.title}
                 href={slide.driveUrl}
-                target="_blank"
-                rel="noreferrer"
               >
                 {slide.title}
-              </a>
+              </ResourceLink>
             ))}
             {editorData && (
               <Button

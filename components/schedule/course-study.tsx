@@ -1,5 +1,6 @@
 "use client";
 
+import ResourceLink from "@/components/shared/resource-link";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -12,7 +13,7 @@ import type {
   StudyUnit,
 } from "@/lib/lessons/study-plan";
 import { setTopicStudyAction } from "@/lib/schedule/actions";
-import { drivePreviewUrl } from "@/lib/schedule/drive";
+
 import { counted } from "@/lib/schedule/names";
 import type { TopicStudy } from "@/lib/schedule/topics";
 import { cn } from "@/lib/utils";
@@ -166,7 +167,7 @@ export default function CourseStudy({
                       icon={<FileText aria-hidden className="size-4" />}
                       title={title}
                       detail="Slides"
-                      url={drivePreviewUrl(url) ?? url}
+                      url={url}
                     />
                   </li>
                 ))}
@@ -297,9 +298,9 @@ function Source({
       {content}
     </Link>
   ) : (
-    <a href={url} target="_blank" rel="noreferrer" className={look}>
+    <ResourceLink fileTitle={title} href={url} className={look}>
       {content}
-    </a>
+    </ResourceLink>
   );
 }
 

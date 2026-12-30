@@ -1,3 +1,4 @@
+import ResourceLink from "@/components/shared/resource-link";
 import type { ReactNode } from "react";
 import { ArrowRight, FileText, Play } from "lucide-react";
 import Link from "next/link";
@@ -130,9 +131,9 @@ export default function CourseFound({
     );
     if ("url" in entry)
       return (
-        <a href={entry.url} target="_blank" rel="noreferrer" className={look}>
+        <ResourceLink fileTitle={entry.title} href={entry.url} className={look}>
           {content}
-        </a>
+        </ResourceLink>
       );
     return "stay" in entry ? (
       <StayLink href={entry.stay} onClick={onLeave} className={look}>

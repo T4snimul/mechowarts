@@ -2,6 +2,8 @@
 
     python scripts/lessons/voice.py                  what is new or changed
     python scripts/lessons/voice.py errors --check   only listen to one again
+    python scripts/lessons/voice.py --lines          only speak the new lines,
+                                                     which is the slow part
 
 The questions of a lesson are a recording of their own: errors-questions.
 
@@ -22,6 +24,7 @@ import difflib
 import functools
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -33,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TIMES = ROOT / "data/lessons/times.json"
 TOOLS = Path.home() / ".cache" / "mechowarts-voice"
 RATE = 24_000
-THREADS = 6
+THREADS = int(os.environ.get("VOICE_THREADS", 6))
 
 LEAD_IN = 1.0
 BETWEEN_LINES = 0.65
@@ -58,6 +61,7 @@ SOUNDS = {
     r"PIV": "pˌiːˌaɪvˈiː",
     r"CRO": "sˌiːˌɑːɹˈoʊ",
     r"IoT": "ˌaɪˌoʊtˈiː",
+    r"UML": "jˌuːˌɛmˈɛl",
     # A name of something, and not the small word: "minus a", "coil A".
     r"a(?=[,.;:?]| (?:is|gives|over|has|and|out|t|in place)\b)": "ˈeɪ",
     r"(?<=[a-z,] )A": "ˈeɪ",
@@ -69,10 +73,13 @@ SOUNDS = {
     r"Cauchy-Riemann": "kˌoʊʃi ɹˈiːmɑːn",
     r"[Dd]'Alembert": "dˌæləmbˈɛɹ",
     r"[Dd]'Alembert's": "dˌæləmbˈɛɹz",
+    r"Dirac": "dɪɹˈæk",
     r"Dirichlet": "dˌɪɹɪʃlˈeɪ",
     r"Fourier": "fˈʊɹieɪ",
     r"Kirchhoff": "kˈɜːkɔf",
     r"Kirchhoff's": "kˈɜːkɔfs",
+    r"Lagrange": "ləɡɹˈɑːndʒ",
+    r"Lagrange's": "ləɡɹˈɑːndʒᵻz",
     r"Laplace": "ləplˈɑːs",
     r"Laplace's": "ləplˈɑːsᵻz",
     r"Laurent": "lɔːɹˈɑːn",
@@ -85,7 +92,13 @@ SOUNDS = {
     r"Poisson's": "pwɑːsˈoʊnz",
     r"Rodrigues": "ɹoʊdɹˈiːɡ",
     r"Rodrigues'": "ɹoʊdɹˈiːɡz",
+    r"Sadia": "sˈɑːdiə",
     # Technical words.
+    r"MOSFET": "mˈɔːsfɛt",
+    r"MOSFETs": "mˈɔːsfɛts",
+    r"ROS": "ɹˈɑːs",
+    r"iomanip": "ˌaɪˌoʊmənˈɪp",
+    r"[Dd]equeue": "diːkjˈuː",
     r"TIG": "tˈɪɡ",
     r"MIG": "mˈɪɡ",
     r"[Aa]xes": "ˈæksiːz",
@@ -399,6 +412,14 @@ def saved_times():
     return json.loads(TIMES.read_text("utf-8")) if TIMES.exists() else {}
 
 
+def speak_ahead(lessons):
+    """Speaks every line that is new. Joining them later takes a moment."""
+    for name, lesson in lessons:
+        for _ in record(lesson):
+            pass
+        print(name, "is spoken")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
     names = [name for name in sys.argv[1:] if not name.startswith("--")]
@@ -411,6 +432,8 @@ def main():
             if known.get(name, {}).get("script") != script_hash(lesson)
             or known[name].get("sounds") != sound_hash(lesson)
         ]
+    if "--lines" in sys.argv:
+        return speak_ahead((name, every[name]) for name in names)
     bad = []
     for name in names:
         lesson, mp3 = every[name], ROOT / f"public/lessons/{name}.mp3"

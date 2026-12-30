@@ -219,15 +219,12 @@ export const plays: Record<string, Play> = {
         label: `An array of four objects with ${size} bytes each, from the address 2000. After ${i} steps the pointer holds ${address}${i < 4 ? `, the address of t[${i}]` : ", behind the array"}.`,
         draw: [
           [0, 1, 2, 3].map((place) => [
-            object(
-              x(place),
-              100,
-              124,
-              `t[${place}]`,
-              [""],
-              { tone: place === i ? "action" : "ink" },
-              70,
-            ),
+            object(x(place), 100, 124, `t[${place}]`, [], {
+              tone: place === i ? "action" : "ink",
+            }),
+            box(x(place), 100, 124, 70, [], {
+              tone: place === i ? "action" : "ink",
+            }),
             text(x(place) + 62, 135, `${size} bytes`, { small: true }),
             text(x(place) + 62, 196, String(2000 + place * size), {
               small: true,

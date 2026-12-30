@@ -26,27 +26,30 @@ import {
   removeNote,
   sendPayment,
 } from "@/lib/notes/actions";
-import type { NoteView, OwnNotes } from "@/lib/notes/data";
+import type { NoteView } from "@/lib/notes/data";
 import {
   allThere,
   MOST_PAGES,
-  NOTES,
   pagesText,
   taka,
   whoToAsk,
 } from "@/lib/notes/words";
+import type { CourseOption } from "@/lib/schedule/curriculum";
 import { counted } from "@/lib/schedule/names";
 import { sendPages, type Progress as PagesSent } from "./make-pages";
-import NoteForm, { type NoteFormChoices } from "./note-form";
+import NoteForm from "./note-form";
 import Reader from "./reader";
 
 /** Edit and delete, for the owner. The administrator can only delete. */
 export function OwnerTools({
   note,
-  form,
+  courses,
+  back,
 }: {
   note: NoteView;
-  form: NoteFormChoices;
+  courses: CourseOption[];
+  /** The materials of its course, for when it is deleted. */
+  back: string;
 }) {
   const action = useScheduleAction();
   const router = useRouter();
@@ -72,7 +75,12 @@ export function OwnerTools({
                   : "The pages stay the same after they are published."}
               </SheetDescription>
             </SheetHeader>
-            <NoteForm {...form} note={note} onDone={() => setOpen(false)} />
+            <NoteForm
+              course={note.course.code}
+              courses={courses}
+              note={note}
+              onDone={() => setOpen(false)}
+            />
           </SheetContent>
         </Sheet>
       )}
@@ -93,9 +101,7 @@ export function OwnerTools({
           onConfirm={() =>
             void action.run(
               () => removeNote(note.id),
-              (result) =>
-                !result?.kept &&
-                router.replace(note.mine ? NOTES + "?view=yours" : NOTES),
+              (result) => !result?.kept && router.replace(back),
             )
           }
         >
@@ -390,14 +396,17 @@ function OwnerAway({
 
 /** A payment the owner compares with their bKash. */
 export function PaymentRow({
-  payment: { noteId, title, buyer, price, reference },
+  id,
+  payment: { buyer, price, reference },
 }: {
-  payment: OwnNotes["payments"][number];
+  /** The note it is for. */
+  id: string;
+  payment: NoteView["payments"][number];
 }) {
   const action = useScheduleAction();
   const decide = (received: boolean) =>
     void action.run(() =>
-      decidePayment({ id: noteId, buyer: buyer.roll, reference, received }),
+      decidePayment({ id, buyer: buyer.roll, reference, received }),
     );
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 lg:px-2">
@@ -406,7 +415,7 @@ export function PaymentRow({
           {taka(price)} from {buyer.name}
         </p>
         <p className="text-muted-foreground text-sm">
-          {title} · Transaction ID{" "}
+          Transaction ID{" "}
           <span className="text-ink font-medium tabular-nums">{reference}</span>
         </p>
       </div>

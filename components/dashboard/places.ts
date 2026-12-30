@@ -41,11 +41,6 @@ export const places: Place[] = [
       { label: "Theories", href: "/dashboard/theories" },
       { label: "Sessionals", href: "/dashboard/sessionals" },
       {
-        label: "Notes",
-        href: "/dashboard/notes",
-        more: "What students wrote, to read or share",
-      },
-      {
         label: "All semesters",
         href: "/dashboard/semesters",
         more: "Your results and your CGPA",

@@ -38,6 +38,7 @@ it("has a guide of up to three steps for every page in the menu", () => {
   for (const name of [
     ...names,
     "Course",
+    "Materials",
     "One question",
     "Reading questions",
     "Open lesson",
@@ -53,8 +54,11 @@ it("names the guide and picks a hint from the address", () => {
   expect(guideName("/dashboard")).toBe("Today");
   expect(guideName("/dashboard/theories")).toBe("Theories");
   expect(guideName("/dashboard/theories?course=EEE+2297")).toBe("Course");
-  expect(guideName("/dashboard/notes?course=EEE+2297")).toBe("Notes");
-  expect(guideName("/dashboard/notes?note=1")).toBe("Open notes");
+  const course = "/dashboard/theories?course=EEE+2297";
+  expect(guideName(course + "&tab=materials")).toBe("Materials");
+  expect(guideName(course + "&tab=syllabus")).toBe("Course");
+  expect(guideName(course + "&tab=materials&note=1")).toBe("Open notes");
+  expect(guideName("/dashboard/theories?note=1")).toBe("Open notes");
   expect(guideName("/dashboard/theories?course=EEE+2297&lesson=a")).toBe(
     "Open lesson",
   );

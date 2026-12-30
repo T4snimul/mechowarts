@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ResourceRow, ResourceSection } from "./resource-section";
+import { ResourceRow, ResourceSection, useFold } from "./resource-section";
 import { useAskFirst } from "@/components/shared/use-ask-first";
 import {
   Dialog,
@@ -34,6 +34,7 @@ export default function CourseBooks({
   const [draft, setDraft] = useState<Book | "new" | null>(null);
   const book = draft === "new" ? null : draft;
   const action = useScheduleAction();
+  const fold = useFold("book");
   function edit(value: Book | "new" | null) {
     if (action.pending) return;
     action.setError(null);
@@ -51,52 +52,56 @@ export default function CourseBooks({
   const [sent, setSent] = useState<Book | null>();
   function done() {
     setDraft(null);
+    fold.onOpenChange(true);
   }
   return (
-    <ResourceSection
-      kind="book"
-      count={books.length}
-      onAdd={editor ? () => edit("new") : undefined}
-    >
-      {!draft && <ActionError error={action.error} />}
-      {!books.length ? (
-        <p className="text-muted-foreground text-sm">No books added yet.</p>
-      ) : (
-        <ul className="border-line divide-line divide-y border-y">
-          {books.map((row) => (
-            <ResourceRow
-              key={row.id}
-              kind="book"
-              title={row.title}
-              url={row.url}
-              details={
-                row.author && (
-                  <span className="text-muted-foreground text-sm wrap-anywhere">
-                    {row.author}
-                  </span>
-                )
-              }
-              controls={
-                editor
-                  ? {
-                      edit: () => edit(row),
-                      pending: action.pending,
-                      remove: () => {
-                        void action.run(() =>
-                          changeCourseBookAction({
-                            ...editor,
-                            remove: true,
-                            id: row.id,
-                          }),
-                        );
-                      },
-                    }
-                  : undefined
-              }
-            />
-          ))}
-        </ul>
-      )}
+    <>
+      <ResourceSection
+        kind="book"
+        count={books.length}
+        fold={fold}
+        onAdd={editor ? () => edit("new") : undefined}
+      >
+        {!draft && <ActionError error={action.error} />}
+        {!books.length ? (
+          <p className="text-muted-foreground text-sm">No books added yet.</p>
+        ) : (
+          <ul className="border-line divide-line divide-y border-y">
+            {books.map((row) => (
+              <ResourceRow
+                key={row.id}
+                kind="book"
+                title={row.title}
+                url={row.url}
+                details={
+                  row.author && (
+                    <span className="text-muted-foreground text-sm wrap-anywhere">
+                      {row.author}
+                    </span>
+                  )
+                }
+                controls={
+                  editor
+                    ? {
+                        edit: () => edit(row),
+                        pending: action.pending,
+                        remove: () => {
+                          void action.run(() =>
+                            changeCourseBookAction({
+                              ...editor,
+                              remove: true,
+                              id: row.id,
+                            }),
+                          );
+                        },
+                      }
+                    : undefined
+                }
+              />
+            ))}
+          </ul>
+        )}
+      </ResourceSection>
       {editor && (
         <Dialog
           open={!!draft}
@@ -180,6 +185,6 @@ export default function CourseBooks({
           </DialogContent>
         </Dialog>
       )}
-    </ResourceSection>
+    </>
   );
 }

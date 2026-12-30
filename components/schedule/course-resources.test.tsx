@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { choose } from "@/test/choose";
 import CourseBooks from "./course-books";
 import CurriculumEditor from "@/components/admin/curriculum-editor";
@@ -23,7 +23,11 @@ import {
 import LectureSlides from "./lecture-slides";
 import SlideProgress from "./slide-progress";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+const address = vi.hoisted(() => ({ query: "" }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(address.query),
+}));
 vi.mock("@/lib/schedule/actions", () => ({
   changeCourseBookAction: vi.fn().mockResolvedValue({ ok: true }),
   deleteLectureSlideAction: vi.fn().mockResolvedValue({ ok: true }),
@@ -33,6 +37,10 @@ vi.mock("@/lib/schedule/actions", () => ({
   swapSlidesAction: vi.fn().mockResolvedValue({ ok: true }),
   updateCourseAction: vi.fn().mockResolvedValue({ ok: true }),
 }));
+// Most of these are about what is inside, so a link has opened it.
+beforeEach(() => {
+  address.query = "part=slide";
+});
 afterEach(cleanup);
 
 const teachers = [{ id: "teacher", teacherName: "Dr. Rahman" }];
@@ -112,6 +120,74 @@ it("groups by teacher, opens one chapter at a time and lists each matching slide
   expect(screen.queryByRole("button", { name: /Edit/ })).toBeNull();
   await user.click(screen.getByRole("button", { name: /Control/ }));
   expect(screen.getAllByText(slide.title)).toHaveLength(2);
+});
+
+it("starts closed, and opens for a press or for what was just added", async () => {
+  address.query = "";
+  const user = userEvent.setup();
+  const book = { id: "b", courseId: "course", author: null, url: null };
+  const books = [{ ...book, title: "Controls" }];
+  const all = (
+    <>
+      <LectureSlides
+        open
+        teachers={teachers}
+        topics={chapters}
+        editor={editor}
+        slides={[slide]}
+      />
+      <CourseBooks books={books} editor={editor} />
+    </>
+  );
+  render(all);
+  const heading = (name: RegExp) => screen.getByRole("button", { name });
+  const slides = heading(/^Lecture slides\s*1$/);
+  expect(slides.getAttribute("aria-expanded")).toBe("false");
+  expect(heading(/^Books\s*1$/).getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByText(slide.title)).toBeNull();
+  expect(screen.queryByText("Controls")).toBeNull();
+
+  await user.click(slides);
+  expect(screen.getByText(slide.title)).toBeTruthy();
+  await user.click(slides);
+  expect(screen.queryByText(slide.title)).toBeNull();
+
+  // The button stays in sight, and looking at the form opens nothing.
+  await user.click(screen.getByRole("button", { name: "Add book" }));
+  await user.keyboard("{Escape}");
+  expect(screen.queryByText("Controls")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Add book" }));
+  await user.type(screen.getByLabelText("Title"), "Mechanics");
+  await user.click(screen.getByRole("button", { name: "Save book" }));
+  expect(await screen.findByText("Controls")).toBeTruthy();
+  expect(screen.queryByText(slide.title)).toBeNull();
+});
+
+it("opens the slides for a link to one of them, and a part for a link to it", () => {
+  address.query = "slide=slide";
+  const scroll = vi.fn();
+  HTMLElement.prototype.scrollIntoView = scroll;
+  render(
+    <LectureSlides
+      show="slide"
+      teachers={teachers}
+      topics={chapters}
+      slides={[slide]}
+    />,
+  );
+  expect(screen.getByText(slide.title)).toBeTruthy();
+  expect(scroll).toHaveBeenCalled();
+  cleanup();
+
+  // The search of the course changes the address without loading the page.
+  const book = { id: "b", courseId: "course", author: null, url: null };
+  const books = () => <CourseBooks books={[{ ...book, title: "Controls" }]} />;
+  address.query = "tab=materials";
+  const { rerender } = render(books());
+  expect(screen.queryByText("Controls")).toBeNull();
+  address.query = "tab=materials&part=book";
+  rerender(books());
+  expect(screen.getByText("Controls")).toBeTruthy();
 });
 
 it("starts with every chapter open for a course with only a few slides", async () => {
@@ -594,6 +670,7 @@ it("validates the first slide inside its dialog and saves the selected topic", a
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 it("provides book links to readers and a modal for editors", async () => {
+  address.query = "part=book";
   const user = userEvent.setup();
   const books = [
     {
@@ -618,6 +695,7 @@ it("provides book links to readers and a modal for editors", async () => {
 });
 
 it("shows what somebody else saved for the same book", async () => {
+  address.query = "part=book";
   const user = userEvent.setup();
   const book = {
     id: "b",

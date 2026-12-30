@@ -44,6 +44,15 @@ const all = courseEntries({
     },
   ],
   books: [{ title: "Electric Machinery", author: "Fitzgerald", url: null }],
+  notes: [
+    {
+      id: "n1",
+      title: "Solved examples",
+      topics: ["Slip of a motor"],
+      mine: false,
+      owner: { roll: "2308007", name: "Nadia Islam", image: null },
+    },
+  ],
   teachers: [{ id: "t1", teacherName: "Dr. Rahman" }],
   submissions: [
     {
@@ -74,6 +83,7 @@ it("finds a topic with its questions and slides", () => {
     ["questions", "Slip of a motor"],
     ["syllabus", "Slip of a motor"],
     ["materials", "Lecture 4"],
+    ["materials", "Solved examples"],
   ]);
   expect(found[0].detail).toBe("2 questions · Machines");
   expect(found[1]).toHaveProperty("stay", "/course?a=1&topic=slip");
@@ -84,13 +94,26 @@ it("finds a topic with its questions and slides", () => {
   );
 });
 
+it("finds a note by who wrote it, and opens it in the course", () => {
+  expect(find("nadia")).toMatchObject([
+    {
+      title: "Solved examples",
+      detail: "Notes · Nadia Islam · Slip of a motor",
+      href: "/course?a=1&note=n1",
+    },
+  ]);
+});
+
 it("finds a paper by its year, a book by its author and work by its PDF", () => {
   expect(find("final 2023")).toMatchObject([
     { title: "Semester final 2023", detail: "1 question" },
   ]);
   // Without a link of its own, it leads to the books.
   expect(find("fitzgerald")).toMatchObject([
-    { title: "Electric Machinery", stay: "/course?a=1&tab=materials" },
+    {
+      title: "Electric Machinery",
+      stay: "/course?a=1&tab=materials&part=book",
+    },
   ]);
   const [work] = find("task.pdf");
   expect(work).toHaveProperty("stay", "/course?a=1&submission=one");

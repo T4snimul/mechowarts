@@ -8,7 +8,7 @@ import ProgressTrack from "@/components/shared/progress-track";
 import { clock } from "@/lib/clock";
 import { courseMinutes } from "@/lib/focus/data";
 import { duration } from "@/lib/focus/format";
-import { closedToGuest } from "@/lib/guest-rules";
+import { closedToGuest, guestMode } from "@/lib/guest-rules";
 import CourseQuickActions from "./course-quick-actions";
 import SchedulePickers from "./schedule-pickers";
 import LevelPicker from "./level-picker";
@@ -66,8 +66,12 @@ import {
 import { submissionsOf } from "@/lib/submissions/list";
 import type { SemesterData } from "@/lib/schedule/types";
 import { courseQuestions } from "@/lib/questions/practice";
+import { courseNotes } from "@/lib/notes/data";
+import { vaultReady } from "@/lib/notes/vault";
 import AgainRows from "@/components/lessons/again-rows";
 import LessonView from "@/components/lessons/lesson-view";
+import CourseNote from "@/components/notes/course-note";
+import CourseNotes from "@/components/notes/course-notes";
 import { courseEntries } from "./course-entries";
 import CourseLessons from "./course-lessons";
 import CourseQuestions from "./course-questions";
@@ -89,6 +93,8 @@ export type CourseParams = {
   lesson?: string;
   /** "1" when a finished lesson came back. */
   again?: string;
+  /** What a student wrote about the course, opened by its id. */
+  note?: string;
   /** The class test to get ready for, when it is not the next one. */
   test?: string;
   /** A slide to open the course at. The tabs read the rest of the address. */
@@ -123,9 +129,20 @@ export default async function CourseResourceView({
     course,
     lesson: lessonId,
     again,
+    note,
     test: testId,
     slide,
   } = await searchParams;
+  if (note)
+    return (
+      <CourseNote
+        id={note}
+        type={type}
+        series={series}
+        level={level}
+        course={course}
+      />
+    );
   await preloadOwnSemesters(series);
   const access = await getDashboardAccess();
   if (!access) redirect("/dashboard");
@@ -175,6 +192,7 @@ export default async function CourseResourceView({
     steps,
     due,
     questions,
+    notes,
   ] = await Promise.all([
     !here || isAdmin
       ? db
@@ -218,6 +236,8 @@ export default async function CourseResourceView({
     course && !lessonId && playable && personal
       ? courseQuestions(viewer, course)
       : null,
+    // Students of every series share these.
+    course && !lessonId && !guestMode() ? courseNotes(viewer, course) : null,
   ]);
   const now = clock();
   const classes = data ? ownClasses(data, access.ownGroup) : [];
@@ -601,7 +621,7 @@ export default async function CourseResourceView({
           first={
             hasLessons
               ? "lessons"
-              : courseSlides.length || books.length
+              : courseSlides.length || books.length || notes?.length
                 ? "materials"
                 : "syllabus"
           }
@@ -612,6 +632,7 @@ export default async function CourseResourceView({
             questions,
             slides: courseSlides,
             books,
+            notes: notes ?? [],
             teachers: assigned,
             submissions,
             chapters,
@@ -645,7 +666,7 @@ export default async function CourseResourceView({
             )
           }
           materials={
-            <>
+            <div className="border-line divide-line divide-y border-y">
               <LectureSlides
                 key={slide}
                 slides={courseSlides}
@@ -660,7 +681,15 @@ export default async function CourseResourceView({
                 open={courseSlides.length <= FEW_SLIDES}
               />
               <CourseBooks books={books} editor={editor} />
-            </>
+              {notes && (
+                <CourseNotes
+                  notes={notes}
+                  course={c.code}
+                  href={page}
+                  paid={vaultReady()}
+                />
+              )}
+            </div>
           }
           submissions={
             "id" in c && (

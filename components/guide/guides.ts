@@ -38,7 +38,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: '[data-guide="course"]',
       title: "Open a course",
-      text: "Its slides, books, syllabus and your progress are inside.",
+      text: "Its slides, books, notes, syllabus and your progress are inside.",
     },
     {
       target: 'button[aria-label="Semester"]',
@@ -53,21 +53,11 @@ export const guides: Record<string, GuideStep[]> = {
       text: "On Today, its part fills with each lab you attend.",
     },
   ],
-  Notes: [
+  Materials: [
     {
       target: '[data-guide="add-note"]',
       title: "Share your notes",
-      text: "A Google Drive link is enough. Add the slides and videos that go with them.",
-    },
-    {
-      target: '[data-guide="note"]',
-      title: "Open one",
-      text: "The slides, books and videos that go with it are inside.",
-    },
-    {
-      target: '[data-guide="notes-view"]',
-      title: "Yours are here",
-      text: "Everything you added, in one list.",
+      text: "A Google Drive link is enough. Everyone who opens this course finds them here.",
     },
   ],
   "Open notes": [
@@ -476,7 +466,7 @@ const hints: Record<string, string[]> = {
   Courses: [
     "Start a lesson and the focus timer starts with it.",
     "Mark a slide as done and its topics fill your machine.",
-    "Classmates share their notes. Find them under More, in Courses.",
+    "Classmates share their notes. Find them under Materials in a course.",
     "Add your results after each semester to see your CGPA. All semesters is under More.",
   ],
   Practice: [
@@ -511,8 +501,6 @@ const hints: Record<string, string[]> = {
 /** The name of the guide for an address. An open course has its own. */
 export function guideName(address: string) {
   const { place, tab, params } = locate(address);
-  if (tab?.label === "Notes")
-    return params.get("note") ? "Open notes" : "Notes";
   // Nothing should pop up over a test while its time runs.
   if (tab?.label === "Question bank" && params.get("test")) return "Test";
   if (tab?.label === "Question bank" && params.get("challenge"))
@@ -527,7 +515,9 @@ export function guideName(address: string) {
   // Going over a lesson again takes two minutes and explains itself.
   if (place?.label === "Courses" && params.get("lesson"))
     return params.get("again") ? "" : "Open lesson";
-  if (place?.label === "Courses" && params.get("course")) return "Course";
+  if (place?.label === "Courses" && params.get("note")) return "Open notes";
+  if (place?.label === "Courses" && params.get("course"))
+    return params.get("tab") === "materials" ? "Materials" : "Course";
   return tab?.label ?? place?.label ?? "";
 }
 

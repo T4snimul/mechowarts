@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getScheduleDb } from "@/db";
 import {
@@ -38,112 +38,91 @@ export async function owners() {
   };
 }
 
-const fields = {
-  id: notes.id,
-  roll: notes.roll,
-  title: notes.title,
-  topics: notes.topics,
-  price: notes.price,
-  state: notes.state,
-  course: {
-    code: curriculum.code,
-    title: curriculum.title,
-    level: curriculum.level,
-  },
-};
-
-/** Notes on the shelf, newest first, and what this student did with each. */
-export async function listNotes(
-  access: ScheduleAccess,
-  filter: { level?: string; course?: string },
-) {
-  const [rows, { person, away }] = await Promise.all([
-    getScheduleDb()
-      .select({ ...fields, bought: notePurchases.state })
-      .from(notes)
-      .innerJoin(curriculum, eq(curriculum.code, notes.courseCode))
-      .leftJoin(
-        notePurchases,
-        and(
-          eq(notePurchases.noteId, notes.id),
-          eq(notePurchases.roll, rollOf(access)),
-        ),
-      )
-      .where(
-        and(
-          eq(notes.state, "published"),
-          filter.level ? eq(curriculum.level, filter.level) : undefined,
-          filter.course ? eq(curriculum.code, filter.course) : undefined,
-        ),
-      )
-      .orderBy(desc(notes.createdAt))
-      .limit(MOST),
-    owners(),
-  ]);
-  return (
-    rows
-      .map((row) => ({
-        ...row,
-        owner: person(row.roll),
-        away: row.price !== null && away(row.roll),
-      }))
-      // Nobody new should send money to an owner who can't answer. The
-      // administrator still finds the note, to delete it.
-      .filter((row) => !row.away || row.bought || access.isAdmin)
-  );
-}
-export type NoteRow = Awaited<ReturnType<typeof listNotes>>[number];
-
-/** What this student wrote, what they bought, and payments to check. */
-export async function listOwnNotes(access: ScheduleAccess) {
+/**
+ * The notes of a course, newest first, and what this student did with each.
+ * Their own show in every state, and so does what they paid for. Nothing when
+ * the course is not one of the degree, because then it can't have notes.
+ */
+export async function courseNotes(access: ScheduleAccess, code: string) {
   const roll = rollOf(access);
   const db = getScheduleDb();
-  const [own, bought, payments, { person, away }] = await Promise.all([
-    db
-      .select({
-        ...fields,
-        sold: sql<number>`(select count(*) from ${notePurchases} where ${notePurchases.noteId} = ${notes.id} and ${notePurchases.state} = 'paid')`.mapWith(
-          Number,
-        ),
-      })
-      .from(notes)
-      .innerJoin(curriculum, eq(curriculum.code, notes.courseCode))
-      .where(eq(notes.roll, roll))
-      .orderBy(desc(notes.createdAt))
-      .limit(MOST),
-    db
-      .select({ ...fields, bought: notePurchases.state })
-      .from(notePurchases)
-      .innerJoin(notes, eq(notes.id, notePurchases.noteId))
-      .innerJoin(curriculum, eq(curriculum.code, notes.courseCode))
-      .where(eq(notePurchases.roll, roll))
-      .orderBy(desc(notePurchases.createdAt))
-      .limit(MOST),
-    db
-      .select({
-        noteId: notes.id,
+  const payments = (state: "paid" | "waiting") =>
+    sql<number>`(select count(*) from ${notePurchases} where ${notePurchases.noteId} = ${notes.id} and ${notePurchases.state} = ${state})`.mapWith(
+      Number,
+    );
+  const rows = await db
+    .select({
+      note: {
+        id: notes.id,
+        roll: notes.roll,
         title: notes.title,
-        buyer: notePurchases.roll,
-        price: notePurchases.price,
-        reference: notePurchases.reference,
+        topics: notes.topics,
+        price: notes.price,
+        state: notes.state,
+      },
+      bought: notePurchases.state,
+      sold: payments("paid"),
+      waiting: payments("waiting"),
+    })
+    .from(curriculum)
+    .leftJoin(
+      notes,
+      and(
+        eq(notes.courseCode, curriculum.code),
+        or(
+          eq(notes.state, "published"),
+          eq(notes.roll, roll),
+          exists(
+            db
+              .select({ one: sql`1` })
+              .from(notePurchases)
+              .where(
+                and(
+                  eq(notePurchases.noteId, notes.id),
+                  eq(notePurchases.roll, roll),
+                ),
+              ),
+          ),
+        ),
+      ),
+    )
+    .leftJoin(
+      notePurchases,
+      and(eq(notePurchases.noteId, notes.id), eq(notePurchases.roll, roll)),
+    )
+    .where(eq(curriculum.code, code))
+    .orderBy(desc(notes.createdAt))
+    .limit(MOST);
+  if (!rows.length) return null;
+  const found = rows.flatMap(({ note, ...row }) =>
+    note ? [{ ...note, ...row }] : [],
+  );
+  if (!found.length) return [];
+  const { person, away } = await owners();
+  return (
+    found
+      .map(({ roll: owner, sold, waiting, ...row }) => {
+        const mine = owner === roll;
+        return {
+          ...row,
+          mine,
+          owner: person(owner),
+          away: row.price !== null && !mine && away(owner),
+          // Nobody else needs to know how many students paid.
+          sold: mine ? sold : 0,
+          waiting: mine ? waiting : 0,
+        };
       })
-      .from(notePurchases)
-      .innerJoin(notes, eq(notes.id, notePurchases.noteId))
-      .where(and(eq(notes.roll, roll), eq(notePurchases.state, "waiting")))
-      .orderBy(asc(notePurchases.createdAt)),
-    owners(),
-  ]);
-  return {
-    own,
-    bought: bought.map((row) => ({
-      ...row,
-      owner: person(row.roll),
-      away: away(row.roll),
-    })),
-    payments: payments.map((row) => ({ ...row, buyer: person(row.buyer) })),
-  };
+      // Nobody new should send money to an owner who can't answer. The
+      // administrator still finds the note, to delete it.
+      .filter(
+        (row) => !row.away || row.bought || access.isAdmin || access.readsAll,
+      )
+  );
 }
-export type OwnNotes = Awaited<ReturnType<typeof listOwnNotes>>;
+export type NoteRow = NonNullable<
+  Awaited<ReturnType<typeof courseNotes>>
+>[number];
 
 /** The note, if this person may know about it, and what they may do. */
 export async function noteAccess(access: ScheduleAccess, id: string) {
@@ -175,12 +154,13 @@ export async function loadNote(access: ScheduleAccess, id: string) {
   const { note, purchase, mine, full } = found;
   const db = getScheduleDb();
   const paid = note.price !== null;
-  const [[course], links, pages, buyers, { person, away }] = await Promise.all([
+  const [[course], links, pages, sales, { person, away }] = await Promise.all([
     db
       .select({
         code: curriculum.code,
         title: curriculum.title,
         level: curriculum.level,
+        type: curriculum.type,
       })
       .from(curriculum)
       .where(eq(curriculum.code, note.courseCode)),
@@ -209,17 +189,22 @@ export async function loadNote(access: ScheduleAccess, id: string) {
           .where(eq(notePages.noteId, note.id))
           .orderBy(asc(notePages.page))
       : [],
-    paid && access.isAdmin && !mine
+    paid && (mine || access.isAdmin)
       ? db
-          .select({ state: notePurchases.state })
+          .select({
+            roll: notePurchases.roll,
+            price: notePurchases.price,
+            reference: notePurchases.reference,
+            state: notePurchases.state,
+          })
           .from(notePurchases)
           .where(eq(notePurchases.noteId, note.id))
+          .orderBy(asc(notePurchases.createdAt))
       : [],
     owners(),
   ]);
   const ownerAway = paid && !mine && away(note.roll);
-  const count = (state: string) =>
-    buyers.filter((buyer) => buyer.state === state).length;
+  const waiting = sales.filter(({ state }) => state === "waiting");
   return {
     id: note.id,
     title: note.title,
@@ -232,7 +217,18 @@ export async function loadNote(access: ScheduleAccess, id: string) {
     payTo: ownerAway ? null : note.payTo,
     ownerAway,
     /** For the administrator, before they delete it. */
-    buyers: { paid: count("paid"), waiting: count("waiting") },
+    buyers: {
+      paid: sales.filter(({ state }) => state === "paid").length,
+      waiting: waiting.length,
+    },
+    /** Payments the owner compares with their bKash. */
+    payments: mine
+      ? waiting.map(({ roll, price, reference }) => ({
+          buyer: person(roll),
+          price,
+          reference,
+        }))
+      : [],
     course,
     owner: person(note.roll),
     links: links.map(({ slideId, bookId, ...link }) => ({

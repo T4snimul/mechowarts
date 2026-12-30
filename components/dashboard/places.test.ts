@@ -11,7 +11,7 @@ import {
 it.each([
   ["/dashboard", "Today", undefined],
   ["/dashboard/theories?level=2-2", "Courses", "Theories"],
-  ["/dashboard/notes?note=1", "Courses", "Notes"],
+  ["/dashboard/theories?note=1", "Courses", "Theories"],
   ["/dashboard/semesters", "Courses", "All semesters"],
   ["/dashboard/report-cover", "Courses", "Report cover"],
   ["/dashboard/leagues?view=department", "Practice", "Leagues"],
@@ -54,7 +54,10 @@ it("keeps one page of each place, the one opened last from its More", () => {
   expect(first).toEqual(["All semesters"]);
   const second = open(first, "/dashboard/leagues");
   expect(second).toEqual(["All semesters", "Leagues"]);
-  expect(open(second, "/dashboard/notes")).toEqual(["Leagues", "Notes"]);
+  expect(open(second, "/dashboard/report-cover")).toEqual([
+    "Leagues",
+    "Report cover",
+  ]);
   // Main pages change nothing, and neither does the same page again.
   expect(open(second, "/dashboard/questions")).toBe(second);
   expect(open(second, "/dashboard/leagues")).toBe(second);

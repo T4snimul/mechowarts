@@ -317,7 +317,7 @@ it("keeps the page last opened from More in the bar, on this device", () => {
   const kept = vi.spyOn(document, "cookie", "set");
   route.path = "/dashboard/leagues";
   const { rerender } = render(
-    shell({ defaultOpened: ["Championship", "Notes"] }),
+    shell({ defaultOpened: ["Championship", "Staff"] }),
   );
   const bar = () =>
     names(
@@ -327,9 +327,9 @@ it("keeps the page last opened from More in the bar, on this device", () => {
     );
   expect(bar()).toEqual(["Focus timer", "Question bank", "Leagues"]);
   // Those of other places stay as they were.
-  expect(kept.mock.lastCall?.[0]).toMatch(/^opened-pages=Notes\.Leagues;/);
+  expect(kept.mock.lastCall?.[0]).toMatch(/^opened-pages=Staff\.Leagues;/);
   route.path = "/dashboard/pomodoro";
-  rerender(shell({ defaultOpened: ["Championship", "Notes"] }));
+  rerender(shell({ defaultOpened: ["Championship", "Staff"] }));
   expect(bar()).toEqual(["Focus timer", "Question bank", "Leagues"]);
   expect(
     screen.getByRole("link", { name: "Leagues" }).getAttribute("aria-current"),

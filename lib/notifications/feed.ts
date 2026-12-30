@@ -16,7 +16,7 @@ import {
 } from "@/lib/schedule/dates";
 import { groupsOverlap, type Half } from "@/lib/schedule/groups";
 import { courseHref } from "@/lib/schedule/machines";
-import { noteHref, NOTES } from "@/lib/notes/words";
+import { noteHref } from "@/lib/notes/words";
 import { questionHref, REPORT_XP, TAKEN_OUT } from "@/lib/questions/marking";
 import { visibleTests } from "@/lib/schedule/overview";
 import type { PrivateMark, SemesterData } from "@/lib/schedule/types";
@@ -296,7 +296,7 @@ function saleNote(sale: SaleNote): Draft {
       ? [
           `${buyer} paid for your notes`,
           `Look for ${price} taka with transaction ID ${reference} in your bKash. ${title}.`,
-          NOTES + "?view=yours",
+          open,
           "Check payment",
         ]
       : state === "paid"

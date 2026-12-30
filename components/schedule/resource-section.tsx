@@ -3,13 +3,20 @@ import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 import {
   ArrowDown,
   ArrowUp,
+  ChevronDown,
   Download,
   Ellipsis,
   Pencil,
   Plus,
   Trash2,
 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,34 +29,86 @@ const headings = {
   book: "Books",
   slide: "Lecture slides",
   submission: "Submissions",
+  note: "Notes",
 };
+type Fold = { open: boolean; onOpenChange: (open: boolean) => void };
+
+/**
+ * Whether a part of the materials is open. All start closed, until a link leads
+ * into one with `&part=`, or something in it is shown.
+ */
+export function useFold(kind: keyof typeof headings, start = false): Fold {
+  const asked = useSearchParams().get("part") === kind;
+  const [open, onOpenChange] = useState(start || asked);
+  const [before, setBefore] = useState(asked);
+  if (before !== asked) {
+    setBefore(asked);
+    if (asked) onOpenChange(true);
+  }
+  return { open, onOpenChange };
+}
+
 export function ResourceSection({
   kind,
   count,
+  fold,
   onAdd,
+  add,
   children,
 }: {
   kind: keyof typeof headings;
   count: number;
+  /** It folds into its heading. Dialogs belong outside it then. */
+  fold?: Fold;
   onAdd?: () => void;
+  /** A button of its own, instead of the usual one. */
+  add?: ReactNode;
   children: ReactNode;
 }) {
   const heading = headings[kind];
+  const title = (
+    <span className="flex items-baseline gap-2">
+      {heading}
+      <span className="text-muted-foreground text-sm font-normal tabular-nums">
+        {count}
+      </span>
+    </span>
+  );
+  const button =
+    add ??
+    (onAdd && (
+      <Button variant="outline" onClick={onAdd}>
+        <Plus aria-hidden />
+        Add {kind}
+      </Button>
+    ));
+  if (fold)
+    return (
+      <Collapsible asChild {...fold}>
+        <section aria-label={heading}>
+          <div className="flex items-center gap-3">
+            <h2 className="text-section min-w-0 flex-1">
+              <CollapsibleTrigger className="group/part hover:bg-muted flex min-h-14 w-full items-center gap-3 py-3 text-left lg:px-2">
+                <ChevronDown
+                  aria-hidden
+                  className="size-4 shrink-0 -rotate-90 transition-transform group-data-[state=open]/part:rotate-0 motion-reduce:transition-none"
+                />
+                {title}
+              </CollapsibleTrigger>
+            </h2>
+            {button}
+          </div>
+          <CollapsibleContent className="flex flex-col gap-3 pt-2 pb-8">
+            {children}
+          </CollapsibleContent>
+        </section>
+      </Collapsible>
+    );
   return (
     <section className="flex flex-col gap-3" aria-label={heading}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-section flex items-baseline gap-2">
-          {heading}
-          <span className="text-muted-foreground text-sm font-normal tabular-nums">
-            {count}
-          </span>
-        </h2>
-        {onAdd && (
-          <Button variant="outline" onClick={onAdd}>
-            <Plus aria-hidden />
-            Add {kind}
-          </Button>
-        )}
+        <h2 className="text-section">{title}</h2>
+        {button}
       </div>
       {children}
     </section>

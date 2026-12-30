@@ -103,19 +103,17 @@ export function TickList({
   );
 }
 
-/** A semester, then one of its courses, then some of its topics. */
+/** Some topics of a course. First the course itself, if it can change. */
 export default function CourseTopics({
   courses,
-  level: now,
   course,
   onCourse,
   topics,
   chosen,
   onChosen,
 }: {
-  courses: CourseOption[];
-  /** The semester to begin with, when no course is chosen yet. */
-  level?: string;
+  /** What to choose the course from. Without them it is settled. */
+  courses?: CourseOption[];
   course: string;
   onCourse: (code: string) => void;
   /** The topics of the course. Nothing while they are on their way. */
@@ -125,40 +123,42 @@ export default function CourseTopics({
 }) {
   const field = useId();
   const [level, setLevel] = useState(
-    courses.find((c) => c.code === course)?.level ?? now ?? levels[0],
+    courses?.find((c) => c.code === course)?.level ?? levels[0],
   );
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
-        <div className="grid gap-2">
-          <Label htmlFor={field + "level"}>Semester</Label>
-          <Choice
-            id={field + "level"}
-            label="Semester"
-            className="w-full"
-            value={level}
-            options={levels.map((l) => [l, l] as const)}
-            onChange={(next) => {
-              setLevel(next);
-              onCourse("");
-            }}
-          />
+      {courses && (
+        <div className="grid gap-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
+          <div className="grid gap-2">
+            <Label htmlFor={field + "level"}>Semester</Label>
+            <Choice
+              id={field + "level"}
+              label="Semester"
+              className="w-full"
+              value={level}
+              options={levels.map((l) => [l, l] as const)}
+              onChange={(next) => {
+                setLevel(next);
+                onCourse("");
+              }}
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor={field + "course"}>Course</Label>
+            <Choice
+              id={field + "course"}
+              label="Course"
+              placeholder="Choose a course"
+              className="w-full"
+              value={course}
+              options={courses
+                .filter((c) => c.level === level)
+                .map((c) => [c.code, c.title] as const)}
+              onChange={onCourse}
+            />
+          </div>
         </div>
-        <div className="grid gap-2">
-          <Label htmlFor={field + "course"}>Course</Label>
-          <Choice
-            id={field + "course"}
-            label="Course"
-            placeholder="Choose a course"
-            className="w-full"
-            value={course}
-            options={courses
-              .filter((c) => c.level === level)
-              .map((c) => [c.code, c.title] as const)}
-            onChange={onCourse}
-          />
-        </div>
-      </div>
+      )}
       {course && (
         <TickList
           key={course}

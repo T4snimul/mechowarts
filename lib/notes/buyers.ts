@@ -3,7 +3,7 @@ import { and, count, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import type { getScheduleDb } from "@/db";
 import { bellNews, notePurchases, notes } from "@/db/schema";
 import { verifiedClerkStudent } from "@/lib/student-directory";
-import { NOTES, noteHref, taka, whoToAsk } from "./words";
+import { noteHref, taka, whoToAsk } from "./words";
 
 export type Tx = Parameters<
   Parameters<ReturnType<typeof getScheduleDb>["transaction"]>[0]
@@ -65,7 +65,7 @@ export async function tellDeleted(
   buyers: { roll: string; price: number; reference: string }[],
   ownerName: string,
 ) {
-  const about = { subject: subject(note.id), href: NOTES + "?view=yours" };
+  const about = { subject: subject(note.id), href: noteHref(note.id) };
   await tx.insert(bellNews).values([
     {
       ...about,

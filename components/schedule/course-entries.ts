@@ -1,6 +1,7 @@
 import { many, partsOf } from "@/components/questions/question-lists";
 import type { courseBooks } from "@/db/schema";
 import type { Shelf } from "@/lib/lessons/study-plan";
+import type { NoteRow } from "@/lib/notes/data";
 import { examName, questionsHref } from "@/lib/questions/marking";
 import {
   inPaper,
@@ -31,6 +32,7 @@ export function courseEntries({
   questions,
   slides,
   books,
+  notes,
   teachers,
   submissions,
   chapters,
@@ -43,6 +45,7 @@ export function courseEntries({
   questions: CourseQuestions | null;
   slides: LectureSlideView[];
   books: Pick<typeof courseBooks.$inferSelect, "title" | "author" | "url">[];
+  notes: Pick<NoteRow, "id" | "title" | "topics" | "mine" | "owner">[];
   teachers: { id: string; teacherName: string }[];
   submissions: {
     id?: string;
@@ -111,7 +114,13 @@ export function courseEntries({
       detail: line("Book", author),
       ...(url
         ? { url: drivePreviewUrl(url) ?? url }
-        : { stay: href + "&tab=materials" }),
+        : { stay: href + "&tab=materials&part=book" }),
+    })),
+    ...notes.map(({ id, title, topics, mine, owner }) => ({
+      tab: "materials" as const,
+      title,
+      detail: line("Notes", mine ? "You" : owner.name, topics.join(", ")),
+      href: href + "&note=" + id,
     })),
     ...submissions.map((submission) => {
       const { id, kind, title, details, dueDate, dueTime, files } = submission;

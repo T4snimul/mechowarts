@@ -267,11 +267,11 @@ it("tells the owner of a note to check a payment, and the buyer the answer", () 
   expect(check).toMatchObject({
     kind: "note",
     title: "Rafi paid for your notes",
-    href: "/dashboard/notes?view=yours",
+    href: "/dashboard/theories?note=n1",
     action: { type: "open", label: "Check payment" },
   });
   const [paid] = feed(null, now, { sales: [{ ...sale, state: "paid" }] });
-  expect(paid.href).toBe("/dashboard/notes?note=n1");
+  expect(paid.href).toBe("/dashboard/theories?note=n1");
   expect(paid.key).not.toBe(check.key);
   const [refused] = feed(null, now, { sales: [{ ...sale, state: "refused" }] });
   expect(refused.body).toContain(

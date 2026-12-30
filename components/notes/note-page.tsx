@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { ArrowLeft, BookOpen, Link2, Play, Presentation } from "lucide-react";
 import PersonAvatar from "@/components/schedule/teacher-avatar";
+import { ListSection } from "@/components/shared/list-row";
 import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import type { NoteView } from "@/lib/notes/data";
-import { isVideo, NOTES, pagesText } from "@/lib/notes/words";
-import { taka } from "@/lib/notes/words";
-import type { NoteFormChoices } from "./note-form";
-import { Buy, Draft, OwnerTools, SellAgain } from "./note-tools";
+import { isVideo, pagesText, taka } from "@/lib/notes/words";
+import type { CourseOption } from "@/lib/schedule/curriculum";
+import { Buy, Draft, OwnerTools, PaymentRow, SellAgain } from "./note-tools";
 import Reader from "./reader";
 
 const linkKinds = {
@@ -20,10 +20,14 @@ const linkKinds = {
 /** One note: what it is, where to read it, and what goes with it. */
 export default function NotePage({
   note,
-  form,
+  back,
+  courses,
 }: {
   note: NoteView;
-  form: NoteFormChoices;
+  /** The materials of its course. */
+  back: string;
+  /** Where its owner can move it. */
+  courses: CourseOption[];
 }) {
   const paid = note.price !== null;
   const buying = paid && !note.full;
@@ -31,15 +35,13 @@ export default function NotePage({
     <>
       <PageHeader
         eyebrow={
-          <Link
-            href={NOTES}
-            className="hover:text-ink inline-flex items-center gap-1.5 max-lg:min-h-11"
-          >
-            <ArrowLeft aria-hidden className="size-4" /> All notes
+          <Link href={back} className="section-link w-fit">
+            <ArrowLeft aria-hidden className="size-4" />
+            {note.course.title}
           </Link>
         }
         title={note.title}
-        detail={`${note.course.title} · ${note.course.level} · ${status(note)}`}
+        detail={status(note)}
         actions={
           <>
             {note.driveUrl && (
@@ -50,11 +52,22 @@ export default function NotePage({
               </Button>
             )}
             {(note.mine || note.admin) && (
-              <OwnerTools note={note} form={form} />
+              <OwnerTools note={note} courses={courses} back={back} />
             )}
           </>
         }
       />
+      {!!note.payments.length && (
+        <ListSection title="Payments to check">
+          {note.payments.map((payment) => (
+            <PaymentRow
+              key={payment.buyer.roll}
+              id={note.id}
+              payment={payment}
+            />
+          ))}
+        </ListSection>
+      )}
       <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         {paid && (
           <div className="flex min-w-0 flex-col gap-6">
@@ -69,14 +82,7 @@ export default function NotePage({
                     </h2>
                     <p className="text-muted-foreground max-w-prose text-base">
                       Everyone can see the first page. When someone pays, the
-                      bell tells you, and you confirm it under{" "}
-                      <Link
-                        href={NOTES + "?view=yours"}
-                        className="text-action underline max-lg:-my-2.5 max-lg:inline-block max-lg:py-2.5"
-                      >
-                        Yours
-                      </Link>
-                      .
+                      bell tells you, and you confirm it on this page.
                     </p>
                   </section>
                 )}

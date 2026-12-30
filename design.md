@@ -86,13 +86,13 @@ One family: **Anek Latin**, with **Anek Bangla** for Bangla text so both match i
 
 Five places, with the same names everywhere. A sidebar on desktop and a bar at the bottom on phones, which never holds more than five. The open place has a `selected` background in both.
 
-| Place    | What it holds                                                                                     |
-| -------- | ------------------------------------------------------------------------------------------------- |
-| Today    | The next thing to do, classes today, what to learn next, the machine, focus days                  |
-| Courses  | Theories, Sessionals, Notes, Report cover and All semesters, with a page for each course and note |
-| Practice | The focus timer, the question bank, the weekly championship, leagues and stats                    |
-| Calendar | The class routine and all exams                                                                   |
-| People   | Students, teachers, staff, alumni on their map, the albums of Memories, and Donate                |
+| Place    | What it holds                                                                                      |
+| -------- | -------------------------------------------------------------------------------------------------- |
+| Today    | The next thing to do, classes today, what to learn next, the machine, focus days                   |
+| Courses  | Theories, Sessionals, Report cover and All semesters, with a page for each course, lesson and note |
+| Practice | The focus timer, the question bank, the weekly championship, leagues and stats                     |
+| Calendar | The class routine and all exams                                                                    |
+| People   | Students, teachers, staff, alumni on their map, the albums of Memories, and Donate                 |
 
 Profile is not in the list, because your own picture opens it. It holds your details and settings, and the admin pages for people who run a series. Content managers get only Questions there. On desktop your picture, name and email or roll number are at the foot of the sidebar, below your stats and the quick switches. On phones your picture is at the right end of the top bar with your level on it, and a tap shows the rest and the way to Profile.
 
@@ -144,7 +144,7 @@ Profile is not in the list, because your own picture opens it. It holds your det
   - Before a class test, **Lessons** opens with only the lessons about its topics, and "All lessons" is one press away.
   - **Lessons** has the way to the next lesson on top, then the chapters, each with a grid of cards. Only the chapter with the next lesson is open, and all of them when there are six lessons or fewer. A card is the main drawing of the lesson, its title, its length or how far it is, and its topics. A topic opens its place in the syllabus.
   - **Questions** is the question bank of that course: how many are tried, one button to go on, then Topics, Semester finals and Class tests. A question opened here leads back here. Tests, search and saved questions stay in the bank, one link below.
-  - **Materials** has the slides by teacher and chapter, then the books. Chapters start closed only when there are many slides.
+  - **Materials** has three parts: the slides by teacher and chapter, the books, and the notes of students. Each folds into one line with its count, and all start closed. A link to a slide opens the slides, the way back from a note opens the notes, and what was just added opens its part. The chapters of the slides start closed only when there are many. Every student can add a note, so that button is always there. A note says whose it is and what it costs, and opens on its own with a way back to the course. Its owner finds the payments to check there.
   - **Submissions** is what to hand in, the next deadline on top, each with its PDFs. Deadlines that are over fold into one line. Only whoever runs the series can add one. Each has the student's own status, submitted or not, with one button.
   - **Syllabus** is one list by chapter. Topics stand on the left with their mark, and the lessons and slides to learn them from on the right. Phones put them below, stepped in. Only the chapter with the next lesson is open.
 - **Machine sheet:** the drawing on top and a numbered parts list below. Each row has the part, course, bar and count, and opens the course. A part is a dashed outline until its first topic or lab is done, then fills with brass from the bottom up. Theories are parts of the machine and fill with topics learned. Sessionals are what stands around it and fill with labs attended. Pointing at a part in the list or the drawing fades the others. The list is closed at first, and its button names the part that is pointed at. Once it is open, the drawing stays in view while it scrolls. If a semester has no drawing, show only the parts list.

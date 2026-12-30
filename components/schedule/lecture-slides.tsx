@@ -1,6 +1,6 @@
 "use client";
 
-import { ResourceSection, ResourceRow } from "./resource-section";
+import { ResourceSection, ResourceRow, useFold } from "./resource-section";
 import { useEffect, useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import Choice from "@/components/shared/choice";
@@ -182,6 +182,7 @@ export default function LectureSlides({
   open?: boolean;
 }) {
   const action = useScheduleAction();
+  const fold = useFold("slide", !!show);
   const [editing, setEditing] = useState<LectureSlideView | "new" | null>(null);
   // The chapter of this slide starts open.
   const [shown, setShown] = useState(show);
@@ -193,10 +194,11 @@ export default function LectureSlides({
         ?.scrollIntoView({ block: "center" });
   }, [show]);
 
-  /** Opens the chapter of a slide that was just saved. */
+  /** Shows a slide that was just saved, in its chapter. */
   function reveal(id?: string) {
     setEditing(null);
     if (!id) return;
+    fold.onOpenChange(true);
     setShown(id);
     setToggled((all) =>
       Object.fromEntries(Object.entries(all).filter(([, open]) => open)),
@@ -285,120 +287,124 @@ export default function LectureSlides({
     );
   }
   return (
-    <ResourceSection
-      kind="slide"
-      count={slides.length}
-      onAdd={editor && teachers.length ? () => setEditing("new") : undefined}
-    >
-      <ActionError error={action.error} />
-      {!slides.length && (
-        <p className="text-muted-foreground text-sm">{empty}</p>
-      )}
-      <div className="flex flex-col gap-8">
-        {teachers.map((teacher) => {
-          const resources = slides.filter(
-            (slide) => slide.teacherAssignmentId === teacher.id,
-          );
-          const groups = groupChapters(
-            teacher.id,
-            topics,
-            assignments,
-            resources,
-          );
-          if (!groups.length) return null;
-          const start = groups.find((group) =>
-            group.resources.some((slide) => slide.id === shown),
-          );
-          return (
-            <section key={teacher.id} className="min-w-0">
-              <h3 className="flex items-center gap-3 pb-3">
-                <TeacherAvatar
-                  name={teacher.teacherName}
-                  photo={teacher.photo}
-                />
-                <span className="min-w-0 flex-1 text-base font-semibold wrap-anywhere">
-                  {teacher.teacherName}
-                </span>
-                <span className="text-muted-foreground shrink-0 text-sm font-normal tabular-nums">
-                  {resources.length}{" "}
-                  {resources.length === 1 ? "slide" : "slides"}
-                </span>
-              </h3>
-              <div className="border-line divide-line divide-y border-y">
-                {groups.map((group) => (
-                  <Collapsible
-                    key={group.key}
-                    open={
-                      toggled[teacher.id + group.key] ??
-                      (open || group === start)
-                    }
-                    onOpenChange={(open) =>
-                      setToggled((all) => ({
-                        ...all,
-                        [teacher.id + group.key]: open,
-                      }))
-                    }
-                  >
-                    <h4>
-                      <CollapsibleTrigger className="group/chapter flex min-h-12 w-full items-center gap-3 py-3 text-left text-base">
-                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                          <span className="font-semibold wrap-anywhere group-hover/chapter:underline">
-                            {group.title}
+    <>
+      <ResourceSection
+        kind="slide"
+        count={slides.length}
+        fold={fold}
+        onAdd={editor && teachers.length ? () => setEditing("new") : undefined}
+      >
+        <ActionError error={action.error} />
+        {!slides.length && (
+          <p className="text-muted-foreground text-sm">{empty}</p>
+        )}
+        <div className="flex flex-col gap-8">
+          {teachers.map((teacher) => {
+            const resources = slides.filter(
+              (slide) => slide.teacherAssignmentId === teacher.id,
+            );
+            const groups = groupChapters(
+              teacher.id,
+              topics,
+              assignments,
+              resources,
+            );
+            if (!groups.length) return null;
+            const start = groups.find((group) =>
+              group.resources.some((slide) => slide.id === shown),
+            );
+            return (
+              <section key={teacher.id} className="min-w-0">
+                <h3 className="flex items-center gap-3 pb-3">
+                  <TeacherAvatar
+                    name={teacher.teacherName}
+                    photo={teacher.photo}
+                  />
+                  <span className="min-w-0 flex-1 text-base font-semibold wrap-anywhere">
+                    {teacher.teacherName}
+                  </span>
+                  <span className="text-muted-foreground shrink-0 text-sm font-normal tabular-nums">
+                    {resources.length}{" "}
+                    {resources.length === 1 ? "slide" : "slides"}
+                  </span>
+                </h3>
+                <div className="border-line divide-line divide-y border-y">
+                  {groups.map((group) => (
+                    <Collapsible
+                      key={group.key}
+                      open={
+                        toggled[teacher.id + group.key] ??
+                        (open || group === start)
+                      }
+                      onOpenChange={(open) =>
+                        setToggled((all) => ({
+                          ...all,
+                          [teacher.id + group.key]: open,
+                        }))
+                      }
+                    >
+                      <h4>
+                        <CollapsibleTrigger className="group/chapter flex min-h-12 w-full items-center gap-3 py-3 text-left text-base">
+                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <span className="font-semibold wrap-anywhere group-hover/chapter:underline">
+                              {group.title}
+                            </span>
+                            <span className="text-muted-foreground flex flex-wrap gap-x-3 text-sm font-normal tabular-nums">
+                              {group.topicKeys.length > 0 ? (
+                                <span>
+                                  {
+                                    group.topicKeys.filter((key) =>
+                                      taught.has(key),
+                                    ).length
+                                  }
+                                  /{group.topicKeys.length} topics taught
+                                </span>
+                              ) : (
+                                <span>
+                                  {
+                                    group.resources.filter(
+                                      (resource) =>
+                                        resource.taughtWithoutTopics,
+                                    ).length
+                                  }
+                                  /{group.resources.length} taught
+                                </span>
+                              )}
+                              {study && group.topicKeys.length > 0 && (
+                                <span className="text-primary">
+                                  You:{" "}
+                                  {
+                                    topicStudySummary(group.topicKeys, study)
+                                      .learned
+                                  }
+                                  /{group.topicKeys.length} topics learned
+                                </span>
+                              )}
+                            </span>
                           </span>
-                          <span className="text-muted-foreground flex flex-wrap gap-x-3 text-sm font-normal tabular-nums">
-                            {group.topicKeys.length > 0 ? (
-                              <span>
-                                {
-                                  group.topicKeys.filter((key) =>
-                                    taught.has(key),
-                                  ).length
-                                }
-                                /{group.topicKeys.length} topics taught
-                              </span>
-                            ) : (
-                              <span>
-                                {
-                                  group.resources.filter(
-                                    (resource) => resource.taughtWithoutTopics,
-                                  ).length
-                                }
-                                /{group.resources.length} taught
-                              </span>
-                            )}
-                            {study && group.topicKeys.length > 0 && (
-                              <span className="text-primary">
-                                You:{" "}
-                                {
-                                  topicStudySummary(group.topicKeys, study)
-                                    .learned
-                                }
-                                /{group.topicKeys.length} topics learned
-                              </span>
-                            )}
+                          <span className="text-muted-foreground shrink-0 text-sm font-normal tabular-nums">
+                            {group.resources.length}{" "}
+                            {group.resources.length === 1 ? "slide" : "slides"}
                           </span>
-                        </span>
-                        <span className="text-muted-foreground shrink-0 text-sm font-normal tabular-nums">
-                          {group.resources.length}{" "}
-                          {group.resources.length === 1 ? "slide" : "slides"}
-                        </span>
-                        <ChevronDown
-                          aria-hidden
-                          className="text-muted-foreground size-4 shrink-0 transition-transform group-data-[state=open]/chapter:rotate-180"
-                        />
-                      </CollapsibleTrigger>
-                    </h4>
-                    <CollapsibleContent className="border-line mb-3 border-l-2 pl-4">
-                      <ul className="divide-line divide-y">
-                        {group.resources.map(renderSlide)}
-                      </ul>
-                    </CollapsibleContent>
-                  </Collapsible>
-                ))}
-              </div>
-            </section>
-          );
-        })}
-      </div>
+                          <ChevronDown
+                            aria-hidden
+                            className="text-muted-foreground size-4 shrink-0 transition-transform group-data-[state=open]/chapter:rotate-180"
+                          />
+                        </CollapsibleTrigger>
+                      </h4>
+                      <CollapsibleContent className="border-line mb-3 border-l-2 pl-4">
+                        <ul className="divide-line divide-y">
+                          {group.resources.map(renderSlide)}
+                        </ul>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      </ResourceSection>
       {editor && editing && (
         <SlideEditor
           assignments={assignments}
@@ -415,7 +421,7 @@ export default function LectureSlides({
           close={reveal}
         />
       )}
-    </ResourceSection>
+    </>
   );
 }
 

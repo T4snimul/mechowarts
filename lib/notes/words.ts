@@ -73,5 +73,8 @@ export const allThere = (pages: { page: number }[]) =>
 export const whoToAsk = (owner: string) =>
   `Ask the class representative of ${owner.slice(0, 2)} Series or the administrator about your money.`;
 
-export const NOTES = "/dashboard/notes";
-export const noteHref = (id: string) => NOTES + "?note=" + id;
+/**
+ * The address of a note for whoever only knows its id, such as the bell. The
+ * page of a course opens it, and moves to a sessional when it is from one.
+ */
+export const noteHref = (id: string) => "/dashboard/theories?note=" + id;

@@ -75,6 +75,13 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       {
+        // Notes are in the Materials of their course now. News in the bell
+        // still has the old address, and its ?note= comes along.
+        source: "/dashboard/notes",
+        destination: "/dashboard/theories",
+        permanent: false,
+      },
+      {
         source: "/dashboard/grade-calculator",
         destination: "/dashboard/semesters",
         permanent: false,

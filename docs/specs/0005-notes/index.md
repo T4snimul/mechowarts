@@ -5,21 +5,21 @@
 
 ## Summary
 
-Students share their notes by course. Most are free and are a link to Google Drive. An owner can also sell a note. A sold note is kept by us as encrypted page pictures, opens only inside the app, and cannot be downloaded. Any note can point to our slides and books, and to videos and other pages.
+Students share their notes by course. Most are free and are a link to Google Drive. An owner can also sell a note. A sold note is kept by us as encrypted page pictures, opens only inside the app, and cannot be downloaded. Any note can point to our slides and books, and to videos and other pages. The notes of a course are in its Materials, below the slides and books. Since 30 December 2026 they have no page of their own.
 
 ## Requirements
 
-- **AC-1**: A student can add a free note with a title, course, topics, a few words about it and a Google Drive link to a file or a folder. No other address is accepted for it.
+- **AC-1**: Every student has an "Add note" button in the Materials of each course. With it they add a free note to that course, with a title, topics, a few words about it and a Google Drive link to a file or a folder. No other address is accepted for it.
 - **AC-2**: A student can add a paid note with a price of 10 to 2,000 taka and their bKash number. They choose a PDF or photos, look at the result, then publish it.
 - **AC-3**: The original PDF never leaves the owner's device. The browser turns each page into a picture and sends the pictures, up to 100 pages and 20 MB for a note.
 - **AC-4**: Each page is encrypted before it is stored. Someone who gets only the database or the files cannot read it.
 - **AC-5**: A page opens only for the owner, the administrator, and students whose payment was confirmed. Everyone can see the first page of a published note, so they know what they are buying.
 - **AC-6**: Every page is sent with the viewer's roll number drawn into the picture by the server. The app offers no download, print or "save picture", and a page has no address that opens by itself.
-- **AC-7**: The buyer sends the money to the owner's bKash and writes the transaction ID. The owner sees it, checks their own bKash, and confirms or refuses it. A refused buyer can write a correct ID, also after the note went off sale. The same transaction ID works only once. A payment is written down even when the note went off sale, or the owner lost their login, while the buyer was paying: the money has left by then.
+- **AC-7**: The buyer sends the money to the owner's bKash and writes the transaction ID. The owner sees it on the page of the note, checks their own bKash, and confirms or refuses it. A refused buyer can write a correct ID, also after the note went off sale. The same transaction ID works only once. A payment is written down even when the note went off sale, or the owner lost their login, while the buyer was paying: the money has left by then.
 - **AC-8**: The bell tells the owner about a payment to check, and the buyer about the answer. When the administrator deletes a note, it tells the owner and everyone who sent a payment, with the amount, the owner and the transaction ID, because the note no longer shows them. It tells buyers who wait when their owner can't sign in any more, and forgets that once the owner is approved again.
 - **AC-9**: A note can list slides and books already in the app, and up to 10 other links with a title. Links must start with https.
-- **AC-10**: The list can be narrowed to a semester and a course. Free and paid notes are in it together, and each says which it is.
-- **AC-11**: The owner can edit the details of a note, and delete it. A paid note that someone has bought is taken off sale instead, and its buyers keep it. The administrator can delete any note, and is first told how many students paid or wait for an answer.
+- **AC-10**: Materials lists the notes of that course, newest first, for the students of every series. Free and paid notes are in it together, and each says which it is. A student's own notes are there in every state, with how many were sold and the payments to check, and so is everything they paid for. The search of the course finds them. A course that is not in the curriculum has no notes.
+- **AC-11**: The owner can edit the details of a note, move it to another course, and delete it. A paid note that someone has bought is taken off sale instead, and its buyers keep it. The administrator can delete any note, and is first told how many students paid or wait for an answer.
 - **AC-12**: One person may use 200 MB and all notes together 3 GB, so that with the albums they stay inside the 10 GB that are free.
 - **AC-13**: The pages work by keyboard, at 320px wide, in dark mode and with reduced motion, and have guides.
 - **AC-14**: A paid note can only be bought while its owner can sign in, so that somebody can answer the payment. Otherwise it leaves the list for new buyers, and its page says so without the bKash number. Whoever bought it keeps reading. Whoever waits or was refused reads whom to ask. When Google answers only in part, the owner counts as able to sign in. Before an approval is taken away or an account deleted, the question names their notes on sale and the payments that wait.
@@ -35,6 +35,10 @@ It stops downloads, sharing the link, reading the database, and reading the file
 - **AES-256-GCM.** Each note has its own key, worked out from `NOTES_KEY` and the note's id. Each page is tied to its note and number, so pages cannot be swapped.
 - **The pages are files in Cloudflare R2**, in the private bucket that [Memories](../0007-alumni-memories/index.md) uses. `note_pages` keeps the facts about them. Nobody gets a link to one: the app reads it, unlocks it and draws the roll number.
 - **Paid straight to the owner.** The app never holds money that belongs to someone else.
+
+## Addresses
+
+A note opens on the page of its course, as a lesson does: `/dashboard/theories?course=<code>&note=<id>`, or `sessionals`. The bell only knows the id, so `noteHref` leaves the course out, and the page finds it. `/dashboard/notes` leads to the theories and keeps its `?note=`, because news that was sent before still has it.
 
 ## Data
 

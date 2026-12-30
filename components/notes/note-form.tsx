@@ -28,27 +28,32 @@ import {
   HIGHEST_NOTE_PRICE,
   LOWEST_NOTE_PRICE,
   MOST_LINKS,
-  noteHref,
 } from "@/lib/notes/words";
 import type { CourseOption } from "@/lib/schedule/curriculum";
 
-export type NoteFormChoices = {
-  courses: CourseOption[];
-  level?: string;
-  course?: string;
+/** Adds a note to a course. A paid one opens then, because it needs pages. */
+export function AddNote({
+  course,
+  href,
+  paid,
+  onShared,
+}: {
+  course: string;
+  /** The page of the course. */
+  href: string;
   /** Whether paid notes are set up on this site. */
   paid: boolean;
-};
-
-export function AddNote(choices: NoteFormChoices) {
+  /** A free one is in the list now. */
+  onShared?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const ask = useAskFirst(open, setOpen);
   return (
     <Sheet open={open} onOpenChange={ask.onOpenChange}>
       <SheetTrigger asChild>
-        <Button data-guide="add-note">
-          <Plus aria-hidden /> Add notes
+        <Button variant="outline" data-guide="add-note">
+          <Plus aria-hidden /> Add note
         </Button>
       </SheetTrigger>
       <SheetContent
@@ -57,17 +62,19 @@ export function AddNote(choices: NoteFormChoices) {
       >
         {ask.question}
         <SheetHeader>
-          <SheetTitle>Add notes</SheetTitle>
+          <SheetTitle>Add note</SheetTitle>
           <SheetDescription>
-            Everyone in the department sees them with your name. Only add notes
-            that are yours to share.
+            Everyone in the department sees it in this course, with your name.
+            Only add notes that are yours to share.
           </SheetDescription>
         </SheetHeader>
         <NoteForm
-          {...choices}
-          onDone={(id) => {
+          course={course}
+          paid={paid}
+          onDone={(id, kind) => {
             setOpen(false);
-            router.push(noteHref(id));
+            if (kind === "paid") router.push(href + "&note=" + id);
+            else onShared?.();
           }}
         />
       </SheetContent>
@@ -84,19 +91,27 @@ const NOTHING: Extras = { topics: [], slides: [], books: [] };
 
 /** The fields and the button of a side panel. */
 export default function NoteForm({
+  course: first,
   courses,
-  level,
-  course: first = "",
-  paid,
+  paid = false,
   note,
   onDone,
-}: NoteFormChoices & { note?: NoteView; onDone: (id: string) => void }) {
+}: {
+  /** The code of its course. */
+  course: string;
+  /** Where the owner can move it. Without them it stays in its course. */
+  courses?: CourseOption[];
+  /** Whether a new one can be sold. */
+  paid?: boolean;
+  note?: NoteView;
+  onDone: (id: string, kind: "free" | "paid") => void;
+}) {
   const action = useScheduleAction();
   const field = useId();
   const [kind, setKind] = useState<"free" | "paid">(
     note && note.price !== null ? "paid" : "free",
   );
-  const [course, setCourse] = useState(note?.course.code ?? first);
+  const [course, setCourse] = useState(first);
   const [topics, setTopics] = useState(note?.topics ?? []);
   const linked = (kind: "slide" | "book") =>
     note?.links.flatMap((link) =>
@@ -164,7 +179,7 @@ export default function NoteForm({
                   payTo: text("payTo"),
                 },
         }),
-      (saved) => saved && onDone(saved.id),
+      (saved) => saved && onDone(saved.id, kind),
     );
   }
 
@@ -209,7 +224,6 @@ export default function NoteForm({
         </div>
         <CourseTopics
           courses={courses}
-          level={level}
           course={course}
           onCourse={pick}
           topics={extras && extras.topics}

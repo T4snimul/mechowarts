@@ -92,6 +92,19 @@ it("lets a Google student set a password, and change it later", async () => {
   ).toContain("Saved. You can sign in with it now.");
 });
 
+it("asks the administrator for a longer password that opens Admin", async () => {
+  const user = userEvent.setup();
+  render(
+    <ProfileSettings google={google} editing={false} toggleEditing={vi.fn()} />,
+  );
+  await user.click(screen.getByRole("button", { name: /^Set a password/ }));
+  expect(screen.getByText(/opens the Admin pages too/)).toBeTruthy();
+  expect(screen.getByText(/At least 12 characters/)).toBeTruthy();
+  expect(
+    screen.getByLabelText<HTMLInputElement>("New password").minLength,
+  ).toBe(12);
+});
+
 const none = { email: null, link: null, refused: false, on: true };
 const link = "https://calendar.google.com/calendar/render?cid=a";
 

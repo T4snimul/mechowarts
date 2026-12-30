@@ -25,7 +25,7 @@ import PlaceStudent, {
   type Levels,
 } from "@/components/admin/place-student";
 import { resetRollPassword } from "@/lib/roll-actions";
-import { isWaiting } from "@/lib/roll-rules";
+import { ADMIN_PASSWORD_LENGTH, isWaiting } from "@/lib/roll-rules";
 import type { OpenSale } from "@/lib/notes/buyers";
 import { placeOf } from "@/lib/schedule/groups";
 import { listed } from "@/lib/schedule/names";
@@ -229,6 +229,9 @@ export default function Users({
           <NewPasswordForm
             label="Reset password"
             save={resetRollPassword}
+            least={
+              target?.roll === administrator ? ADMIN_PASSWORD_LENGTH : undefined
+            }
             onBusy={setBusy}
             onSaved={() => {
               setNotice("Password reset for " + target?.roll + ".");

@@ -9,6 +9,8 @@ export const STUDENT_EMAIL_REGEX = /^\d{2}08\d{3}@student\.ruet\.ac\.bd$/i;
 
 export interface StudentProfile {
   roll?: string;
+  /** A roll login that opens Admin. With Google, the email decides that. */
+  admin?: boolean;
   id: string;
   email: string;
   fullName: string;

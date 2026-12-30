@@ -19,6 +19,7 @@ import {
 import { queuePerson } from "@/lib/google-calendar/sync";
 import { forgetWaitingNews, tellWaitingBuyers } from "@/lib/notes/buyers";
 import { getScheduleAccess, noAccessReason } from "@/lib/schedule/access";
+import { isAdminRoll, isScheduleAdminEmail } from "@/lib/schedule/config";
 import { ActionError, runAction } from "@/lib/schedule/run-action";
 import type { ActionResult } from "@/lib/schedule/types";
 import {
@@ -28,7 +29,13 @@ import {
   rollPattern,
 } from "./roll-credentials";
 import { guestMode, NOT_FOR_GUESTS } from "./guest-rules";
-import { decisionIssue, type RollDecision } from "./roll-rules";
+import {
+  ADMIN_PASSWORD_LENGTH,
+  decisionIssue,
+  ownAdminApproval,
+  PASSWORD_LENGTH,
+  type RollDecision,
+} from "./roll-rules";
 import { rollCookie } from "./roll-session";
 import { studentRoll, verifiedClerkStudent } from "./student-directory";
 import { getStudentSession } from "./student-session";
@@ -51,15 +58,17 @@ async function allowAttempt(roll: string, limit = 8) {
   return row.attempts <= limit;
 }
 
-const PASSWORD_RULE = "Use a password between 4 and 128 characters.";
+const passwordRule = (least = PASSWORD_LENGTH) =>
+  `Use a password between ${least} and 128 characters.`;
 const NO_SERIES = "Your series has not been set up yet.";
-const badLength = ({ length }: string) => length < 4 || length > 128;
+const badLength = ({ length }: string, least = PASSWORD_LENGTH) =>
+  length < least || length > 128;
 
 /** The new password of a form, or why it can't be used. */
-function newPassword(form: FormData) {
+function newPassword(form: FormData, least?: number) {
   const password = form.get("password");
-  if (typeof password !== "string" || badLength(password))
-    return { issue: PASSWORD_RULE };
+  if (typeof password !== "string" || badLength(password, least))
+    return { issue: passwordRule(least) };
   return password === form.get("confirm")
     ? { password }
     : { issue: "The passwords do not match." };
@@ -84,7 +93,7 @@ export async function rollLogin(
   const register = form.get("mode") === "register";
   if (!rollPattern.test(roll))
     return "Enter a seven-digit Mechatronics roll number.";
-  if (badLength(password)) return PASSWORD_RULE;
+  if (badLength(password)) return passwordRule();
   if (register && (fullName.length < 2 || fullName.length > 100))
     return "Enter your full name.";
   try {
@@ -353,14 +362,20 @@ export async function resetRollPassword(form: FormData) {
             inArray(rollAccounts.seriesCode, access.editableSeries),
           ),
         )
-        .returning({ id: rollAccounts.id });
+        .returning({ id: rollAccounts.id, roll: rollAccounts.roll });
       if (!updated) return "Account unavailable. Refresh the list.";
+      if (
+        isAdminRoll(updated.roll) &&
+        badLength(password, ADMIN_PASSWORD_LENGTH)
+      )
+        throw new ActionError(passwordRule(ADMIN_PASSWORD_LENGTH));
       await tx
         .delete(rollSessions)
         .where(eq(rollSessions.accountId, updated.id));
       return "";
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof ActionError) return error.message;
     return "Unable to reset the password. Please try again.";
   }
 }
@@ -369,7 +384,8 @@ export async function resetRollPassword(form: FormData) {
  * A student who is signed in with Google chooses a password for their roll.
  * Google has checked whose roll it is, so nobody has to approve it. An account
  * that somebody else asked for with this roll becomes theirs, and whoever was
- * signed in to it is signed out.
+ * signed in to it is signed out. The administrator's opens Admin too, so it has
+ * to be longer.
  */
 export async function setOwnPassword(form: FormData): Promise<string> {
   if (guestMode()) return NOT_FOR_GUESTS;
@@ -377,7 +393,11 @@ export async function setOwnPassword(form: FormData): Promise<string> {
   if (!session?.allowed || !session.profile) return noAccessReason();
   const { profile } = session;
   if (profile.roll) return "Sign in with Google to choose a new password.";
-  const { password, issue } = newPassword(form);
+  const admin = isScheduleAdminEmail(profile.email);
+  const { password, issue } = newPassword(
+    form,
+    admin ? ADMIN_PASSWORD_LENGTH : undefined,
+  );
   if (!password) return issue!;
   const roll = studentRoll(profile);
   const seriesCode = roll.slice(0, 2);
@@ -395,7 +415,7 @@ export async function setOwnPassword(form: FormData): Promise<string> {
           seriesCode,
           fullName,
           passwordHash,
-          approvedBy: profile.id,
+          approvedBy: admin ? ownAdminApproval(profile.id) : profile.id,
         })
         .onConflictDoUpdate({
           target: rollAccounts.roll,
@@ -403,7 +423,9 @@ export async function setOwnPassword(form: FormData): Promise<string> {
             passwordHash,
             // The name in a request that nobody approved can be anybody's.
             fullName: sql`case when ${rollAccounts.approvedBy} is null then excluded.full_name else ${rollAccounts.fullName} end`,
-            approvedBy: sql`coalesce(${rollAccounts.approvedBy}, excluded.approved_by)`,
+            approvedBy: admin
+              ? sql`excluded.approved_by`
+              : sql`coalesce(${rollAccounts.approvedBy}, excluded.approved_by)`,
           },
         })
         .returning({ id: rollAccounts.id });

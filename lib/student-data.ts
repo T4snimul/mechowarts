@@ -19,7 +19,7 @@ export async function wasUsed(accountId: string) {
 }
 
 // Personal records use this shared identifier, after the session has passed
-// approval. Class roles use the same roll; administrator access never does.
+// approval. Class roles use the same roll; it is never enough for Admin.
 export async function studentDataId(profile: StudentProfile) {
   const roll = studentRoll(profile);
   const key = "student:" + roll;

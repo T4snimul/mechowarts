@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { randomBytes } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, type SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import {
   rollAccounts,
   rollAttempts,
@@ -18,7 +19,7 @@ import {
   rollLogout,
   setOwnPassword,
 } from "./roll-actions";
-import type { RollDecision } from "./roll-rules";
+import { ownAdminApproval, type RollDecision } from "./roll-rules";
 import { endedRollSession, getRollSession } from "./roll-session";
 
 const state = vi.hoisted(() => ({
@@ -344,6 +345,94 @@ it("requires an admin and a matching confirmation for resets", async () => {
   state.jar.clear();
   state.db = null;
 });
+
+it("opens Admin only for the administrator's roll, with their own password", async () => {
+  vi.stubEnv("SCHEDULE_ADMIN_EMAIL", "2408020@student.ruet.ac.bd");
+  state.jar.set("mechowarts-roll", "token");
+  const admin = async (roll: string, approvedBy: string | null) => {
+    const account = { id, roll, fullName: "Someone", approvedBy };
+    state.db = {
+      select: () => ({
+        from: () => ({
+          innerJoin: () => ({ where: async () => [account] }),
+        }),
+      }),
+    };
+    return (await getRollSession())?.profile.admin;
+  };
+  expect(await admin("2408020", ownAdminApproval("user_1"))).toBe(true);
+  // Anybody can ask for this roll. Whoever approves it, it stays a student.
+  for (const by of [null, "user_1", "roll:" + id, "someone admin:"])
+    expect(await admin("2408020", by)).toBe(false);
+  // The mark is worth nothing on a roll that is not the administrator's now.
+  expect(await admin("2408001", ownAdminApproval("user_1"))).toBe(false);
+  vi.stubEnv("SCHEDULE_ADMIN_EMAIL", "");
+  expect(await admin("2408020", ownAdminApproval("user_1"))).toBe(false);
+  vi.unstubAllEnvs();
+  state.jar.clear();
+  state.db = null;
+});
+
+it("asks the administrator for a longer password, and marks it as theirs", async () => {
+  vi.stubEnv("SCHEDULE_ADMIN_EMAIL", "2408020@student.ruet.ac.bd");
+  const form = new FormData();
+  const choose = (password: string) => {
+    form.set("password", password);
+    form.set("confirm", password);
+  };
+  form.set("id", id);
+  state.db = null;
+  state.session = {
+    allowed: true,
+    profile: {
+      id: "user_1",
+      email: "2408020@student.ruet.ac.bd",
+      fullName: "Administrator",
+    },
+  };
+  choose("elevenchars");
+  expect(await setOwnPassword(form)).toContain("between 12 and 128");
+
+  const update = vi.fn((conflict: { set: { approvedBy: object } }) => ({
+    returning: async () => [{ id, conflict }],
+  }));
+  const values = vi.fn((row: object) => ({ onConflictDoUpdate: update, row }));
+  const reset = vi.fn(async () => [{ id, roll: "2408020" }]);
+  const db = {
+    select: () => ({ from: () => ({ where: async () => [{ code: "24" }] }) }),
+    insert: () => ({ values }),
+    update: () => ({ set: () => ({ where: () => ({ returning: reset }) }) }),
+    delete: () => ({ where: async () => {} }),
+    transaction: (fn: (tx: unknown) => unknown) => fn(db),
+  };
+  state.db = db;
+  choose("twelve chars");
+  expect(await setOwnPassword(form)).toBe("");
+  expect(values).toHaveBeenCalledWith(
+    expect.objectContaining({ approvedBy: "admin:user_1" }),
+  );
+  // It replaces an older approval, which may be from somebody else.
+  const { sql } = new PgDialect().sqlToQuery(
+    update.mock.calls[0][0].set.approvedBy as SQL,
+  );
+  expect(sql).toBe("excluded.approved_by");
+
+  // Users can't give the account a short one either.
+  state.admin = true;
+  state.scope = ["24"];
+  choose("elevenchars");
+  expect(await resetRollPassword(form)).toContain("between 12 and 128");
+  choose("twelve chars");
+  expect(await resetRollPassword(form)).toBe("");
+  // A student's may stay short.
+  reset.mockResolvedValueOnce([{ id, roll: "2408001" }]);
+  choose("abcd");
+  expect(await resetRollPassword(form)).toBe("");
+  vi.unstubAllEnvs();
+  state.admin = false;
+  state.session = null;
+  state.db = null;
+}, 15000);
 
 it("lets only a student who came with Google choose a password", async () => {
   const profile = {

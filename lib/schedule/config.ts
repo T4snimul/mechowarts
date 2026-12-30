@@ -8,6 +8,9 @@ export function isScheduleAdminEmail(email: string | null | undefined) {
   return Boolean(adminEmail && email && email.toLowerCase() === adminEmail);
 }
 
+export const isAdminRoll = (roll: string) =>
+  isScheduleAdminEmail(roll + "@student.ruet.ac.bd");
+
 export function seriesLabel(code: string) {
   return `${code} Series`;
 }

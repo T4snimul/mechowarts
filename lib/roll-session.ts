@@ -4,6 +4,8 @@ import { and, eq, gt, sql } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
 import { rollAccounts, rollSessions } from "@/db/schema";
 import { digest } from "./roll-credentials";
+import { isOwnAdminApproval } from "./roll-rules";
+import { isAdminRoll } from "./schedule/config";
 
 export const rollCookie =
   process.env.NODE_ENV === "production"
@@ -53,6 +55,8 @@ export async function getRollSession() {
       email: "",
       fullName: account.fullName,
       imageUrl: null,
+      admin:
+        isAdminRoll(account.roll) && isOwnAdminApproval(account.approvedBy),
     },
   };
 }

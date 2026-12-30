@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PASSWORD_LENGTH } from "@/lib/roll-rules";
 
 /** A new password, typed twice. */
 export default function NewPasswordForm({
@@ -11,6 +12,7 @@ export default function NewPasswordForm({
   onSaved,
   onBusy,
   label,
+  least = PASSWORD_LENGTH,
   children,
 }: {
   /** Answers with what went wrong, or with nothing. */
@@ -18,6 +20,8 @@ export default function NewPasswordForm({
   onSaved: () => void;
   onBusy?: (busy: boolean) => void;
   label: string;
+  /** The fewest characters it may have. */
+  least?: number;
   /** Hidden fields that say whose password it is. */
   children?: ReactNode;
 }) {
@@ -30,7 +34,7 @@ export default function NewPasswordForm({
   const field = {
     type: "password",
     autoComplete: "new-password",
-    minLength: 4,
+    minLength: least,
     maxLength: 128,
     required: true,
   };
@@ -62,7 +66,7 @@ export default function NewPasswordForm({
         aria-describedby="password-rule"
       />
       <p id="password-rule" className="text-muted-foreground text-sm">
-        At least 4 characters. A longer one is harder to guess.
+        At least {least} characters. A longer one is harder to guess.
       </p>
       <Label htmlFor="confirm">Confirm new password</Label>
       <Input {...field} id="confirm" name="confirm" />

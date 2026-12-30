@@ -268,6 +268,24 @@ it("gives a roll login its assigned roles but never administrator access", async
   expect(access?.studentId).toBe("student:2408020");
 });
 
+it("gives a roll login administrator access when its session says so", async () => {
+  const profile = { id: "roll:example", roll: "2408020", email: "" };
+  localSession.mockResolvedValueOnce({
+    allowed: true,
+    pendingApproval: false,
+    profile: { ...profile, admin: true },
+  });
+  const access = await getScheduleAccess();
+  expect(access?.isAdmin).toBe(true);
+  expect(access?.editableSeries).toEqual(["20", "21", "23", "24"]);
+  localSession.mockResolvedValueOnce({
+    allowed: true,
+    pendingApproval: true,
+    profile: { ...profile, admin: true },
+  });
+  expect(await getScheduleAccess()).toBeNull();
+});
+
 it("gives a pending roll account no schedule access", async () => {
   localSession.mockResolvedValueOnce({
     allowed: true,

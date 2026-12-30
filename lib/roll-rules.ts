@@ -1,3 +1,17 @@
+/** The shortest password of a student, and of the administrator. */
+export const PASSWORD_LENGTH = 4;
+export const ADMIN_PASSWORD_LENGTH = 12;
+
+/**
+ * Who approved the login of the administrator, when they chose its password
+ * themselves after signing in with Google. Anybody can ask for a login with
+ * that roll, and a representative can approve it, so only this opens Admin.
+ */
+const OWN_ADMIN = "admin:";
+export const ownAdminApproval = (clerkId: string) => OWN_ADMIN + clerkId;
+export const isOwnAdminApproval = (approvedBy: string | null) =>
+  !!approvedBy?.startsWith(OWN_ADMIN);
+
 export type RollDecision = "approve" | "revoke" | "reject" | "delete";
 export interface RollState {
   approved: boolean;

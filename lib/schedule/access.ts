@@ -42,7 +42,7 @@ export const getScheduleAccess = cache(
       return null;
     const user = session.profile;
     const email = user.email.toLowerCase();
-    const isAdmin = !user.roll && isScheduleAdminEmail(email);
+    const isAdmin = user.roll ? !!user.admin : isScheduleAdminEmail(email);
     const roll = studentRoll(user);
     const db = getScheduleDb();
 

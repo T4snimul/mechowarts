@@ -12,7 +12,7 @@ import {
   getPlacements,
   getRoleAssignments,
 } from "@/lib/schedule/admin-data";
-import { isScheduleAdminEmail } from "@/lib/schedule/config";
+import { isAdminRoll } from "@/lib/schedule/config";
 import { isWaiting } from "@/lib/roll-rules";
 import { registeredUsers } from "@/lib/student-directory";
 
@@ -38,10 +38,7 @@ export default async function RollAccessPage() {
   );
   const pending = users.filter(isWaiting).length;
   const administrator =
-    users.find(
-      (user) =>
-        user.google && isScheduleAdminEmail(user.roll + "@student.ruet.ac.bd"),
-    )?.roll ?? null;
+    users.find((user) => user.google && isAdminRoll(user.roll))?.roll ?? null;
   return (
     <div className="mx-auto flex max-w-[90rem] flex-col gap-8">
       <PageHeader

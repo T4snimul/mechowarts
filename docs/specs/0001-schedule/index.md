@@ -114,7 +114,7 @@ Every Server Action checks Clerk identity and authorization itself. It does not 
 
 - **Student**: can read the schedule for their own series, select its archived semesters, and read or change only their own results for active, non cancelled tests.
 - **Representative**: can read their own series as a student and can read and edit assigned series schedules, set up and activate semesters, publish sections, and manage assessments. They cannot manage representative assignments or access any student's results unless they are acting as that student on their own result.
-- **Administrator**: the verified account from `SCHEDULE_ADMIN_EMAIL` can add series, assign several verified students to a series, choose any series, and manage all schedules. The administrator cannot read or change private results.
+- **Administrator**: the verified account from `SCHEDULE_ADMIN_EMAIL`, signed in with Google or with the roll number and a password chosen there after Google, can add series, assign several verified students to a series, choose any series, and manage all schedules. The administrator cannot read or change private results.
 - **Every page read and Server Action** checks permissions on the server. Clerk's existing verified student email gate remains in force. Representative assignment resolves an entered email to an existing Clerk account and stores its Clerk user ID.
 - The administrator's email setting and both database connection strings stay server side. They are never exposed to client components.
 

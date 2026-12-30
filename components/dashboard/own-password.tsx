@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { setOwnPassword } from "@/lib/roll-actions";
+import { ADMIN_PASSWORD_LENGTH } from "@/lib/roll-rules";
 
 /** A row of the settings. Lets a Google student sign in with their roll too. */
 export default function OwnPassword({
@@ -60,12 +61,13 @@ export default function OwnPassword({
               ? "Every device that signed in with the old one has to sign in again."
               : `Next time you can enter ${roll} and this password. Google keeps working too.`}
             {admin &&
-              " The Admin pages open only after signing in with Google."}
+              " It opens the Admin pages too, so choose one that nobody else knows."}
           </DialogDescription>
         </DialogHeader>
         <NewPasswordForm
           label="Save password"
           save={setOwnPassword}
+          least={admin ? ADMIN_PASSWORD_LENGTH : undefined}
           onBusy={setBusy}
           onSaved={() => {
             setSaved(true);

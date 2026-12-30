@@ -319,7 +319,7 @@ int main() {
           "An error: `Arm` has no function `start` at all",
           "It runs, but only inside `main`",
         ],
-        "`start` is there, but it became private in `Arm`. Write `class Arm : public Robot`.",
+        "`start` is there, but it became private in `Arm`. Write `class Arm : public Robot`. With `: protected` it would be protected in `Arm`, so `main` would be locked out too.",
       ),
       choice(
         rand,

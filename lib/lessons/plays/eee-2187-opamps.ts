@@ -329,7 +329,7 @@ export const plays: Record<string, Play> = {
     goals: [
       {
         ask: "Keep at least 80% of the tone. Leave at most 12% of the 50 Hz hum, and 25% of the 10 kHz hiss.",
-        hint: "Move both cut-offs towards the tone, but not too far: at a cut-off, only 71% is left. Try a few hundred hertz below, and 2 to 3 kHz above.",
+        hint: "Move both cut-offs towards the tone, but not too far: at a cut-off, only 71% is left. Try a lower one of about 500 Hz, and an upper one a little above 2 kHz.",
         done: (all) =>
           pass(1000, all) >= 0.8 &&
           pass(50, all) <= 0.12 &&

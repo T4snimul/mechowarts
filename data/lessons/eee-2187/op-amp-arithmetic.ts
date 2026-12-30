@@ -371,6 +371,7 @@ const lesson: Lesson = {
       const rc = r * 1e-4;
       const slope = vm / 1000 / rc;
       const low = slope * t1;
+      const times = tidy(slope) === 1 ? "" : tidy(slope);
       return {
         ask: `An integrator has $R$ = ${r} kΩ and $C$ = 0.1 µF, and its capacitor is empty. The input is +${vm} mV from 0 to ${t1} s, and −${vm} mV from ${t1} s to ${2 * t1} s. Find $V_o(t)$ and draw it.`,
         guide: [
@@ -381,12 +382,12 @@ const lesson: Lesson = {
           [1, `$RC = ${r} \\times 10^3 \\times 10^{-7} = ${tidy(rc)}$ s`],
           [
             1,
-            `From 0 to ${t1} s: $V_o = -\\frac{${vm / 1000}}{${tidy(rc)}}t = -${tidy(slope)}t$ V`,
+            `From 0 to ${t1} s: $V_o = -\\frac{${vm / 1000}}{${tidy(rc)}}t = -${times}t$ V`,
           ],
           [1, `At ${t1} s: $V_o = -${tidy(low)}$ V`],
           [
             1,
-            `From ${t1} s to ${2 * t1} s: $V_o = -${tidy(low)} + ${tidy(slope)}(t - ${t1})$ V, and it ends at 0`,
+            `From ${t1} s to ${2 * t1} s: $V_o = -${tidy(low)} + ${times}(t - ${t1})$ V, and it ends at 0`,
           ],
           [1, "The drawing: a V below the time axis, with its values"],
         ],

@@ -75,7 +75,7 @@ const lesson: Lesson = {
         "Forward bias: the plus side of the battery is on the p side. The depletion region is thin, and holes and electrons cross it.",
       draw: [
         biased(30, false),
-        path("M480 350H650V165H30V350H200", {
+        path("M200 350H30V165H650V350H480", {
           part: "flow",
           only: true,
           moves: true,

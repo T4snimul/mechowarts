@@ -82,7 +82,7 @@ const accelerations = [
   force(188, 130, 233.1, 150, { part: "b", tone: "action" }),
   text(104, 176, "rω^2", { part: "b", tone: "action", at: "end" }),
   force(488, 252, 151.93, 41, { part: "n", tone: "action" }),
-  text(462, 206, "lω_{BD}^2", { part: "n", tone: "action", at: "start" }),
+  text(478, 196, "lω_{BD}^2", { part: "n", tone: "action", at: "end" }),
   force(512, 280, 61.93, 114, { part: "t" }),
   text(584, 190, "lα", { part: "t", at: "start" }),
 ];
@@ -456,11 +456,11 @@ const lesson: Lesson = {
           ],
           [
             1.5,
-            `(i) Vertical: $0 = v_B\\cos\\theta + l\\omega_{BD}\\cos\\varphi$, so $\\omega_{BD} = ${tidy(rod, 2)}$ rad/s, clockwise`,
+            `(i) Vertical: $0 = v_B\\cos\\theta + l\\omega_{BD}\\cos\\varphi$, so $\\omega_{BD} = ${tidy(-rod, 2)}$ rad/s, which is clockwise`,
           ],
           [
             1.5,
-            `(ii) Horizontal: $v_D = -v_B\\sin\\theta + v_B\\cos\\theta\\tan\\varphi$, so ${tidy(vD, 3)} m/s to the left`,
+            `(ii) Horizontal: $v_D = -v_B\\sin\\theta + v_B\\cos\\theta\\tan\\varphi = ${tidy(-vD, 3)}$ m/s, so it is to the left`,
           ],
         ],
         figure: {
@@ -491,7 +491,7 @@ const lesson: Lesson = {
           ],
           [
             1,
-            `Vertical: $0 = r\\omega\\cos\\theta + l\\omega_{BD}\\cos\\beta$, so $\\omega_{BD} = ${tidy(rod, 2)}$ rad/s`,
+            `Vertical: $0 = r\\omega\\cos\\theta + l\\omega_{BD}\\cos\\beta$, so $\\omega_{BD} = ${tidy(rod, 2)}$ rad/s, which is clockwise`,
           ],
           [
             1,

@@ -209,8 +209,8 @@ const lesson: Lesson = {
           cue: "proof:1",
         },
         {
-          say: "Call the sum of t and y x. Then the convolution stands in the bracket.",
-          text: "Call the sum $t + y$ now $x$. Then the convolution stands in the bracket.",
+          say: "Give the sum of t and y a new name, x. Then the convolution stands in the bracket.",
+          text: "Give the sum $t + y$ a new name, $x$. Then the convolution stands in the bracket.",
           cue: "proof:4",
         },
       ],

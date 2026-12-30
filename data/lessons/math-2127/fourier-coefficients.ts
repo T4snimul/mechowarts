@@ -55,7 +55,7 @@ const lesson: Lesson = {
   topics: ["Periodic functions", "Fourier series"],
   chapter: "Fourier Transform",
   asked:
-    "Every final from 2015 to 2024 has a Fourier series in it. You derive the three formulas for 6 marks, expand a function in two pieces for 5, or say what a series is and why it is useful for 2 or 3.",
+    "Every final from 2015 to 2024 has a Fourier series in it. You derive the three formulas for 6 marks, expand a function in two pieces for 5 to 7, or say what a series is and why it is useful for 3.",
   recap: "write",
   stages: {
     again: {

@@ -331,7 +331,11 @@ const lesson: Lesson = {
     const r = 1 + 0.5 * t * t;
     const near = rand.of([7000, 7500, 8000]);
     const far = rand.of([14000, 21000, 25000]);
-    const vA = rand.of([8.4, 8.8, 9.2]);
+    // The speed that this orbit really has at its nearest point, in km/s.
+    const vA = tidy(
+      Math.sqrt((2 * earth * far) / (near * (near + far) * 1000)) / 1000,
+      2,
+    );
     const up = rand.of([300, 800, 2000]);
     const circleV = Math.sqrt(earth / ((6370 + up) * 1000)) / 1000;
     return [

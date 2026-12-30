@@ -476,7 +476,7 @@ const lesson: Lesson = {
       const ohms = rand.of([50, 100, 220]);
       const peak = Math.SQRT2 * each;
       const top = peak - 0.7;
-      const mean = (2 * top) / Math.PI;
+      const mean = 0.636 * top;
       return {
         ask: `Each half of a centre tapped coil gives ${each} V RMS. Two silicon diodes feed a load of ${ohms} Ω. Find the peak at the load, the DC voltage, the DC current, and the highest reverse voltage of a diode.`,
         guide: [

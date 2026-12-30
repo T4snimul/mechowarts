@@ -176,7 +176,9 @@ const lesson: Lesson = {
           part: "saturation",
           dashed: true,
         }),
-        text(...at(9, 1.25), "cutoff", { part: "zero" }),
+        text(...at(9.6, 1.25), "cutoff", { part: "zero" }),
+        // The region lies below the curve of 0 microamperes.
+        arrow(at(7.5, 0)[0], 298, at(6.4, 0)[0], 331, { part: "zero" }),
       ],
     },
     regions: {
@@ -223,7 +225,7 @@ const lesson: Lesson = {
     },
     write: {
       steps: [
-        "The circuit, with the common lead on ground",
+        "The circuit: common lead on ground, a supply on each side",
         "Input curve: like a diode, 0.7 V",
         "Output curves: one for each $I_B$",
         "Three regions, with the bias of both junctions",

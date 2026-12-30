@@ -391,7 +391,7 @@ const lesson: Lesson = {
         {
           Fourier: [
             "The steady hum of a transformer",
-            "The speed of a fan that always turns alike",
+            "A fan that always turns at the same speed",
           ],
           Wavelet: [
             "The moment when a gear tooth breaks",

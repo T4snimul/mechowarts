@@ -714,7 +714,7 @@ export const plays: Record<string, Play> = {
     goals: [
       {
         ask: "The rod has 3 kg and 1 m, the ball 2 kg and 6 m/s. Hit the rod where the hinge feels nothing.",
-        hint: "Too high, and the hinge must hold the rod back. Too low, and it is pulled along. It is at two thirds of the length.",
+        hint: "Too high, and the hinge must hold the rod back. Too low, and the hinge must push it forward. The place is at two thirds of the length.",
         done: ({ h, e }) => Math.abs(struck(h, e).hinge) <= 0.25,
       },
       {

@@ -153,7 +153,7 @@ export const plays: Record<string, Play> = {
     show: ({ threads, cores, wait }) => {
       const { spans, end } = schedule(threads, cores, 2, wait);
       return {
-        label: `Four jobs on ${threads} threads and ${cores} cores. Each works for 2 seconds and waits for ${wait}. All are done after ${end} seconds.`,
+        label: `Four jobs on ${threads} ${threads > 1 ? "threads" : "thread"} and ${cores} ${cores > 1 ? "cores" : "core"}. Each works for 2 seconds and waits for ${wait}. All are done after ${end} seconds.`,
         draw: [
           Array.from({ length: threads }, (_, i) =>
             text(104, 42 + i * 72, `thread ${i + 1}`, {
@@ -285,8 +285,8 @@ export const plays: Record<string, Play> = {
     ],
     show: ({ behind, wrong, step }) => {
       const { found, lost, loop } = walk(behind, wrong, step);
-      const x = (i: number) => 96 + i * 130;
-      const mine = 31 + behind * 130;
+      const x = (i: number) => 118 + i * 130;
+      const mine = 53 + behind * 130;
       const y = 130;
       const low = 290;
       // Has the arrow from 25 or the arrow to 25 been set?
@@ -297,10 +297,10 @@ export const plays: Record<string, Play> = {
       return {
         label: `The list 10, 20, 30, 40 and the new node 25 after step ${step}. From head you reach ${found.join(", ")}${loop ? ", and then 25 again and again" : ""}. ${lost.length ? `Lost: ${lost.join(", ")}.` : "Nothing is lost."}`,
         draw: [
-          box(4, y + 2, 72, 52, "head"),
+          box(2, y + 2, 84, 52, "head"),
           behind === 0 && to
-            ? arrow(40, y + 58, mine + 26, low - 5, hot)
-            : arrow(78, y + 28, x(0) - 4, y + 28),
+            ? arrow(44, y + 58, mine + 26, low - 5, hot)
+            : arrow(88, y + 28, x(0) - 4, y + 28),
           listed.map((value, i) => {
             const gone = lost.includes(value);
             const look: Look = gone ? { tone: "soft", dashed: true } : {};
@@ -390,7 +390,7 @@ export const plays: Record<string, Play> = {
       return {
         label: wrong
           ? `Not possible: ${wrong}.`
-          : `A circular queue with 5 places and ${inside} values. Front is at place ${front}, and the next value goes to place ${next}.`,
+          : `A circular queue with 5 places and ${inside} ${inside === 1 ? "value" : "values"}. Front is at place ${front}, and ${inside === SIZE ? "the queue is full" : `the next value goes to place ${next}`}.`,
         draw: [
           places(90, 160, cells, (place) =>
             cells[place] ? { tone: "action" } : { tone: "soft" },

@@ -105,7 +105,7 @@ const lesson: Lesson = {
           ],
         }),
         text(155, 385, "f(x) cos ax", { part: "both", tone: "action" }),
-        text(390, 385, "−a", { part: "both", tone: "action" }),
+        text(422, 385, "−a", { part: "both", tone: "action" }),
         text(588, 385, "a", { part: "both", tone: "action" }),
       ],
     },

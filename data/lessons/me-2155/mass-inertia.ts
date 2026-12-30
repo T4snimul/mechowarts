@@ -406,6 +406,7 @@ const lesson: Lesson = {
         0.4 * ball * small * small + ball * away * away,
         "kg·m²",
         `$I = \\tfrac25 ma^2 + md^2 = ${tidy(0.4 * ball * small * small, 3)} + ${tidy(ball * away * away, 3)} = ${tidy(0.4 * ball * small * small + ball * away * away, 3)}$ kg·m².`,
+        0.5,
       ),
       number(
         `A rotor of ${mass} kg has a radius of gyration of ${k} m. What is its moment of inertia?`,

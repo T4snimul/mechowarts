@@ -97,7 +97,7 @@ const lesson: Lesson = {
     over: {
       head: ["", "Overloading", "Overriding"],
       rows: [
-        ["Where", "one class", "base and derived"],
+        ["Where", "one class, or none", "base and derived"],
         ["Arguments", "different", "the same"],
         ["Needs a base", "no", "yes"],
         ["Chosen at", "compile time", "run time"],

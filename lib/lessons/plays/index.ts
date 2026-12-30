@@ -2,9 +2,11 @@ import type { Play } from "../types";
 import { plays as cse2187Cpp } from "./cse-2187-cpp";
 import { plays as cse2187Java } from "./cse-2187-java";
 import { plays as cse2187Software } from "./cse-2187-software";
+import { plays as cse2188LabCse } from "./cse-2188-lab-cse";
 import { plays as eee2187Diodes } from "./eee-2187-diodes";
 import { plays as eee2187Opamps } from "./eee-2187-opamps";
 import { plays as eee2187Transistors } from "./eee-2187-transistors";
+import { plays as eee2188LabEee } from "./eee-2188-lab-eee";
 import { plays as eee2287 } from "./eee-2287";
 import { plays as eee2288 } from "./eee-2288";
 import { plays as eee2297 } from "./eee-2297";
@@ -15,8 +17,10 @@ import { plays as math2127Fourier } from "./math-2127-fourier";
 import { plays as math2127Laplace } from "./math-2127-laplace";
 import { plays as math2127Pde } from "./math-2127-pde";
 import { plays as math2227 } from "./math-2227";
+import { plays as me2130LabMe } from "./me-2130-lab-me";
 import { plays as me2155Dynamics } from "./me-2155-dynamics";
 import { plays as me2155Statics } from "./me-2155-statics";
+import { plays as me2156LabMe } from "./me-2156-lab-me";
 import { plays as me2255 } from "./me-2255";
 import { plays as me2256 } from "./me-2256";
 import { plays as mte2205 } from "./mte-2205";
@@ -28,9 +32,11 @@ export const plays: Record<string, Play> = {
   ...cse2187Cpp,
   ...cse2187Java,
   ...cse2187Software,
+  ...cse2188LabCse,
   ...eee2187Diodes,
   ...eee2187Opamps,
   ...eee2187Transistors,
+  ...eee2188LabEee,
   ...eee2287,
   ...eee2288,
   ...eee2297,
@@ -41,8 +47,10 @@ export const plays: Record<string, Play> = {
   ...math2127Laplace,
   ...math2127Pde,
   ...math2227,
+  ...me2130LabMe,
   ...me2155Dynamics,
   ...me2155Statics,
+  ...me2156LabMe,
   ...me2255,
   ...me2256,
   ...mte2205,

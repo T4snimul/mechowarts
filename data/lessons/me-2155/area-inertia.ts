@@ -11,6 +11,7 @@ import { choice, number, sort } from "@/lib/lessons/tasks";
 import type { Lesson } from "@/lib/lessons/types";
 import {
   axes,
+  betweenCurves,
   frame,
   frameSizes,
   shape,
@@ -157,6 +158,20 @@ const lesson: Lesson = {
         "The area under the curve y = k x cubed, with an upright strip at the distance x. It is dx wide and y high, and stands on the x axis.",
       draw: underCubic,
     },
+    between: {
+      label:
+        "The area between a straight line and a cubic curve below it. An upright strip goes from the lower curve to the line.",
+      draw: betweenCurves,
+    },
+    known: {
+      head: ["Shape", "Axis", "$I$"],
+      rows: [
+        ["Rectangle", "Through C", "$\\tfrac{1}{12}bh^3$"],
+        ["Triangle", "Through C", "$\\tfrac{1}{36}bh^3$"],
+        ["Circle", "Through C", "$\\tfrac14\\pi r^4$"],
+        ["Half circle", "Its flat side", "$\\tfrac18\\pi r^4$"],
+      ],
+    },
     gyration: {
       label:
         "An area A on the x axis. Beside it the same area as one thin strip, at the distance k x from the axis.",
@@ -188,7 +203,7 @@ const lesson: Lesson = {
     write: {
       steps: [
         "$I_x = \\int y^2\\,dA$, $I_y = \\int x^2\\,dA$",
-        "Strip: $dI_x = \\tfrac13 y^3dx$, $dI_y = x^2y\\,dx$",
+        "Strip: $dI_x = \\tfrac13 y^3dx$, $dI_y = x^2y\\,dx$. Between curves: upper minus lower",
         "Parts: first the centroid, then $I = \\bar I + Ad^2$ for each",
         "Add the parts, and take away the holes",
         "$k = \\sqrt{I/A}$, $J_O = I_x + I_y$",
@@ -258,6 +273,11 @@ const lesson: Lesson = {
           cue: "under:curve,sizes,corner",
           formula: "I_x = \\tfrac{1}{30}ah^3, \\quad I_y = \\tfrac16 a^3h",
         },
+        {
+          say: "Does the area lie between two curves? Then take the third of the upper one, minus the third of the lower one.",
+          cue: "between:strip,high,low",
+          formula: "dI_x = \\tfrac13\\left(y_2^3 - y_1^3\\right)dx",
+        },
       ],
     },
     {
@@ -293,6 +313,12 @@ const lesson: Lesson = {
         {
           say: "This is the parallel-axis theorem. The bar means: about the centroid. You may start only from there.",
           cue: "shift:middle",
+        },
+        {
+          say: "Know these four. Take care with half a circle: its value is about the flat side. So go back to its centroid first.",
+          cue: "known",
+          formula:
+            "\\bar I = \\tfrac18\\pi r^4 - A\\left(\\dfrac{4r}{3\\pi}\\right)^2",
         },
         {
           say: "Try it on this T-section. Its centroid comes first, measured from the lower end.",
@@ -360,8 +386,8 @@ const lesson: Lesson = {
     const d = rand.of([3, 4, 5]);
     const size = rand.of([30, 50]);
     const radius = rand.of([4, 6]);
-    const ix = rand.of([120, 180, 250]);
-    const iy = rand.of([340, 400, 460]);
+    const wide = rand.of([5, 10]);
+    const tall = rand.of([4, 6]);
     const a = rand.of([2, 4]);
     const top = rand.of([5, 10]);
     return [
@@ -410,11 +436,10 @@ const lesson: Lesson = {
         `$k_x = \\sqrt{I_x/A} = \\sqrt{${size * radius * radius}/${size}} = ${radius}$ cm.`,
       ),
       number(
-        `A section has $I_x = ${ix}$ cm⁴ and $I_y = ${iy}$ cm⁴ about two axes through O. What is its polar moment of inertia about O?`,
-        ix + iy,
+        `An area lies between the line $y = hx/a$ and the curve $y = hx^3/a^3$ below it, from the origin to the corner where they meet again. a = ${wide} cm and h = ${tall} cm. Find $I_x$ by integration.`,
+        (wide * tall ** 3) / 20,
         "cm⁴",
-        `$J_O = I_x + I_y = ${ix + iy}$ cm⁴, because $r^2 = x^2 + y^2$.`,
-        1,
+        `$I_x = \\int_0^a \\tfrac13(y_2^3 - y_1^3)\\,dx = \\tfrac13\\left(\\tfrac14 - \\tfrac{1}{10}\\right)ah^3 = \\tfrac{1}{20}ah^3 = ${tidy((wide * tall ** 3) / 20)}$ cm⁴.`,
       ),
       number(
         `An area lies under $y = kx^2$, from the origin to the point (${a} cm, ${top} cm). Find $I_y$ by integration.`,

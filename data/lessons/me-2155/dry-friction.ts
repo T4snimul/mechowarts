@@ -24,8 +24,8 @@ const floor = [
   text(180, 170, "P", { part: "p", tone: "action" }),
   push(340, 264, 90, 120, { part: "n" }),
   text(362, 350, "N", { part: "n", at: "start" }),
-  arrow(530, 246, 424, 246, { part: "f", tone: "action" }),
-  text(500, 212, "F", { part: "f", tone: "action" }),
+  arrow(530, 260, 424, 260, { part: "f", tone: "action" }),
+  text(500, 226, "F", { part: "f", tone: "action" }),
 ];
 
 const plot = {
@@ -409,8 +409,11 @@ const lesson: Lesson = {
     },
   ],
   practice: (rand) => {
-    const weight = rand.of([300, 400, 500]);
-    const small = rand.of([40, 60, 75]);
+    const weight = rand.of([200, 300, 500]);
+    const radius = rand.of([0.1, 0.2]);
+    const rough = rand.of([0.2, 0.25, 0.4]);
+    const under = weight / (1 + rough * rough);
+    const beside = rough * under;
     const w = rand.of([300, 500]);
     const theta = rand.of([20, 25]);
     const p = rand.of([40, 60]);
@@ -426,12 +429,6 @@ const lesson: Lesson = {
     const phi = (Math.atan(0.25) * 180) / Math.PI;
     return [
       number(
-        `A box of ${weight} N stands on a floor with $\\mu_s = 0.3$ and $\\mu_k = 0.2$. You push it with ${small} N. How big is the friction?`,
-        small,
-        "N",
-        `The floor could give up to $0.3 \\times ${weight} = ${tidy(0.3 * weight)}$ N. So the box rests, and friction only balances your push.`,
-      ),
-      number(
         `A block of ${w} N lies on a slope of ${theta}°. A horizontal force of ${p} N pushes it against the slope, and $\\mu_s = 0.45$. It is at rest. How big is the friction?`,
         f,
         "N",
@@ -444,7 +441,7 @@ const lesson: Lesson = {
         `It would need ${tidy(heavy * sin(steep))} N, but the slope gives at most ${tidy(0.4 * heavy * cos(steep))} N. So it slides: $F = 0.3 \\times ${heavy}\\cos ${steep}^\\circ = ${tidy(0.3 * heavy * cos(steep))}$ N.`,
       ),
       number(
-        `Block A of ${top} N lies on block B of ${low} N. A cable ties A to a wall. $\\mu_s = ${mu}$ everywhere. Which horizontal force on B just pulls it out from under A?`,
+        `Block A of ${top} N lies on block B of ${low} N. A level cable ties A to a wall. $\\mu_s = ${mu}$ everywhere. Which horizontal force on B just pulls it out from under A?`,
         mu * (2 * top + low),
         "N",
         `The cable does not touch B. So $P = ${mu} \\times ${top} + ${mu} \\times (${top} + ${low}) = ${tidy(mu * (2 * top + low))}$ N.`,
@@ -476,7 +473,13 @@ const lesson: Lesson = {
         `A block of ${mass} kg lies on a slope of ${lift}° with $\\mu_s = 0.25$. What is the smallest force, in any direction, that starts it moving up? Use $g = 9.81$ m/s².`,
         mass * 9.81 * sin(lift + phi),
         "N",
-        `$\\varphi_s = \\tan^{-1} 0.25 = ${tidy(phi, 2)}^\\circ$. So $P = ${mass} \\times 9.81 \\times \\sin(${lift}^\\circ + ${tidy(phi, 2)}^\\circ) = ${tidy(mass * 9.81 * sin(lift + phi))}$ N, at $\\varphi_s$ to the slope.`,
+        `$\\varphi_s = \\tan^{-1} 0.25 = ${tidy(phi, 2)}^\\circ$. So $P = ${mass} \\times 9.81 \\times \\sin(${lift}^\\circ + ${tidy(phi, 2)}^\\circ) = ${tidy(mass * 9.81 * sin(lift + phi))}$ N, at $\\varphi_s$ to the slope. Just to hold a block that would slide down, $W\\sin(\\theta - \\varphi_s)$ is enough.`,
+      ),
+      number(
+        `A cylinder of ${weight} N with a radius of ${radius} m lies on a floor and touches a wall on its left. $\\mu_s = ${rough}$ at both. A couple tries to turn it counterclockwise. How big can the couple get before the cylinder turns?`,
+        rough * (under + beside) * radius,
+        "N·m",
+        `It slips at both places at once. Let $N_A$ come from the floor and $N_B$ from the wall. The friction of the floor points to the wall, so $N_B = ${rough}N_A$. The friction of the wall points up, so $N_A + ${rough}N_B = ${weight}$. This gives $N_A = ${tidy(under)}$ N and $N_B = ${tidy(beside)}$ N, and $M = ${rough}(${tidy(under)} + ${tidy(beside)}) \\times ${radius} = ${tidy(rough * (under + beside) * radius, 2)}$ N·m.`,
       ),
     ];
   },

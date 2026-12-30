@@ -155,7 +155,7 @@ const lesson: Lesson = {
         text(596, 150, "0 V", { part: "out", tone: "action" }),
         path("M335 212V262H280V320H290", { part: "pot" }),
         path("M385 180V262H470V320H460", { part: "pot" }),
-        text(318, 240, "1", { part: "pot", at: "end" }),
+        text(347, 240, "1", { part: "pot", at: "start" }),
         text(402, 240, "5", { part: "pot", at: "start" }),
         resistor(280, 320, 190, "", { part: "pot" }),
         text(375, 290, "10 kΩ", { part: "pot" }),

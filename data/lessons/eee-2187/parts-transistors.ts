@@ -502,7 +502,8 @@ export const switching = (
     part: "small",
     only: true,
   }),
-  text(462, 270, "I_C", {
+  // Beside the collector lead. Below the transistor it would be I_E.
+  text(458, 106, "I_C", {
     part: "big",
     only: true,
     tone: "action",

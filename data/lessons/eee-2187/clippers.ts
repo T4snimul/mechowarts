@@ -437,7 +437,7 @@ const lesson: Lesson = {
       const peak = rand.of([10, 14, 18]);
       const volts = rand.of([3, 5, 6]);
       return {
-        ask: `The input is a sine with a peak of ${peak} V, and the diode is silicon. Find the output of the circuit, and draw both waves.`,
+        ask: `A clipper has a resistor $R$ in line. Across its output lies a silicon diode with its arrow up, and below it a battery of ${volts} V with plus on top. The input is a sine with a peak of ${peak} V. Find the output, and draw both waves.`,
         guide: [
           [
             1,

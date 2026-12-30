@@ -119,6 +119,11 @@ const lesson: Lesson = {
           "$\\tfrac13 ah$",
           "$\\tfrac{3a}{4},\\ \\tfrac{3h}{10}$",
         ],
+        [
+          "Half ellipse, $b$ high",
+          "$\\tfrac12\\pi ab$",
+          "$\\tfrac{4b}{3\\pi}$ up",
+        ],
       ],
     },
     plate: {
@@ -215,7 +220,7 @@ const lesson: Lesson = {
         },
         {
           say: "The area under a parabola is one third of its box. And if a shape has a line of symmetry, its centroid is on that line.",
-          cue: "shapes:5",
+          cue: "shapes",
         },
       ],
     },

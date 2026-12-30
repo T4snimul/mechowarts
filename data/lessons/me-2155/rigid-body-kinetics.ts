@@ -9,7 +9,7 @@ import {
 } from "@/lib/lessons/draw";
 import { choice, number, order } from "@/lib/lessons/tasks";
 import type { Lesson } from "@/lib/lessons/types";
-import { blob, disc, equals } from "./parts-dynamics";
+import { blob, disc, equals, square } from "./parts-dynamics";
 import {
   arc,
   bar,
@@ -34,6 +34,10 @@ const outside = (x: number, y: number, look: Look) => [
   text(x + 6, y + 148, "F_3", { ...look, at: "start" }),
 ];
 
+/** The line of m a, and a point A at the distance d from it. */
+const foot = toward(490, 190, 22, 60);
+const about = toward(...foot, 112, 90);
+
 const pair = [
   blob(152, 190, { part: "free" }),
   text(166, 206, "G", { part: "free", at: "start" }),
@@ -47,6 +51,11 @@ const pair = [
   turn(490, 190, 42, 100, 260, { part: "couple", tone: "action" }),
   text(436, 190, "Īα", { part: "couple", tone: "action", at: "end" }),
   text(490, 384, "what they do", { part: "body" }),
+  dot(...about, { part: "arm", only: true }),
+  text(about[0] - 24, about[1] - 6, "A", { part: "arm", only: true }),
+  line(...about, ...foot, { part: "arm", only: true, dashed: true }),
+  square(...foot, 112, { part: "arm", only: true }),
+  text(514, 134, "d", { part: "arm", only: true, at: "end" }),
 ];
 
 const inertia = [
@@ -172,7 +181,7 @@ const lesson: Lesson = {
   stages: {
     pair: {
       label:
-        "Left: a body with the outside forces F1, F2 and F3. Right, after an equals sign: the same body with m times a at its mass centre G and a couple I times alpha.",
+        "Left: a body with the outside forces F1, F2 and F3. Right, after an equals sign: the same body with m times a at its mass centre G and a couple I times alpha. The line of m times a passes a point A at the distance d.",
       draw: pair,
     },
     inertia: {
@@ -233,7 +242,7 @@ const lesson: Lesson = {
         },
         {
           say: "So you may take moments about any point, not only G. But then m times a has a moment too, with its arm d.",
-          cue: "pair",
+          cue: "pair:free,body,ma,couple,arm",
           formula: "\\Sigma M_A = \\bar I\\alpha + m\\bar ad",
         },
         {

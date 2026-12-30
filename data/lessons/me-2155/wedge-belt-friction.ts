@@ -123,7 +123,7 @@ const piece = [
   path("M248 191A380 380 0 0 1 432 191L427 211A360 360 0 0 0 253 211z"),
   line(253, 211, 292, 368, { part: "angle", dashed: true }),
   line(427, 211, 388, 368, { part: "angle", dashed: true }),
-  arc(340, 560, 270, 79.8, 100.2, { part: "angle" }),
+  arc(340, 560, 270, 76.1, 103.9, { part: "angle" }),
   text(340, 324, "Δθ", { part: "angle" }),
   force(248, 199, 194, 150, { part: "along", tone: "action" }),
   text(120, 200, "T", { part: "along", tone: "action" }),
@@ -193,7 +193,7 @@ const lesson: Lesson = {
       title: "A wedge",
       lines: [
         {
-          say: "A wedge lifts a heavy block with a push that is smaller than the load. P drives it to the left, and the block climbs up along the wall.",
+          say: "A thin wedge lifts a heavy block with a push that is smaller than the load. P drives it to the left, and the block climbs up along the wall.",
           cue: "wedge:p,a,b,w",
         },
         {

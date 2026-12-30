@@ -396,7 +396,7 @@ int main() {
       ),
       order(
         rand,
-        "Read 10 robots and show them. Put the lines of `main` in order.",
+        "Read 10 robots, and then let a pointer show them. Put the lines of `main` in order, and make the pointer only when you need it.",
         [
           "`Robot t[10]; int id;`",
           "`for (int i = 0; i < 10; i++) {`",

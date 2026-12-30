@@ -35,7 +35,13 @@ const onSlope = (angle: number, press: number) => {
   const need = 400 * sin(angle) - press * cos(angle);
   const most = 0.3 * (400 * cos(angle) + press * sin(angle));
   const state =
-    Math.abs(need) <= most ? "stays" : need > 0 ? "slides down" : "slides up";
+    Math.abs(need) <= most
+      ? "stays"
+      : need > 0
+        ? "slides down"
+        : angle > 0
+          ? "slides up"
+          : "slides away";
   return { need, most, state };
 };
 
@@ -549,13 +555,13 @@ export const plays: Record<string, Play> = {
       return {
         label: `A plate of 12 by 8 centimetres with a hole. The middle of the hole is ${x} centimetres from the left, and its radius is ${r}. The centroid is ${c.toFixed(2)} centimetres from the left.`,
         draw: [
-          path("M110 52H566V332H110z"),
-          circle(at(x), 192, r * 38, []),
-          line(at(6), 40, at(6), 332, { dashed: true, tone: "soft" }),
-          text(at(6), 20, "middle", { tone: "soft" }),
-          dot(at(c), 192, { tone: "action" }),
-          path(`M${at(c).toFixed(1)} 334l-22 36h44z`, { tone: "action" }),
-          line(110, 370, 566, 370),
+          path("M110 48H566V352H110z"),
+          circle(at(x), 200, r * 38, []),
+          line(at(6), 36, at(6), 352, { dashed: true, tone: "soft" }),
+          text(at(6), 16, "middle", { tone: "soft" }),
+          dot(at(c), 200, { tone: "action" }),
+          path(`M${at(c).toFixed(1)} 354l-22 36h44z`, { tone: "action" }),
+          line(110, 390, 566, 390),
         ],
         read: [
           ["Area", `${(96 - Math.PI * r * r).toFixed(1)} cm²`],

@@ -20,7 +20,7 @@ const lesson: Lesson = {
   title: "C++ streams and files",
   topics: ["C++ I/O Libraries", "C++ Streams"],
   asked:
-    "No paper asked about files. Two finals asked for a pattern of stars with cout, for 5 and 6 marks, one for a namespace, and a class test for old and new headers.",
+    "No paper asked about file streams. Two finals asked for a pattern of stars with cout, for 5 and 6 marks, one for a namespace, and a class test for old and new headers.",
   recap: "write",
   stages: {
     flow: {

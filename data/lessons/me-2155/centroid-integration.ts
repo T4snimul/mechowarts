@@ -2,30 +2,13 @@ import { circle, dot, graph, line, path, text } from "@/lib/lessons/draw";
 import { choice, number, order } from "@/lib/lessons/tasks";
 import type { Lesson } from "@/lib/lessons/types";
 import {
-  cube,
+  betweenCurves,
   frame,
   frameSizes,
-  inFrame,
   span,
-  strip,
   tidy,
   underCubic,
 } from "./parts-statics";
-
-const between = [
-  graph({
-    ...frame,
-    curves: [
-      { f: (x) => x, part: "high" },
-      { f: cube, part: "low" },
-    ],
-  }),
-  frameSizes,
-  strip(0.6, cube(0.6), 0.6),
-  dot(...inFrame(0.6, (0.6 + cube(0.6)) / 2), { part: "middle" }),
-  text(330, 112, "y_2 = hx/a", { part: "high", at: "end" }),
-  text(416, 252, "y_1 = kx^3", { part: "low", at: "start" }),
-];
 
 /** A cone with its tip on the left, cut into discs. */
 const cone = [
@@ -101,7 +84,7 @@ const lesson: Lesson = {
     between: {
       label:
         "The area between a straight line and a cubic curve below it. Both go from the origin to the same corner. An upright strip goes from the lower curve to the line.",
-      draw: between,
+      draw: betweenCurves,
     },
     cone: {
       label:
@@ -333,8 +316,8 @@ const lesson: Lesson = {
         "Put the steps of finding a centroid by integration in order.",
         [
           "Draw an upright strip in the area",
-          "Find the constant of the curve from a known point",
           "Write the area of the strip and the place of its middle",
+          "Put in the curve, so that only x is left",
           "Integrate to get $A$, $\\bar x A$ and $\\bar y A$",
           "Divide by the area",
         ],

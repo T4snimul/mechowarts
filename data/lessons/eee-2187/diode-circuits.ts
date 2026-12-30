@@ -493,7 +493,7 @@ const lesson: Lesson = {
       const first = up / feed;
       const second = back / side;
       return {
-        ask: `The diodes in the circuit are ideal. Find the voltage of the node, and the currents in $D_1$ and $D_2$.`,
+        ask: `A supply of +${up} V feeds a node through ${feed} kΩ. An ideal diode $D_1$ points from the node to ground. A second one, $D_2$, points from the node to a resistor of ${side} kΩ, and this ends at −${back} V. Draw the circuit. Find the voltage of the node, and the currents in $D_1$ and $D_2$.`,
         guide: [
           [1, "The guess, written down: both diodes are on"],
           [

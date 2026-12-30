@@ -1,6 +1,7 @@
 import { arrow, box, path, text } from "@/lib/lessons/draw";
 import { choice, number, order, sort } from "@/lib/lessons/tasks";
 import type { Lesson } from "@/lib/lessons/types";
+import { isA } from "./parts-cpp";
 import { java } from "./parts-java";
 
 const lesson: Lesson = {
@@ -75,9 +76,9 @@ const lesson: Lesson = {
         box(40, 300, 160, 70, "Robot", { part: "own" }),
         box(260, 300, 160, 70, "Tank", { part: "own" }),
         box(480, 300, 160, 70, "String", { part: "own" }),
-        arrow(120, 296, 280, 136, { part: "root" }),
-        arrow(340, 296, 340, 136, { part: "root" }),
-        arrow(560, 296, 400, 136, { part: "root" }),
+        isA(120, 296, 280, 134, { part: "root" }),
+        isA(340, 296, 340, 134, { part: "root" }),
+        isA(560, 296, 400, 134, { part: "root" }),
         box(20, 60, 170, 70, "int 5", { part: "plain", only: true }),
         box(490, 60, 170, 70, "double 2.5", { part: "plain", only: true }),
       ],

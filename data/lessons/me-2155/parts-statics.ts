@@ -309,3 +309,19 @@ export const underCubic = [
   dot(...inFrame(0.8, 2 / 7), { part: "c", tone: "action", only: true }),
   text(456, 236, "C", { part: "c", tone: "action", at: "start", only: true }),
 ];
+
+/** The area between a straight line and the cubic curve below it. */
+export const betweenCurves = [
+  graph({
+    ...frame,
+    curves: [
+      { f: (x) => x, part: "high" },
+      { f: cube, part: "low" },
+    ],
+  }),
+  frameSizes,
+  strip(0.6, cube(0.6), 0.6),
+  dot(...inFrame(0.6, (0.6 + cube(0.6)) / 2), { part: "middle" }),
+  text(330, 112, "y_2 = hx/a", { part: "high", at: "end" }),
+  text(416, 252, "y_1 = kx^3", { part: "low", at: "start" }),
+];

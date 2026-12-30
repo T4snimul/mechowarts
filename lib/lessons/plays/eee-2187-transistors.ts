@@ -105,7 +105,7 @@ export const plays: Record<string, Play> = {
         name: "Base resistor",
         unit: "kΩ",
         from: 100,
-        to: 1000,
+        to: 2000,
         step: 5,
         start: 465,
       },
@@ -137,7 +137,7 @@ export const plays: Record<string, Play> = {
       },
       {
         ask: "Q shall stay in the middle, but with only 1 mA.",
-        hint: "Half of the supply is over $R_C$. So which $R_C$ has 5 V at 1 mA?",
+        hint: "Half of the supply is over $R_C$. So which $R_C$ has 5 V at 1 mA? Then $I_B = I_C/\\beta$ gives $R_B$.",
         done: ({ rb, rc, beta }) => {
           const { volts, current } = biased(rb, rc, beta);
           return Math.abs(volts - 5) <= 0.25 && Math.abs(current - 1) <= 0.05;
@@ -371,7 +371,7 @@ export const plays: Record<string, Play> = {
           }),
           line(90, top, 622, top, { dashed: true }),
           line(90, middle, 622, middle, { dashed: true, tone: "soft" }),
-          text(632, middle, "Q", { at: "start" }),
+          text(632, Math.min(middle, 322), "Q", { at: "start" }),
         ],
         read: [
           ["Gain", stuck ? "none" : `−${gain.toFixed(0)}`],
@@ -513,8 +513,8 @@ export const plays: Record<string, Play> = {
           gate(input, width).current >= 0.97 * pulse(width),
       },
       {
-        ask: "Holes are slower than electrons, so the p channel is the weaker one. Make it wider, until the output falls at 2.5 V.",
-        hint: "Put the input at 2.5 V. Then change the width until the output is somewhere in the middle.",
+        ask: "The output falls too early, before 2.5 V. Holes are slower than electrons, so a p channel of the same width is weaker. Make it wider, until the output falls at 2.5 V.",
+        hint: "Put the input at 2.5 V. Here holes are 2.5 times slower than electrons. Which width makes up for that?",
         done: ({ input, width }) => {
           const { output } = gate(input, width);
           return Math.abs(input - 2.5) < 0.03 && output > 1 && output < 4;

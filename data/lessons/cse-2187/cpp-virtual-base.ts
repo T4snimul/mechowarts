@@ -21,7 +21,7 @@ const lesson: Lesson = {
   title: "Many bases and the diamond",
   topics: ["Inheritance"],
   asked:
-    "In three of the eight finals, for 3 or 4 marks each: multiple against multilevel inheritance, and virtual inheritance with an example.",
+    "In three of the eight finals, for 3 or 4 marks each: multiple against multilevel inheritance, virtual inheritance with an example, and how a call becomes ambiguous.",
   recap: "write",
   stages: {
     kinds: {
@@ -302,6 +302,8 @@ int main() {
           "`Robot()`",
           "`~Robot()`",
           "`~Cart()`",
+          "`~Arm()`",
+          "`~Device()`",
         ],
         "The shared base comes first and only once. Then the list from left to right, then the class itself. Destructors run in reverse.",
       ),

@@ -335,7 +335,7 @@ const lesson: Lesson = {
         `An op-amp circuit has a CMRR of ${db} dB and a differential gain of ${ad}. A voltage of ${cm} V is common to both inputs. How much of it comes out, in mV?`,
         (ad / plain) * cm * 1000,
         "mV",
-        `${db} dB is a ratio of ${plain}. So $A_{cm} = \\frac{${ad}}{${plain}} = ${tidy(ad / plain)}$, and $${tidy(ad / plain)} \\times ${cm} = ${tidy((ad / plain) * cm)}$ V.`,
+        `${db} dB is a ratio of ${plain}. So $A_{cm} = \\frac{${ad}}{${plain}} = ${tidy(ad / plain)}$, and $${tidy(ad / plain)} \\times ${cm} = ${tidy((ad / plain) * cm)}$ V, or ${tidy((ad / plain) * cm * 1000)} mV.`,
       ),
       number(
         `An amplifier has $A_d$ = ${d} and $A_{cm}$ = ${c}. What is its CMRR, in dB?`,

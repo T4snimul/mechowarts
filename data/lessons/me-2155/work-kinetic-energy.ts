@@ -247,7 +247,7 @@ const lesson: Lesson = {
         {
           say: "Does it come back? Compare the push of the spring there with the highest static friction. The spring wins, so it does.",
           text: "Does it come back? Compare the push of the spring there with the highest static friction. For $\\mu_s = 0.3$ this is 11.8 N. The spring wins, so it does.",
-          cue: "spring:end,friction",
+          cue: "spring:end,marks",
           formula: "kx_2 = 60\\ \\text{N} > \\mu_sN",
         },
       ],

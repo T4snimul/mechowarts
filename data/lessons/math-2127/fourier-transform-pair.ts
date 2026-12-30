@@ -48,7 +48,7 @@ const lesson: Lesson = {
   title: "Finding a Fourier transform",
   topics: ["Fourier Transform"],
   asked:
-    "In five of the nine finals from 2015 to 2024, for 4 to 7 marks a part, but in no class test so far. You transform a short function, and use the way back to find an integral. Parseval's identity, which three of them ask for, is in the lesson on convolution.",
+    "In five of the nine finals from 2015 to 2024, for 4 to 12 marks, but in no class test so far. You transform a short function, and use the way back to find an integral. Parseval's identity, which three of them ask for, is in the lesson on convolution.",
   recap: "write",
   stages: {
     pulse: {
@@ -373,7 +373,7 @@ const lesson: Lesson = {
       ),
       sort(
         rand,
-        "Has the transform an imaginary part?",
+        "Does the transform have an imaginary part?",
         {
           "It is real": [
             "A pulse from $-1$ to 1",

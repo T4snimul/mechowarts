@@ -413,7 +413,7 @@ const poles: Play = {
     {
       ask: "The list is $c^k\\cos\\alpha k$. Make it swing without getting smaller or larger.",
       hint: "Then the two crosses lie on the circle $|z| = 1$.",
-      done: ({ c }) => Math.abs(c - 1) < 0.02,
+      done: ({ c, angle }) => Math.abs(c - 1) < 0.02 && angle > 0,
     },
     {
       ask: "Make it repeat after 8 samples, and not earlier.",

@@ -93,6 +93,7 @@ SOUNDS = {
     r"Rodrigues": "ɹoʊdɹˈiːɡ",
     r"Rodrigues'": "ɹoʊdɹˈiːɡz",
     r"Sadia": "sˈɑːdiə",
+    r"Thevenin": "tˈɛvənɪn",
     # Technical words.
     r"MOSFET": "mˈɔːsfɛt",
     r"MOSFETs": "mˈɔːsfɛts",

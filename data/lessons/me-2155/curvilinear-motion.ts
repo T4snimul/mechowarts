@@ -162,7 +162,7 @@ const lesson: Lesson = {
         "$v_x = v_0\\cos\\alpha, \\ (v_y)_0 = v_0\\sin\\alpha$",
         "$y = (v_y)_0t - \\tfrac12gt^2$ gives $t$",
         "$x = v_xt$ gives the distance",
-        "Top: $v_y = 0, \\ h = (v_y)_0^2/2g$",
+        "Top: $v_y = 0$, $(v_y)_0^2/2g$ above the start",
         "If $a$ depends on $x$: $v\\,dv = a\\,dx$",
       ],
     },

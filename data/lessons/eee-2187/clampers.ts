@@ -445,7 +445,7 @@ const lesson: Lesson = {
       const volts = rand.of([2, 4]);
       const level = volts + 0.7;
       return {
-        ask: `The input is a square wave between +${high} V and −${low} V, and it starts with +${high} V. The diode is silicon, and $RC$ is much longer than the period. Find and draw the output.`,
+        ask: `A clamper has a capacitor $C$ in line. Across its output lies a resistor $R$, and beside it a silicon diode with its arrow down to a battery of ${volts} V, plus on top. The input is a square wave between +${high} V and −${low} V, and it starts with +${high} V. $RC$ is much longer than the period. Find and draw the output.`,
         guide: [
           [
             1,

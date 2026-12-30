@@ -406,7 +406,7 @@ const lesson: Lesson = {
         `A has a mass of ${mA} kg and moves to the right with ${vA} m/s. B has ${mB} kg and moves to the left with ${vB} m/s. They hit in a direct impact with $e = ${e}$. What is the velocity of B after it? Take the right as plus.`,
         (total + mA * apart) / (mA + mB),
         "m/s",
-        `Momentum: $${mA}v'_A + ${mB}v'_B = ${mA * vA} - ${mB * vB} = ${total}$. Restitution: $v'_B - v'_A = ${e}(${vA} + ${vB}) = ${tidy(apart, 2)}$. So $v'_B = (${total} + ${mA} \\times ${tidy(apart, 2)})/${mA + mB} = ${tidy((total + mA * apart) / (mA + mB), 2)}$ m/s.`,
+        `Momentum: $${mA}v'_A + ${mB === 1 ? "" : mB}v'_B = ${mA * vA} - ${mB * vB} = ${total}$. Restitution: $v'_B - v'_A = ${e}(${vA} + ${vB}) = ${tidy(apart, 2)}$. So $v'_B = (${total} + ${mA} \\times ${tidy(apart, 2)})/${mA + mB} = ${tidy((total + mA * apart) / (mA + mB), 2)}$ m/s.`,
       ),
       number(
         `A ball falls from a height of ${h0} m onto a hard floor, with $e = ${eB}$. How high does it come after the second hit?`,

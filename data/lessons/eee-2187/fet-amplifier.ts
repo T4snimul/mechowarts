@@ -217,7 +217,8 @@ const lesson: Lesson = {
         {
           say: "Without the capacitor, the source moves along with the gate. Less signal is left between them, and here the gain falls to one half.",
           cue: "circuit:bypass,re,q",
-          formula: "A_v = -\\dfrac{g_mR_D}{1 + g_mR_S} = -\\dfrac{4}{2} = -2",
+          formula:
+            "A_v \\approx -\\dfrac{g_mR_D}{1 + g_mR_S} = -\\dfrac{4}{2} = -2",
         },
         {
           say: "Four is not much. A BJT gave us three hundred. We take a FET because of its input impedance.",

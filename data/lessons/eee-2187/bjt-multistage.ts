@@ -132,6 +132,7 @@ const lesson: Lesson = {
         {
           say: "Its output is a voltage source with a resistance in front of it, the output impedance.",
           cue: "port:inner,zo",
+          formula: "A = A_{NL}: \\text{ gain with no load}",
         },
         {
           say: "The signal source has a resistance too. Together with the input it makes a voltage divider, so only a part of the signal arrives.",

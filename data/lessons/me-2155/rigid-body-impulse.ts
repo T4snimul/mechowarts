@@ -446,7 +446,7 @@ const lesson: Lesson = {
   },
   written: [
     (rand) => {
-      const mB = rand.of([1, 1.2, 2]);
+      const mB = rand.of([1, 1.5, 2]);
       const m = rand.of([4, 6]);
       const long = rand.of([1, 1.2]);
       const h = tidy(long * rand.of([0.5, 0.75]), 2);

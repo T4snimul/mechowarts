@@ -161,7 +161,7 @@ const lesson: Lesson = {
         "Say which transform, and why: value or slope, one end or two",
         "Transform the equation, with $U_{xx}$ by parts",
         "Transform the start, and solve in $t$",
-        "Go back, with ${\\dfrac2\\pi\\displaystyle\\int}$ or ${\\dfrac2l\\sum}$",
+        "Go back, with ${\\dfrac2\\pi\\displaystyle\\int}$ or ${\\dfrac2l\\sum}$. Finite cosine: add ${\\dfrac{u_c(0,t)}{l}}$",
       ],
     },
   },

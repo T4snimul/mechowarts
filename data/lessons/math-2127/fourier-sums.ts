@@ -211,8 +211,9 @@ const lesson: Lesson = {
     choose: {
       head: ["You want", "So use"],
       rows: [
-        ["${1 + \\frac14 + \\frac19 + \\ldots}$", "$x$ with all cosines 1"],
+        ["${1 + \\frac14 + \\frac19 + \\ldots}$", "$x = 0$"],
         ["${1 - \\frac14 + \\frac19 - \\ldots}$", "$x = \\pi$"],
+        ["$a_n$ has $(-1)^n$", "0 and $\\pi$ change places"],
         ["$b_n$ has only $1/n$", "Parseval"],
         [
           "${1 + \\frac1{16} + \\frac1{81} + \\ldots}$",
@@ -355,12 +356,12 @@ const lesson: Lesson = {
         {
           say: "Look at the sum that you have to show, and at the powers of n in your series.",
           text: "Look at the sum that you have to show, and at the powers of $n$ in your series.",
-          cue: "choose:2",
+          cue: "choose:3",
         },
         {
           say: "The same power on both sides means that you choose an x. If the sum has twice the power, use Parseval.",
           text: "The same power on both sides means that you choose an $x$. If the sum has twice the power, use Parseval.",
-          cue: "choose:4",
+          cue: "choose:5",
         },
       ],
     },

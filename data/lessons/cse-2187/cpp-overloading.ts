@@ -338,7 +338,7 @@ int main() {
         [
           "`Vec operator+(Vec b) {`",
           "`Vec c;`",
-          "`c.x = x + b.x;`",
+          "`c.x = x + b.x; c.y = y + b.y;`",
           "`return c;`",
           "`}`",
         ],

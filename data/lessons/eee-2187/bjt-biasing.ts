@@ -63,7 +63,7 @@ const lesson: Lesson = {
   title: "BJT biasing and the Q point",
   topics: ["BJT DC and AC analysis"],
   asked:
-    "In almost every final, for 4 to 7 marks: one circuit, and you find its currents and voltages. Class tests gave 8 marks for such a circuit, and 8 for designing one.",
+    "In almost every final, for 4 to 7 marks: one circuit, and you find its currents and voltages. One class test gave 8 marks for such a circuit, and 8 for designing one.",
   recap: "write",
   stages: {
     line: {
@@ -270,7 +270,7 @@ const lesson: Lesson = {
         {
           say: "That is only true if the base takes hardly any current from them. Here is the test for it.",
           cue: "divider:base,ib",
-          formula: "\\beta R_E \\ge 10R_2",
+          formula: "\\beta R_E \\ge 10R_2 \\qquad \\beta = 100",
         },
         {
           say: "The emitter lies zero point seven volts lower, and Ohm's law gives its current. Beta isn't in it. That is why this Q hardly moves.",
@@ -455,7 +455,7 @@ const lesson: Lesson = {
           [1, `$I_C = \\beta I_B = ${tidy(ic)}$ mA`],
           [
             1,
-            `$V_{CE} = 20 - ${tidy(ic)} \\times (${rc} + ${re}) = ${tidy(20 - ic * (rc + re), 1)}$ V`,
+            `$V_{CE} = 20 - ${tidy(ic)} \\times (${rc} + ${re}) = ${tidy(20 - tidy(ic) * (rc + re), 1)}$ V`,
           ],
           [
             1,

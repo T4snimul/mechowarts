@@ -171,7 +171,8 @@ const lesson: Lesson = {
         {
           say: "To calculate the gain, begin with the direct current. The base is at three point three volts.",
           cue: "circuit:r1,r2,base,re,ie",
-          formula: "I_E = \\dfrac{3.3 - 0.7}{1\\text{ kΩ}} = 2.6\\text{ mA}",
+          formula:
+            "I_E \\approx \\dfrac{3.3 - 0.7}{1\\text{ kΩ}} = 2.6\\text{ mA}",
         },
         {
           say: "This current decides how a small signal sees the emitter junction: as a small resistance, called r e.",
@@ -232,7 +233,7 @@ const lesson: Lesson = {
         },
         {
           say: "The gain is R C over r e. The minus sign means that the wave is upside down.",
-          text: "The gain is $R_C$ over $r_e$. The minus sign means that the wave is upside down.",
+          text: "The gain is $R_C$ over $r_e$. The minus sign means that the wave is upside down. (Thevenin gives 2.43 mA instead of 2.6, and so a gain of −280. Both are fine.)",
           cue: "model:source,out,vo",
           formula: "A_v = -\\dfrac{R_C}{r_e} = -\\dfrac{3000}{10} = -300",
         },
@@ -246,7 +247,8 @@ const lesson: Lesson = {
           say: "Without the capacitor at the emitter, R E joins r e. The gain falls to three, but now it hardly depends on the transistor.",
           text: "Without the capacitor at the emitter, $R_E$ joins $r_e$. The gain falls to three, but now it hardly depends on the transistor.",
           cue: "circuit:bypass,re",
-          formula: "A_v = -\\dfrac{R_C}{r_e + R_E} = -\\dfrac{3000}{1010} = -3",
+          formula:
+            "A_v = -\\dfrac{R_C}{r_e + R_E} = -\\dfrac{3000}{1010} \\approx -3",
         },
       ],
     },
@@ -378,7 +380,7 @@ const lesson: Lesson = {
           "The gain stays, and $I_C$ falls to zero",
           "The gain falls to zero, and $I_C$ stays",
         ],
-        "No direct current ran through it, so Q stays. The signal now meets $R_E$ as well: $A_v = -R_C/(r_e + R_E)$.",
+        "No direct current ran through it, so Q stays. The signal now meets $R_E$ as well: $A_v = -R_C/(r_e + R_E)$. The base sees $\\beta(r_e + R_E)$, so $Z_i$ rises.",
       ),
       choice(
         rand,

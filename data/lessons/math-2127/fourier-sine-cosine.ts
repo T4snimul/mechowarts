@@ -413,7 +413,7 @@ const lesson: Lesson = {
             "It is 0 at $\\omega = 0$ for every $f$",
           ],
         },
-        "$\\sin 0 = 0$, so every sine transform starts at zero. The cosine transform starts with the area.",
+        "$\\sin 0 = 0$, so the sine transform is 0 at $\\omega = 0$. The cosine transform has the area of $f$ there.",
       ),
       order(
         rand,

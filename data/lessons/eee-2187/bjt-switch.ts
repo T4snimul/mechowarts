@@ -65,7 +65,7 @@ const steps = (low: number, high: number): [number, number][] => [
 ];
 
 const relay: Draw = [
-  switching("+12 V", "R_B", "").slice(0, 5),
+  switching("+12 V", "R_B", "").slice(0, 4),
   supply(430, 20, "+12 V", { part: "supply" }),
   line(430, 26, 430, 50, { part: "supply" }),
   coil(430, 50, 104, "relay", { down: true, other: true, part: "relay" }),

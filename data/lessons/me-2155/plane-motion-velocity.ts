@@ -411,7 +411,7 @@ const lesson: Lesson = {
           `${2 * wheelV} m/s`,
           "0",
         ],
-        `It is $\\sqrt2\\,r$ away from C, the point on the ground. So it has $\\sqrt2 \\times ${wheelV} = ${tidy(wheelV * Math.SQRT2, 2)}$ m/s, half along the road and half up or down.`,
+        `It is $\\sqrt2\\,r$ away from C, the point on the ground. So it has $\\sqrt2 \\times ${wheelV} = ${tidy(wheelV * Math.SQRT2, 2)}$ m/s: ${wheelV} m/s along the road and ${wheelV} m/s up or down.`,
       ),
       order(
         rand,

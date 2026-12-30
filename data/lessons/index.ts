@@ -1,8 +1,13 @@
 import type { Lesson } from "@/lib/lessons/types";
+import { lessons as cse2187 } from "./cse-2187";
+import { lessons as eee2187 } from "./eee-2187";
 import { lessons as eee2287 } from "./eee-2287";
 import { lessons as eee2288 } from "./eee-2288";
 import { lessons as eee2297 } from "./eee-2297";
+import { lessons as hum2127 } from "./hum-2127";
+import { lessons as math2127 } from "./math-2127";
 import { lessons as math2227 } from "./math-2227";
+import { lessons as me2155 } from "./me-2155";
 import { lessons as me2255 } from "./me-2255";
 import { lessons as me2256 } from "./me-2256";
 import { lessons as mte2205 } from "./mte-2205";
@@ -20,4 +25,9 @@ export const written: Lesson[] = [
   ...mte2210,
   ...eee2288,
   ...me2256,
+  ...eee2187,
+  ...me2155,
+  ...cse2187,
+  ...math2127,
+  ...hum2127,
 ];

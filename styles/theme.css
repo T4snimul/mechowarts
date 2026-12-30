@@ -376,6 +376,26 @@
     background: var(--page);
     color: var(--ink);
   }
+  /* A strip of drawing paper: a faint grid, and three arcs of a compass. */
+  .drawing-paper {
+    --pencil: color-mix(in srgb, var(--action) 22%, transparent);
+    --grid: color-mix(in srgb, var(--action) 8%, transparent);
+    background:
+      radial-gradient(
+        circle at 84% 112%,
+        transparent 21.5px,
+        var(--pencil) 22px 23px,
+        transparent 23.5px 41.5px,
+        var(--pencil) 42px 43px,
+        transparent 43.5px 65.5px,
+        var(--pencil) 66px 67px,
+        transparent 67.5px
+      ),
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 -1px / 16px 16px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) -1px 0 / 16px
+        16px,
+      var(--selected);
+  }
   .no-scrollbar {
     scrollbar-width: none;
   }

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { MessageSquare, UserRoundPen } from "lucide-react";
 import SendChallenge from "@/components/challenges/send-challenge";
 import FriendButton from "@/components/people/friend-button";
-import StudentCard from "@/components/people/student-card";
+import ProfileCard, { sharedParts } from "@/components/people/profile-card";
 import EmptyNote from "@/components/shared/empty-note";
 import WarmLink from "@/components/shared/warm-link";
 import { Button } from "@/components/ui/button";
@@ -64,13 +64,13 @@ export default async function FamilyStudentsPage() {
   const series = [...new Set(listed.map((p) => p.series))].sort().reverse();
 
   const card = ({ roll, name, image, fields, friend }: Student) => (
-    <StudentCard
+    <ProfileCard
       name={name}
-      roll={roll}
       photo={image}
-      level={fields ? (levels.get(roll) ?? 1) : undefined}
+      detail={roll + (fields ? ` · Level ${levels.get(roll) ?? 1}` : "")}
       badges={badges.get(roll)}
-      fields={fields ?? []}
+      empty="No other details shared yet."
+      {...sharedParts(fields ?? [])}
     >
       {roll === viewer ? (
         <Button asChild variant="outline">
@@ -80,15 +80,18 @@ export default async function FamilyStudentsPage() {
         </Button>
       ) : (
         <>
-          <Button asChild variant="outline">
-            <WarmLink
-              cold
-              href={"/dashboard/chat?thread=" + roll}
-              aria-label={"Message " + name}
-            >
-              <MessageSquare aria-hidden /> Message
-            </WarmLink>
-          </Button>
+          {/* Whoever asks to be friends gets an answer first. */}
+          {friend !== "received" && (
+            <Button asChild variant="outline">
+              <WarmLink
+                cold
+                href={"/dashboard/chat?thread=" + roll}
+                aria-label={"Message " + name}
+              >
+                <MessageSquare aria-hidden /> Message
+              </WarmLink>
+            </Button>
+          )}
           {seriesOf(roll) !== access.ownSeries || friend !== "none" ? (
             <FriendButton roll={roll} name={name} state={friend} />
           ) : (
@@ -96,7 +99,7 @@ export default async function FamilyStudentsPage() {
           )}
         </>
       )}
-    </StudentCard>
+    </ProfileCard>
   );
   return (
     <div className="mx-auto flex max-w-[90rem] flex-col gap-6">
@@ -111,7 +114,7 @@ export default async function FamilyStudentsPage() {
           <h2 id="asking-title" className="text-section">
             Friend requests
           </h2>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-3">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
             {asking.map((person) => (
               <li key={person.roll} className="min-w-0">
                 {card(person)}
@@ -154,7 +157,6 @@ export default async function FamilyStudentsPage() {
             {canPlay && <SendChallenge />}
           </div>
           <Directory
-            wide
             label="students"
             missing="Maybe they don’t share their profile. You can still find them in Chat."
             placeholder="Name, roll or school"

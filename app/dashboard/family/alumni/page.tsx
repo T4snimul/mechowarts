@@ -1,20 +1,9 @@
 import Link from "next/link";
-import {
-  Briefcase,
-  Building2,
-  IdCard,
-  MapPin,
-  MessageSquare,
-  Plus,
-} from "lucide-react";
+import { Building2, MapPin, MessageSquare, Plus } from "lucide-react";
 import EmptyNote from "@/components/shared/empty-note";
-import PersonCard from "@/components/shared/person-card";
-import PersonDetails, {
-  type PersonLine,
-} from "@/components/shared/person-details";
+import WarmLink from "@/components/shared/warm-link";
 import FriendButton from "@/components/people/friend-button";
-import SocialLinks, { isSocial } from "@/components/people/social-links";
-import { profileIcons } from "@/components/shared/profile-icons";
+import ProfileCard, { sharedParts } from "@/components/people/profile-card";
 import ViewLinks from "@/components/shared/view-links";
 import { Button } from "@/components/ui/button";
 import { loadGraduates, type Graduate } from "@/lib/alumni/data";
@@ -161,67 +150,54 @@ function GraduateCard({
 }) {
   const { roll, name, series, work, fields, account } = person;
   const own = roll === viewer;
-  const lines: PersonLine[] = [
-    ...(work
-      ? [
-          { icon: Building2, label: "Works at", text: work.company },
-          ...(work.job
-            ? [{ icon: Briefcase, label: "Job", text: work.job }]
-            : []),
-          { icon: MapPin, label: "City", text: placeLine(work) },
-        ]
-      : []),
-    { icon: IdCard, label: "Roll number", text: roll },
-    ...fields
-      .filter((field) => !isSocial(field))
-      .map(({ key, label, value }) => ({
-        icon: profileIcons[key],
-        label,
-        text: value,
-      })),
-  ];
+  const { lines, ...shared } = sharedParts(fields);
   return (
-    <PersonCard
+    <ProfileCard
       name={name}
       photo={person.image}
+      badges={person.badges}
       detail={
-        work ? (
-          <>
-            {jobLine(work)}
-            <span className="block">
-              {placeLine(work)}, {series} Series
-            </span>
-          </>
-        ) : (
-          series + " Series"
-        )
+        <>
+          {work && (
+            <span className="text-ink block font-medium">{jobLine(work)}</span>
+          )}
+          {series} Series · {roll}
+        </>
       }
-      actions={
-        ((account && !own) || own || admin) && (
-          <>
-            {account && !own && (
-              <Button asChild>
-                <Link href={"/dashboard/chat?thread=" + roll}>
-                  <MessageSquare aria-hidden />
-                  Message
-                </Link>
-              </Button>
-            )}
-            {friend && <FriendButton roll={roll} name={name} state={friend} />}
-            {(own || admin) && (
-              <WorkplaceForm person={person} own={own}>
-                <Button variant="outline">
-                  <MapPin aria-hidden />
-                  {work ? "Change the workplace" : "Add the workplace"}
-                </Button>
-              </WorkplaceForm>
-            )}
-          </>
-        )
-      }
+      lines={[
+        ...(work
+          ? [{ icon: Building2, label: "Works in", text: placeLine(work) }]
+          : []),
+        ...lines,
+      ]}
+      {...shared}
     >
-      <PersonDetails lines={lines} />
-      <SocialLinks name={name} fields={fields} />
-    </PersonCard>
+      {((account && !own) || own || admin) && (
+        <>
+          {/* Whoever asks to be friends gets an answer first. */}
+          {account && !own && friend !== "received" && (
+            <Button asChild variant="outline">
+              <WarmLink
+                cold
+                href={"/dashboard/chat?thread=" + roll}
+                aria-label={"Message " + name}
+              >
+                <MessageSquare aria-hidden />
+                Message
+              </WarmLink>
+            </Button>
+          )}
+          {friend && <FriendButton roll={roll} name={name} state={friend} />}
+          {(own || admin) && (
+            <WorkplaceForm person={person} own={own}>
+              <Button variant="outline">
+                <MapPin aria-hidden />
+                {work ? "Change the workplace" : "Add the workplace"}
+              </Button>
+            </WorkplaceForm>
+          )}
+        </>
+      )}
+    </ProfileCard>
   );
 }

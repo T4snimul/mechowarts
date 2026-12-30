@@ -59,7 +59,6 @@ export default function Directory<M extends Member>({
   groups,
   missing = "Try a shorter search.",
   facets,
-  wide = false,
   children,
 }: {
   label: string;
@@ -72,8 +71,6 @@ export default function Directory<M extends Member>({
   missing?: string;
   /** The filters. The first one is the group, without a key in the members. */
   facets?: [group: Facet, ...others: Facet[]];
-  /** For cards that say more than a name. */
-  wide?: boolean;
   children?: (found: M[]) => ReactNode;
 }) {
   const params = useSearchParams();
@@ -128,9 +125,11 @@ export default function Directory<M extends Member>({
       next.delete("sort");
       if (query.trim()) next.set("q", query.trim());
       if (sorted) next.set("sort", orderBy);
-      for (const [key, answer] of JSON.parse(inAddress) as [string, string][])
+      for (const [key, answer] of JSON.parse(inAddress) as [string, string][]) {
+        // Taken out first, so the same filters always make the same address.
+        next.delete(key);
         if (answer) next.set(key, answer);
-        else next.delete(key);
+      }
       const search = next.size ? "?" + next : "";
       if (search !== window.location.search)
         window.history.replaceState(
@@ -198,14 +197,7 @@ export default function Directory<M extends Member>({
   const folds = grouped && !words.length && !narrowed;
   const nameOf = (title: string) => foldName(label, title);
   const grid = (members: M[]) => (
-    <ul
-      className={cn(
-        "grid gap-3",
-        wide
-          ? "grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))]"
-          : "grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))]",
-      )}
-    >
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
       {members.map((member) => (
         <li key={member.id} className="min-w-0">
           {member.card}

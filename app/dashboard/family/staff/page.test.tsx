@@ -1,11 +1,5 @@
 // @vitest-environment jsdom
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, it, expect, vi } from "vitest";
 import directory from "@/data/ruet-staff.json";
 import StaffPage from "./page";
@@ -25,21 +19,15 @@ it("shows the RUET contacts and additional staff without duplicating matching en
   render(await StaffPage());
   for (const member of directory.members) {
     expect(screen.getAllByText(member.name)).toHaveLength(1);
-    // The card itself stays short. Contacts are in the panel it opens.
-    expect(screen.queryByText(member.email)).toBeNull();
-    fireEvent.click(
-      screen.getByRole("button", { name: new RegExp(member.name) }),
-    );
-    const panel = within(screen.getByRole("dialog", { name: member.name }));
+    const card = within(screen.getByRole("article", { name: member.name }));
     if (member.email)
-      expect(panel.getByText(member.email).getAttribute("href")).toBe(
+      expect(card.getByText(member.email).getAttribute("href")).toBe(
         "mailto:" + member.email,
       );
     if (member.phone)
-      expect(panel.getByText(member.phone).getAttribute("href")).toMatch(
+      expect(card.getByText(member.phone).getAttribute("href")).toMatch(
         /^tel:\+?\d+$/,
       );
-    fireEvent.click(panel.getByRole("button", { name: "Close" }));
   }
   expect(screen.getByText("Local staff member")).toBeTruthy();
 });

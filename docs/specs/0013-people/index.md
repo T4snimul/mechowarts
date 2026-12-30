@@ -9,7 +9,7 @@ The Students page shows who shares what, with filters. Students of different ser
 
 ## Requirements
 
-- **AC-1**: A card on the Students page shows all a student shares with the viewer: blood group, school and college with their places, hometown, and WhatsApp and Facebook as icons.
+- **AC-1**: Students, Teachers, Staff and Alumni have the same card, with the picture, the name and all the details in sight. Pressing it opens a panel with the name of each detail. A card on the Students page shows all a student shares with the viewer: blood group, school and college with their places, hometown, and WhatsApp and Facebook as icons.
 - **AC-2**: The Students page can be filtered by series, blood group, hometown, the district of a school or college, and friends. Filters work together with the search and stay in the address.
 - **AC-3**: On the card of a student of another series there is "Add friend". They can accept or decline, and the requests stand on top of the page. Either can end the friendship. Friends stay on the page even when they share nothing. Being friends does not change what anybody sees.
 - **AC-4**: Who asked is not told about a decline. For them the request still waits, and asking again does not ring twice.

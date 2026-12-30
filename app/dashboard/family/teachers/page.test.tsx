@@ -21,7 +21,7 @@ it("groups MTE teachers by rank with contacts matched by RUET profile", async ()
   expect(
     screen
       .getAllByRole("region")
-      .map((s) => within(s).getByRole("heading").textContent),
+      .map((s) => within(s).getByRole("heading", { level: 2 }).textContent),
   ).toEqual(["Head", "Associate Professor", "Assistant Professor", "Lecturer"]);
   const roster = faculty.filter((t) => t.department === "MTE");
   expect(directory.members).toHaveLength(roster.length);
@@ -32,8 +32,9 @@ it("groups MTE teachers by rank with contacts matched by RUET profile", async ()
     const section = within(
       screen.getByRole("region", { name: contact.designation }),
     );
-    fireEvent.click(section.getByText(teacher.fullName).closest("button")!);
-    const card = within(screen.getByRole("dialog", { name: teacher.fullName }));
+    const card = within(
+      section.getByRole("article", { name: teacher.fullName }),
+    );
     expect(card.getByText(contact.phone).getAttribute("href")).toBe(
       "tel:+" + contact.phone.replace(/\D/g, ""),
     );
@@ -41,7 +42,10 @@ it("groups MTE teachers by rank with contacts matched by RUET profile", async ()
       "mailto:" + contact.email,
     );
     expect(card.getByText(contact.office || "Office not listed")).toBeTruthy();
-    fireEvent.click(card.getByRole("button", { name: "Close" }));
+    expect(card.getByRole("link", { name: /^RUET profile/ })).toHaveProperty(
+      "href",
+      teacher.profile,
+    );
   }
 });
 
@@ -52,7 +56,7 @@ it("has the head of the department under Head and under their rank", async () =>
       within(screen.getByRole("region", { name })).getByText("Md. Firoj Ali"),
     ).toBeTruthy();
   const head = within(screen.getByRole("region", { name: "Head" }));
-  expect(head.getAllByRole("listitem")).toHaveLength(1);
+  expect(head.getAllByRole("article")).toHaveLength(1);
   // Counted once, though there are two cards.
   fireEvent.change(screen.getByRole("searchbox"), {
     target: { value: "firoj" },

@@ -1,11 +1,9 @@
 import Directory from "../directory";
-import { Button } from "@/components/ui/button";
 import faculty from "@/data/ruet-faculty.json";
 import directory from "@/data/ruet-teacher-contacts.json";
 import { requireStudent, getStudentSession } from "@/lib/student-session";
-import PersonCard from "@/components/shared/person-card";
-import PersonDetails from "@/components/shared/person-details";
-import { ArrowUpRight } from "lucide-react";
+import ProfileCard from "@/components/people/profile-card";
+import { ArrowUpRight, Globe } from "lucide-react";
 import { contactLines } from "../contact-lines";
 
 export const metadata = { title: "Teachers" };
@@ -56,20 +54,20 @@ export default async function FamilyTeachersPage() {
               name: t.fullName,
               keywords: [rankOf(t), t.office, t.phone, t.email],
               card: (
-                <PersonCard
+                <ProfileCard
                   name={t.fullName}
                   photo={t.photo}
                   detail={rankOf(t)}
-                  actions={
-                    <Button asChild variant="outline">
-                      <a href={t.profile} target="_blank" rel="noreferrer">
-                        RUET profile <ArrowUpRight aria-hidden />
-                      </a>
-                    </Button>
-                  }
-                >
-                  <PersonDetails lines={contactLines(t)} />
-                </PersonCard>
+                  lines={contactLines(t)}
+                  links={[
+                    {
+                      icon: Globe,
+                      label: "RUET profile",
+                      text: t.profile.replace("https://www.", ""),
+                      href: t.profile,
+                    },
+                  ]}
+                />
               ),
             })),
         }))}

@@ -322,7 +322,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: person,
       title: "Get in touch",
-      text: "Message them, or open their WhatsApp or Facebook. Students of other series can become your friends.",
+      text: "Message them, or press the card to see all about them. Students of other series can become your friends.",
     },
   ],
   Teachers: [
@@ -333,15 +333,15 @@ export const guides: Record<string, GuideStep[]> = {
     },
     {
       target: person,
-      title: "Open a teacher",
-      text: "Their phone, email and office are inside.",
+      title: "Reach a teacher",
+      text: "Press their phone number or email. Press the card to see everything.",
     },
   ],
   Staff: [
     {
       target: person,
-      title: "Open a person",
-      text: "How to reach them is inside.",
+      title: "Reach them",
+      text: "Press a phone number to call, or an email to write. Press the card to see everything.",
     },
   ],
   Alumni: [
@@ -491,7 +491,7 @@ const hints: Record<string, string[]> = {
   ],
   People: [
     "Filter Students by blood group to find who can donate.",
-    "Tap a teacher to see how to reach them.",
+    "Tap the phone number or email of a teacher to reach them.",
     "Add students of other series as friends, on their card in Students.",
     "Search a company on the Alumni map to find a graduate who works there.",
     "Your series has its own album in Memories. Only your series can see it.",

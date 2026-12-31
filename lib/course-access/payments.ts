@@ -7,18 +7,19 @@ import {
   eq,
   ilike,
   inArray,
-  isNotNull,
+  not,
   or,
   sql,
 } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
 import { courseDiscounts, donations } from "@/db/schema";
+import { isDonation } from "@/lib/donations/donors";
 import { studentDirectory } from "@/lib/student-directory";
 
 const PAGE = 30;
-const purchase = or(isNotNull(donations.course), isNotNull(donations.semester));
+const purchase = not(isDonation!);
 
-/** Every payment for a course or a semester, for the administrator only. */
+/** Every payment for a course, a semester or storage, for the administrator only. */
 export async function loadPayments(search: string, asked: number) {
   const db = getScheduleDb();
   const { people } = await studentDirectory();
@@ -37,6 +38,7 @@ export async function loadPayments(search: string, asked: number) {
           ilike(donations.trxId, like),
           ilike(donations.course, like),
           sql`'semester ' || ${donations.semester} like ${like}`,
+          sql`${donations.storageMb} is not null and 'storage' like ${like}`,
           rolls.length ? inArray(donations.roll, rolls) : undefined,
         )
       : undefined,

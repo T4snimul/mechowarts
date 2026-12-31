@@ -2,6 +2,7 @@
 
 import SendChallenge from "@/components/challenges/send-challenge";
 import EmptyNote from "@/components/shared/empty-note";
+import LinkedText from "@/components/shared/linked-text";
 import SignInAgain from "@/components/shared/sign-in-again";
 import GroupMembers from "./group-members";
 import NewGroup from "./new-group";
@@ -94,25 +95,6 @@ function previewTime(date: Date) {
   const label = dayLabel(date);
   if (label === "Today") return time.format(date);
   return label.replace(" " + todayInDhaka().slice(0, 4), "");
-}
-function linked(body: string) {
-  return body
-    .split(/((?:https?:\/\/|\bwww\.)[^\s<>"]+[^\s<>".,!?;:)\]])/i)
-    .map((part, i) =>
-      i % 2 ? (
-        <a
-          key={i}
-          href={/^www\./i.test(part) ? "https://" + part : part}
-          target="_blank"
-          rel="noreferrer"
-          className="underline underline-offset-2"
-        >
-          {part}
-        </a>
-      ) : (
-        part
-      ),
-    );
 }
 // The dot is decorative: every place that shows it also says "Online".
 function Face({ person, online }: { person: Person; online?: boolean }) {
@@ -684,7 +666,7 @@ function TextBubble({
           mine ? "rounded-br-sm" : "rounded-bl-sm",
         )}
       >
-        {linked(body)}
+        <LinkedText>{body}</LinkedText>
       </BubbleContent>
       <span className={cn("text-muted-foreground text-sm", mine && "self-end")}>
         {children}

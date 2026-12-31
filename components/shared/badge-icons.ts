@@ -3,6 +3,7 @@ import {
   Bot,
   CalendarCheck,
   Cog,
+  Droplet,
   Flag,
   HeartHandshake,
   Hourglass,
@@ -30,4 +31,5 @@ export const badgeIcons: Record<BadgeId, LucideIcon> = {
   titanium: Shield,
   inspector: SearchCheck,
   supporter: HeartHandshake,
+  lifesaver: Droplet,
 };

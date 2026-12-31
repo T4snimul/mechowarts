@@ -397,6 +397,25 @@ export const guides: Record<string, GuideStep[]> = {
       text: "The price of a credit, each course and semester, discount codes, and what is free.",
     },
   ],
+  Wall: [
+    {
+      target: '[data-guide="write-post"]',
+      title: "Share something",
+      text: "News, a thought or photos. Every student who is signed in can see it.",
+    },
+    {
+      target: '[data-guide="ask-blood"]',
+      title: "When somebody needs blood",
+      text: "Press the drop. Everybody with that blood group is told at once. Add yours to your profile, so that you are told too.",
+    },
+  ],
+  Storage: [
+    {
+      target: '[data-guide="storage"]',
+      title: "Room for your photos",
+      text: "Deleting a post gives you its room back. More room costs money once, and stays yours.",
+    },
+  ],
   Donate: [
     {
       target: '[data-guide="services"]',
@@ -423,7 +442,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: '[data-guide="badges"]',
       title: "Show your badges",
-      text: "Each one says how to earn it. Whoever sees your profile sees them on People, until you choose something else here.",
+      text: "Each one says how to earn it. Whoever sees your profile sees them on Students, until you choose something else here.",
     },
     {
       target: '[data-guide="settings"]',
@@ -501,20 +520,21 @@ const hints: Record<string, string[]> = {
     "The championship is on Friday, from 8 PM to 10 PM. It takes 25 minutes.",
     "Found a wrong answer in the question bank? Report it and earn XP.",
     "A quick test has ten questions and takes fifteen minutes.",
-    "Challenge a classmate from a course, People or Chat. You both get the same questions.",
+    "Challenge a classmate from a course, Students or Chat. You both get the same questions.",
     "Read a whole past paper on one page before you take it as a test.",
   ],
   Calendar: [
     "You count as present unless you mark yourself absent.",
     "Only you can see the marks you add.",
   ],
-  People: [
+  Family: [
+    "Add your blood group to your profile, and you are told when somebody needs it.",
     "Filter Students by blood group to find who can donate.",
     "Tap the phone number or email of a teacher to reach them.",
     "Add students of other series as friends, on their card in Students.",
     "Search a company on the Alumni map to find a graduate who works there.",
     "Your series has its own album in Memories. Only your series can see it.",
-    "Donate, under More in People, shows what the app costs to run.",
+    "Donate, under More in Family, shows what the app costs to run.",
   ],
   Chat: [
     "Make a group for your lab team or project.",

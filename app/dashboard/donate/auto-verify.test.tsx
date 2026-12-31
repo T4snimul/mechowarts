@@ -81,6 +81,7 @@ it("says when bKash has the same amount as a donation that waits", () => {
     name: "Rafi",
     course: null,
     semester: null,
+    storageMb: null,
     amount: 100,
     trxId: "BLP4X7K2QM",
     at: new Date(),

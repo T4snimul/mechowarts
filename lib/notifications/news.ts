@@ -50,7 +50,7 @@ export type News = {
   reports?: { code: string; course: string; count: number; at: number }[];
   /** Payments the administrator has to look for in bKash. */
   donations?: { count: number; at: number };
-  /** The same, for courses and semesters. */
+  /** The same, for courses, semesters and storage. */
   payments?: { count: number; at: number };
   /** Students who wait until this person approves them, newest first. */
   waiting?: { roll: string; name: string; at: number }[];
@@ -87,6 +87,8 @@ const toldLabels: Record<string, string> = {
   challenge: "See challenge",
   donation: "Open Donate",
   friend: "See students",
+  blood: "See request",
+  wall: "See the Wall",
 };
 /** What is gone has no panel to open, only the board it was on. */
 const boardLabels: Record<string, string> = {
@@ -100,6 +102,8 @@ const toldKinds: Record<string, Draft["kind"]> = {
   challenge: "progress",
   donation: "donation",
   friend: "friend",
+  blood: "blood",
+  wall: "work",
 };
 
 function toldNotes({ told = [] }: News, group: Half, now: number): Draft[] {
@@ -279,7 +283,7 @@ function workNotes(
           {
             key: "payments:" + payments.at,
             kind: "donation" as const,
-            title: counted(payments.count, "course payment") + " to check",
+            title: counted(payments.count, "payment") + " to check",
             body: "Compare the transaction ID and the amount with your bKash.",
             href: MANAGE,
             at: payments.at,

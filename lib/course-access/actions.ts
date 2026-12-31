@@ -7,16 +7,14 @@ import {
   courseDiscounts,
   coursePrices,
   courseSettings,
-  donations,
-  donationSettings,
   semesterDiscounts,
 } from "@/db/schema";
-import { matchDonation } from "@/lib/donations/match";
 import { guestMode, NOT_FOR_GUESTS } from "@/lib/guest-rules";
 import { referenceInput } from "@/lib/notes/rules";
 import { ActionError, runAction } from "@/lib/schedule/run-action";
 import { levels } from "@/lib/schedule/topics";
 import { offerings, ownPayments, purchases, semesterOffers } from "./data";
+import { pay } from "./pay";
 import {
   afterDiscount,
   HIGHEST_PRICE,
@@ -145,33 +143,6 @@ export async function buySemester(
       expected,
     );
   });
-}
-
-async function pay(
-  payment: Omit<typeof donations.$inferInsert, "hidden">,
-  expected: number,
-) {
-  if (payment.amount !== expected)
-    throw new ActionError(
-      "The price changed. Check the amount before sending money.",
-      true,
-    );
-  const db = getScheduleDb();
-  const [settings] = await db
-    .select({ number: donationSettings.number })
-    .from(donationSettings);
-  if (!settings?.number)
-    throw new ActionError("Payments are closed at the moment.");
-  const [saved] = await db
-    .insert(donations)
-    .values({ ...payment, hidden: true })
-    .onConflictDoNothing()
-    .returning({ id: donations.id });
-  if (!saved)
-    throw new ActionError(
-      "This purchase or transaction ID already has a payment. Refresh to check its status.",
-    );
-  await matchDonation(payment.trxId);
 }
 
 export async function saveCourseSettings(input: CourseSettings) {

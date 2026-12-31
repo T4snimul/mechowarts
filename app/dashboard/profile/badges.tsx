@@ -19,7 +19,7 @@ export default function Badges({
   audience,
 }: {
   badges: Awaited<ReturnType<typeof loadBadges>>;
-  /** Who else sees them on People. */
+  /** Who else sees them on Students. */
   audience: ProfileVisibility;
 }) {
   const earned = badges.filter((badge) => badge.earnedAt).length;

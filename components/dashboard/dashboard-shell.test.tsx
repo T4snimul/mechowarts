@@ -103,7 +103,7 @@ it("offers the same five places on large and small screens", () => {
         .getAllByRole("link")
         .map((link) => link.textContent)
         .slice(0, 5),
-    ).toEqual(["Today", "Courses", "Practice", "Calendar", "People"]);
+    ).toEqual(["Today", "Courses", "Practice", "Calendar", "Family"]);
     expect(
       within(menu)
         .getByRole("link", { name: "Calendar" })
@@ -237,7 +237,7 @@ it("keeps your numbers in the sidebar, and behind your picture on phones", async
   // The menu is there without them.
   await draw({ stats: Promise.resolve(null) });
   expect(screen.queryByRole("list", { name: "Your stats" })).toBeNull();
-  expect(within(menus()[0]).getByRole("link", { name: "People" })).toBeTruthy();
+  expect(within(menus()[0]).getByRole("link", { name: "Family" })).toBeTruthy();
 });
 
 it("lets a student choose which numbers stay in view", async () => {
@@ -410,7 +410,7 @@ it("switches between routine boards without loading a page", async () => {
   expect(navigate).not.toHaveBeenCalled();
 });
 
-it.each(["Courses", "Practice", "People", /^Profile/])(
+it.each(["Courses", "Practice", "Family", /^Profile/])(
   "opens %s in the menu while its page is loading",
   async (name) => {
     let finish!: () => void;
@@ -569,7 +569,7 @@ it("remembers a collapsed sidebar for the next visit", async () => {
   render(shell());
   await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
   // The names stay available to screen readers when only icons are left.
-  expect(within(menus()[0]).getByRole("link", { name: "People" })).toBeTruthy();
+  expect(within(menus()[0]).getByRole("link", { name: "Family" })).toBeTruthy();
   // The logo is the button that opens it again.
   await user.click(screen.getByRole("button", { name: "Expand sidebar" }));
   expect(

@@ -65,6 +65,11 @@ export const badges = [
     name: "Supporter",
     todo: "Donate to keep Mechowarts running",
   },
+  {
+    id: "lifesaver",
+    name: "Lifesaver",
+    todo: "Give blood to somebody who asks on the Wall",
+  },
 ] as const;
 
 export type BadgeId = (typeof badges)[number]["id"];

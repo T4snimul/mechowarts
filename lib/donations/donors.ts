@@ -4,10 +4,11 @@ import { getScheduleDb } from "@/db";
 import { donations } from "@/db/schema";
 import { adminRoll, isAdminRoll } from "@/lib/schedule/config";
 
-/** Money for a course or a semester is in the same table, but is no donation. */
+/** Money for a course, a semester or storage is here too, but is no donation. */
 export const isDonation = and(
   isNull(donations.course),
   isNull(donations.semester),
+  isNull(donations.storageMb),
 );
 
 export const verified = and(isDonation, eq(donations.state, "verified"));

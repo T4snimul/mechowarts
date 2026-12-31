@@ -108,7 +108,8 @@ export default function PrivacyPage() {
                     <strong>What you choose to add:</strong> blood group, school
                     and college with their districts, hometown, WhatsApp and
                     Facebook on your profile, where you work after you graduate,
-                    and photos in your series’ album.
+                    photos in your series’ album, and posts and photos on the
+                    Wall.
                   </li>
                   <li>
                     <strong>What you share with others:</strong> chat messages,
@@ -116,6 +117,16 @@ export default function PrivacyPage() {
                     seller’s bKash number and the buyer’s transaction ID. We
                     never see your bKash PIN, and the money does not pass
                     through us.
+                  </li>
+                  <li>
+                    <strong>If you offer blood:</strong> for which post, and
+                    whether you gave. The phone number you type is sent to
+                    whoever asked, as a message from you in Chat, and kept
+                    nowhere else.
+                  </li>
+                  <li>
+                    <strong>If you buy a course or storage:</strong> what you
+                    bought, the amount and the bKash transaction ID.
                   </li>
                   <li>
                     <strong>If you donate:</strong> the amount, the bKash
@@ -160,7 +171,8 @@ export default function PrivacyPage() {
                     <strong>The people in it:</strong> a private or group chat,
                     how each player did in a challenge, and a friendship or a
                     request for one. If you decline a request, we do not tell
-                    who asked.
+                    who asked. If you offer blood, whoever asked sees your name
+                    and phone number.
                   </li>
                   <li>
                     <strong>Students of your own gender:</strong> your Google
@@ -172,11 +184,18 @@ export default function PrivacyPage() {
                   </li>
                   <li>
                     <strong>Every signed-in student:</strong> your name, roll
-                    number, if you are online, your place in the department
+                    number, if you are online, your posts and photos on the
+                    Wall, whatever your gender, your place in the department
                     league, the notes you publish, your workplace on the alumni
                     map if you are on it, and that you donated, unless you
                     choose to stay unnamed. Only the administrator sees the
                     amount.
+                  </li>
+                  <li>
+                    <strong>Nobody, but the app uses it:</strong> when somebody
+                    asks for your blood group on the Wall, we notify you, also
+                    when only you can see the group. Whoever asked is not told
+                    who was notified.
                   </li>
                   <li>
                     <strong>Anyone:</strong> whoever types your roll number on
@@ -237,10 +256,10 @@ export default function PrivacyPage() {
                     <strong>Neon</strong> keeps our database, in Singapore.
                   </li>
                   <li>
-                    <strong>Cloudflare</strong> keeps the photos of the albums,
-                    the pages of paid notes, the pictures in questions and the
-                    PDFs of submissions, in Asia. The storage is closed to the
-                    public. A link to a photo in an album or to a PDF stops
+                    <strong>Cloudflare</strong> keeps the photos of the albums
+                    and the Wall, the pages of paid notes, the pictures in
+                    questions and the PDFs of submissions, in Asia. The storage
+                    is closed to the public. A link to a photo or to a PDF stops
                     working within two days.
                   </li>
                   <li>
@@ -277,10 +296,10 @@ export default function PrivacyPage() {
                   You can change your profile, marks and attendance in the app
                   at any time, and delete your account in the settings of your
                   profile. That erases your login, profile, marks, progress,
-                  messages and notes. Payments that arrived, questions you wrote
-                  or corrected and photos you added to an album stay, without
-                  your name and roll number. To have such a photo deleted too,
-                  or for a copy or a correction, write to{" "}
+                  messages, notes and posts. Payments that arrived, blood you
+                  gave, questions you wrote or corrected and photos you added to
+                  an album stay, without your name and roll number. To have such
+                  a photo deleted too, or for a copy or a correction, write to{" "}
                   <a href={`mailto:${CONTACT}`} className={link}>
                     {CONTACT}
                   </a>{" "}

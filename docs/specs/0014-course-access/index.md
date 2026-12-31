@@ -24,7 +24,7 @@ The lessons and the question bank are open to series 24. Every other series gets
 
 ## Decision
 
-- **One ledger.** A payment is a row in `donations` with a `course` or a `semester`, so a transaction ID can't pay for two things.
+- **One ledger.** A payment is a row in `donations` with a `course`, a `semester` or `storage_mb`, so a transaction ID can't pay for two things.
 - **The server decides.** `visibleQuestion` filters in the database and `canStudy` stands before each lesson, its steps and its voice. The browser only shows the lock.
 - **The repository is public.** The words of the lessons and their recordings can be read there. Access protects the website, not the source. Only a private repository would change that.
 

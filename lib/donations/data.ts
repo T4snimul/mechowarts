@@ -9,6 +9,7 @@ import {
   isNotNull,
   lt,
   max,
+  not,
   or,
   sql,
 } from "drizzle-orm";
@@ -91,11 +92,8 @@ async function loadSettings() {
   return row;
 }
 
-/** Money for courses and semesters, or donations. */
-const kindOf = (courses: boolean) =>
-  courses
-    ? or(isNotNull(donations.course), isNotNull(donations.semester))
-    : isDonation;
+/** Money for courses, semesters and storage, or donations. */
+const kindOf = (courses: boolean) => (courses ? not(isDonation!) : isDonation);
 
 /**
  * What only the administrator sees: payments to check and how it is set up.
@@ -111,6 +109,7 @@ export async function loadDonationWork(courses = false) {
         roll: donations.roll,
         course: donations.course,
         semester: donations.semester,
+        storageMb: donations.storageMb,
         amount: donations.amount,
         trxId: donations.trxId,
         at: donations.createdAt,
@@ -127,6 +126,7 @@ export async function loadDonationWork(courses = false) {
         roll: donations.roll,
         course: donations.course,
         semester: donations.semester,
+        storageMb: donations.storageMb,
         amount: donations.amount,
         trxId: donations.trxId,
         state: donations.state,

@@ -5,6 +5,7 @@ import { useState } from "react";
 import {
   CalendarCheck,
   CalendarDays,
+  Droplet,
   FileText,
   HandCoins,
   LoaderCircle,
@@ -39,6 +40,7 @@ export const noteIcons = {
   work: ClipboardCheck,
   donation: HandCoins,
   friend: UserPlus,
+  blood: Droplet,
 };
 
 const clock = new Intl.DateTimeFormat("en-US", {

@@ -32,7 +32,7 @@ import QuickSwitches, { type QuickProps } from "./quick-switches";
  * others under More, then chat and notifications. Phones keep the pages in a menu under the page's name, and
  * open Profile, the student's numbers and the quick switches from their picture.
  * The sidebar holds them on desktop.
- * The search and filters of the People pages join them. A full width page, such
+ * The search and filters of the Family pages join them. A full width page, such
  * as the calendar, has a `Toolbar` instead, which takes the place of the pages.
  * One button switches between the two, so there is never a second bar.
  */

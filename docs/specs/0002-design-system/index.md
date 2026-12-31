@@ -19,7 +19,7 @@ Mechowarts gets a new design where each semester is a machine and each course is
 **Acceptance criteria**:
 
 - **AC-1**: Colours, type sizes and corners come from the tokens in `design.md`, in light and dark modes.
-- **AC-2**: The menu shows Today, Courses, Practice, Calendar and People, as a sidebar on desktop and a bottom tab bar on phones. No menu link opens a "Coming soon" page.
+- **AC-2**: The menu shows Today, Courses, Practice, Calendar and Family (it was People until spec 0015), as a sidebar on desktop and a bottom tab bar on phones. No menu link opens a "Coming soon" page.
 - **AC-3**: Today shows the next class test, how many of its topics are ready, how many to do today, and one filled button.
 - **AC-4**: Today still helps when there is no upcoming test, a test has no topics yet, every topic is ready, or no semester is active.
 - **AC-5**: Today shows the classes for today, the machine sheet with a count for each course (closed at first since AC-14), and the last seven focus days. It shows no scoreboard and no derby.

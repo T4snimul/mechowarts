@@ -14,6 +14,7 @@ import {
 
 export type PushAudience =
   | { kind: "roll"; roll: string }
+  | { kind: "rolls"; rolls: string[] }
   /** Everyone whose roll is of the series, as in its chat. */
   | { kind: "series"; seriesCode: string }
   /** Everyone who studies with it, so also those who were added again. */
@@ -38,6 +39,14 @@ async function findSubscriptions(
       .select(subscriptionFields)
       .from(pushSubscriptions)
       .where(eq(pushSubscriptions.roll, audience.roll));
+  }
+  if (audience.kind === "rolls") {
+    const rolls = audience.rolls.filter((roll) => roll !== excludeRoll);
+    if (!rolls.length) return [];
+    return db
+      .select(subscriptionFields)
+      .from(pushSubscriptions)
+      .where(inArray(pushSubscriptions.roll, rolls));
   }
   if (audience.kind === "series") {
     const seriesMatch = like(pushSubscriptions.roll, `${audience.seriesCode}%`);

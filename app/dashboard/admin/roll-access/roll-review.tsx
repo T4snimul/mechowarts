@@ -127,7 +127,7 @@ export function DeleteAccount({
       <ConfirmAction
         title={"Delete the account of " + name + "?"}
         description={
-          "This can’t be undone. Their login, marks, progress, messages and notes are erased. Payments that arrived stay without their name. To only keep somebody out, take away the approval instead." +
+          "This can’t be undone. Their login, marks, progress, messages, notes and posts are erased. Payments that arrived stay without their name. To only keep somebody out, take away the approval instead." +
           (role && ` Their role as ${role} is taken away too.`) +
           aboutDeletedNotes(sales)
         }

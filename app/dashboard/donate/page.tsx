@@ -256,7 +256,7 @@ const perks: {
   {
     icon: badgeIcons.supporter,
     name: "The Supporter badge",
-    text: "On your profile, and with your name on People.",
+    text: "On your profile, and with your name on Students.",
     own: { label: "See your badges", href: "/dashboard/profile#badges" },
   },
   {

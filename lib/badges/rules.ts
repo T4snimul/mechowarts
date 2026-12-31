@@ -24,6 +24,8 @@ export type Records = {
   checked: number;
   /** A donation of theirs arrived. */
   donor: boolean;
+  /** Somebody on the Wall said that they gave blood. */
+  gaveBlood: boolean;
 };
 
 export const noRecords: Records = {
@@ -36,6 +38,7 @@ export const noRecords: Records = {
   tier: 1,
   checked: 0,
   donor: false,
+  gaveBlood: false,
 };
 
 type Topic = { key: string; day?: string };
@@ -81,6 +84,7 @@ export function earnedBadges(records: Records): BadgeId[] {
     titanium: records.tier >= TIERS.length,
     inspector: records.checked >= 25,
     supporter: records.donor,
+    lifesaver: records.gaveBlood,
   };
   return badges.map(({ id }) => id).filter((id) => earned[id]);
 }

@@ -2,9 +2,9 @@
 
 ## Summary
 
-Thirteen badges mark real milestones. They look like the engraved plates fixed to a machine. This part covers **AC-17**.
+Fourteen badges mark real milestones. They look like the engraved plates fixed to a machine. This part covers **AC-17**.
 
-## The thirteen
+## The fourteen
 
 | Badge            | Earned when                                                           | Source                      |
 | ---------------- | --------------------------------------------------------------------- | --------------------------- |
@@ -21,6 +21,7 @@ Thirteen badges mark real milestones. They look like the engraved plates fixed t
 | Titanium         | You reach the Titanium league                                         | `league_weeks`              |
 | Inspector        | You check 25 questions                                                | `questions.checked_by`      |
 | Supporter        | A donation of yours arrived, or you are the administrator (spec 0011) | `donations`                 |
+| Lifesaver        | Somebody on the Wall said that you gave them blood (spec 0015)        | `blood_donors`              |
 
 A championship counts once it is marked.
 
@@ -36,7 +37,7 @@ None depends on a class mark or attendance, and none is for a streak that breaks
 
 `loadBadges(roll)` returns the list with dates. Only the student themselves can call it.
 
-`shownBadges(rows, viewer)` returns what others may see on People. Whoever sees a student's profile sees their badges, from the start. Some badges say how far private topics are, so the student can choose another audience, or nobody, beside the list on Profile. The choice is the row `badges` in `student_profile_fields`, like the one of every detail. Without that row the row `profile` decides, so a private profile keeps its badges private. Supporter shows by itself with a profile that is shared, but never for whoever asked not to show that they donated.
+`shownBadges(rows, viewer)` returns what others may see on Students. Whoever sees a student's profile sees their badges, from the start. Some badges say how far private topics are, so the student can choose another audience, or nobody, beside the list on Profile. The choice is the row `badges` in `student_profile_fields`, like the one of every detail. Without that row the row `profile` decides, so a private profile keeps its badges private. Supporter shows by itself with a profile that is shared, but never for whoever asked not to show that they donated.
 
 ## Screen
 

@@ -10,6 +10,7 @@ const sources = {
   cgpa: "Higher CGPA",
   report: "Mistakes you found",
   fix: "Questions you fixed",
+  blood: "Blood you gave",
 } as const;
 type Source = keyof typeof sources;
 

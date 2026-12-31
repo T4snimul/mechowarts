@@ -14,6 +14,7 @@ import {
   studentBadges,
 } from "@/db/schema";
 import { guestMode, NOT_FOR_GUESTS } from "@/lib/guest-rules";
+import { purchaseName } from "@/lib/course-access/rules";
 import { digest } from "@/lib/roll-credentials";
 import type { ScheduleAccess } from "@/lib/schedule/access";
 import { ActionError, runAction } from "@/lib/schedule/run-action";
@@ -145,6 +146,7 @@ export const decideDonation = async (id: string, received: boolean) =>
         .select({
           course: donations.course,
           semester: donations.semester,
+          storageMb: donations.storageMb,
           amount: donations.amount,
           poisha: bkashMessages.poisha,
         })
@@ -154,7 +156,7 @@ export const decideDonation = async (id: string, received: boolean) =>
         .for("update", { of: donations });
       if (!row) return;
       if (
-        (row.course || row.semester) &&
+        purchaseName(row) &&
         received &&
         row.poisha !== null &&
         row.poisha !== row.amount * 100
@@ -176,6 +178,7 @@ export const decideDonation = async (id: string, received: boolean) =>
           amount: donations.amount,
           course: donations.course,
           semester: donations.semester,
+          storageMb: donations.storageMb,
         });
       return changed;
     });

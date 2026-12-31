@@ -23,6 +23,7 @@ it("opens only the listed pages", () => {
   for (const path of [
     "/dashboard/chat",
     "/dashboard/profile",
+    "/dashboard/family/wall",
     "/dashboard/family/students",
     "/dashboard/family/alumni",
     "/dashboard/family/memories",

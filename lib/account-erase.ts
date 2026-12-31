@@ -5,6 +5,8 @@ import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import * as t from "@/db/schema";
 import { tellOwnerGone, type Tx } from "@/lib/notes/buyers";
 import { pageKey } from "@/lib/notes/words";
+import { leaveWall } from "@/lib/wall/blood";
+import { photoKeys } from "@/lib/wall/rules";
 
 /** Rows about the student alone. They go. */
 export const ERASED: PgColumn[] = [
@@ -41,6 +43,8 @@ export const ERASED: PgColumn[] = [
   t.notes.roll,
   t.workplaces.roll,
   t.donationVotes.roll,
+  t.wallPhotos.roll,
+  t.wallPosts.roll,
 ];
 
 /** Rows others still need. They stay, but no longer say who it was. */
@@ -60,6 +64,8 @@ export const UNNAMED: PgColumn[] = [
   t.notePurchases.roll,
   t.donations.roll,
   t.donations.decidedBy,
+  // Only blood that was given. Other offers are deleted.
+  t.bloodDonors.roll,
 ];
 
 /** Google takes the address off the calendar first. Then the row goes too. */
@@ -97,6 +103,7 @@ export async function eraseStudent(tx: Tx, roll: string, googleId?: string) {
     .innerJoin(t.notes, eq(t.notes.id, t.notePages.noteId))
     .where(eq(t.notes.roll, roll));
   await tellOwnerGone(tx, roll);
+  const photos = await leaveWall(tx, roll);
 
   // A challenge needs two. Its result has nobody to compare with otherwise.
   const mine = tx
@@ -161,7 +168,10 @@ export async function eraseStudent(tx: Tx, roll: string, googleId?: string) {
     .set({ email: null, updatedAt: new Date() })
     .where(eq(t.googleCalendarPeople.roll, roll));
 
-  return pages.map(({ note, page }) => pageKey(note, page));
+  return [
+    ...pages.map(({ note, page }) => pageKey(note, page)),
+    ...photos.flatMap((id) => Object.values(photoKeys(id))),
+  ];
 }
 
 /** The name of a column in the schema, which is not the one in the database. */

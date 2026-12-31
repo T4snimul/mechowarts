@@ -6,7 +6,7 @@ import { guestMode, NOT_FOR_GUESTS } from "@/lib/guest-rules";
 import { ActionError, runAction } from "@/lib/schedule/run-action";
 import { isProfileVisibility } from "@/lib/student-profile";
 
-/** Who may see the student's badges on People. */
+/** Who may see the student's badges on Students. */
 export const shareBadges = async (visibility: string) =>
   runAction(async (access) => {
     if (guestMode()) throw new ActionError(NOT_FOR_GUESTS);

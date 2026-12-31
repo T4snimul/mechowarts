@@ -1,5 +1,6 @@
 import type { courseSettings } from "@/db/schema";
 import type { ScheduleAccess } from "@/lib/schedule/access";
+import { roomText } from "@/lib/wall/rules";
 
 export type CourseSettings = Omit<typeof courseSettings.$inferSelect, "id">;
 
@@ -69,10 +70,17 @@ export function semesterOffer<T extends { code: string; amount: number }>(
 export const purchaseName = ({
   course,
   semester,
+  storageMb,
 }: {
   course: string | null;
   semester: string | null;
-}) => (semester ? "Semester " + semester : course);
+  storageMb: number | null;
+}) =>
+  semester
+    ? "Semester " + semester
+    : storageMb
+      ? roomText(storageMb) + " of storage"
+      : course;
 
 export const ACCESS = "/dashboard/course-access";
 export const MANAGE = ACCESS + "/manage";

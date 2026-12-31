@@ -88,10 +88,11 @@ function Delete({
         <DialogHeader>
           <DialogTitle>Delete your account?</DialogTitle>
           <DialogDescription>
-            This can’t be undone. Your login, profile, marks, progress, messages
-            and notes are erased, and courses you unlocked are locked again.
-            Whoever paid for your notes can’t open them any more. Payments,
-            questions you wrote and photos in the album stay without your name.
+            This can’t be undone. Your login, profile, marks, progress,
+            messages, notes and posts are erased, and courses you unlocked are
+            locked again. Whoever paid for your notes can’t open them any more.
+            Payments, questions you wrote and photos in the album stay without
+            your name.
           </DialogDescription>
         </DialogHeader>
         <form

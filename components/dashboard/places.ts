@@ -117,12 +117,17 @@ export const places: Place[] = [
     keep: ["series", "semester"],
   },
   {
-    label: "People",
-    href: "/dashboard/family/students",
+    label: "Family",
+    href: "/dashboard/family/wall",
     icon: Users,
     tabs: [
+      { label: "Wall", href: "/dashboard/family/wall" },
       { label: "Students", href: "/dashboard/family/students" },
-      { label: "Teachers", href: "/dashboard/family/teachers" },
+      {
+        label: "Teachers",
+        href: "/dashboard/family/teachers",
+        more: "Who teaches here, and how to reach them",
+      },
       {
         label: "Staff",
         href: "/dashboard/family/staff",
@@ -137,6 +142,11 @@ export const places: Place[] = [
         label: "Memories",
         href: "/dashboard/family/memories",
         more: "The photos of your series",
+      },
+      {
+        label: "Storage",
+        href: "/dashboard/family/storage",
+        more: "Room for your photos on the Wall",
       },
       {
         label: "Donate",

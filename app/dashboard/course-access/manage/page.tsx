@@ -38,7 +38,9 @@ import { getDashboardAccess } from "@/lib/schedule/dashboard-access";
 import { counted } from "@/lib/schedule/names";
 import { siteUrl } from "@/lib/site";
 import { requireStudent } from "@/lib/student-session";
+import { loadStorageSettings } from "@/lib/wall/storage";
 import { Codes, General, SemesterPrices } from "./prices";
+import StoragePrices from "./storage";
 
 export const metadata = { title: "Payments and prices" };
 
@@ -67,13 +69,15 @@ export default async function ManageCourseAccess({
     );
   const { q, page } = await searchParams;
   const search = typeof q === "string" ? q.slice(0, 100) : "";
-  const [work, payments, settings, semesters, codes] = await Promise.all([
-    loadDonationWork(true),
-    loadPayments(search, Number(page)),
-    loadSettings(),
-    semesterOffers(new Set()),
-    loadCodes(),
-  ]);
+  const [work, payments, settings, semesters, codes, storage] =
+    await Promise.all([
+      loadDonationWork(true),
+      loadPayments(search, Number(page)),
+      loadSettings(),
+      semesterOffers(new Set()),
+      loadCodes(),
+      loadStorageSettings(),
+    ]);
   const { waiting, messages, number, heardAt } = work;
   const { rows, arrived } = payments;
   return (
@@ -152,6 +156,13 @@ export default async function ManageCourseAccess({
         </div>
       </section>
 
+      <section aria-labelledby="storage" className="grid gap-6">
+        <h2 id="storage" className="text-section">
+          Storage
+        </h2>
+        <StoragePrices key={JSON.stringify(storage)} settings={storage} />
+      </section>
+
       <section
         aria-labelledby="payments"
         className="grid gap-4"
@@ -171,7 +182,7 @@ export default async function ManageCourseAccess({
             type="search"
             name="q"
             aria-label="Search payments"
-            placeholder="Name, roll, course or transaction ID"
+            placeholder="Name, roll, course, storage or transaction ID"
             defaultValue={search}
           />
           <Button variant="outline">Search</Button>

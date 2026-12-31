@@ -43,7 +43,7 @@ export function sharedParts(fields: SharedField[]) {
 }
 
 /**
- * The card of a person on every page of People: the picture on a strip of
+ * The card of a person on every page of people in Family: the picture on a strip of
  * drawing paper, the name and one line, the details, and the buttons at the
  * foot. A press anywhere else opens a panel with all of it, larger and with the
  * name of each detail.

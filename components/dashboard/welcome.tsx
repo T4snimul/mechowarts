@@ -134,7 +134,7 @@ export default function Welcome({
           </DialogTitle>
           <DialogDescription className="text-base">
             {asks.details
-              ? "It goes on your card in People. Leave out what you don’t want to say. You can change it on your profile."
+              ? "It goes on your card in Students. Leave out what you don’t want to say. You can change it on your profile."
               : "We need this to know whose profile pictures you can see."}
           </DialogDescription>
         </DialogHeader>

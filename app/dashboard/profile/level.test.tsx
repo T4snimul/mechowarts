@@ -16,6 +16,7 @@ const xp = (
     cgpa: 0,
     report: 0,
     fix: 0,
+    blood: 0,
   },
 ) => ({
   total,
@@ -35,6 +36,7 @@ it("shows the level, what is left, and only the sources that earned", () => {
         cgpa: 2140,
         report: 0,
         fix: 0,
+        blood: 0,
       })}
     />,
   );

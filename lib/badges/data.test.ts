@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   saved: [] as [roll: string, badge: string, at: string][],
   minutes: 0,
   donated: 0,
+  gaveBlood: 0,
   asked: [] as string[],
 }));
 vi.mock("server-only", () => ({}));
@@ -34,6 +35,8 @@ vi.mock("@/db", async () => {
       };
     if (query.includes('from "donations"'))
       return { rows: [{ count: mocks.donated }] };
+    if (query.includes('from "blood_donors"'))
+      return { rows: [{ count: mocks.gaveBlood }] };
     if (query.includes('from "focus_sessions"'))
       return { rows: [[mocks.minutes, 0, 1, 0]] };
     return { rows: [] };
@@ -70,6 +73,14 @@ it("reads nothing for badges a student already has", async () => {
   await awardBadges(roll);
   expect(mocks.asked).toHaveLength(2);
   expect(mocks.asked[1]).toContain("championship_entries");
+});
+
+it("gives Lifesaver once somebody said that they gave blood", async () => {
+  mocks.minutes = 0;
+  mocks.gaveBlood = 1;
+  await awardBadges(roll);
+  mocks.gaveBlood = 0;
+  expect(mocks.saved.map(([, badge]) => badge)).toEqual(["lifesaver"]);
 });
 
 it("shows a student their own badges only", async () => {

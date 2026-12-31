@@ -30,6 +30,7 @@ export async function loadXp(roll: string, now = new Date()) {
     cgpa: 0,
     report: 0,
     fix: 0,
+    blood: 0,
   };
   let total = 0;
   for (const row of rows) {

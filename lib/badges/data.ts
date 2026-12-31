@@ -13,6 +13,7 @@ import {
 } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
 import {
+  bloodDonors,
   championshipEntries,
   championshipQuestions,
   championships,
@@ -47,7 +48,7 @@ export async function awardBadges(roll: string, now = new Date()) {
   );
   // What a student already has needs no more reading.
   const needs = (...ids: BadgeId[]) => ids.some((id) => missing.has(id));
-  const [learned, theories, tests, [numbers], entries, donor] =
+  const [learned, theories, tests, [numbers], entries, donor, gave] =
     await Promise.all([
       needs("first-fit", "part-complete", "full-assembly", "ready-early")
         ? db
@@ -74,6 +75,12 @@ export async function awardBadges(roll: string, now = new Date()) {
         : [],
       needs("contender", "full-marks", "champion") ? entriesOf(roll) : [],
       needs("supporter") && hasPerks(roll),
+      needs("lifesaver")
+        ? db.$count(
+            bloodDonors,
+            and(eq(bloodDonors.roll, roll), eq(bloodDonors.state, "done")),
+          )
+        : 0,
     ]);
   const earned = earnedBadges({
     ...noRecords,
@@ -83,6 +90,7 @@ export async function awardBadges(roll: string, now = new Date()) {
     tests,
     entries,
     donor,
+    gaveBlood: gave > 0,
   }).filter((id) => missing.has(id));
   if (earned.length)
     await db

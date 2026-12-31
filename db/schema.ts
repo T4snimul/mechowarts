@@ -917,6 +917,7 @@ export const xpDaily = pgView("xp_daily", {
       "cgpa",
       "report",
       "fix",
+      "blood",
     ],
   }).notNull(),
   amount: integer("amount").notNull(),
@@ -951,7 +952,10 @@ export const xpDaily = pgView("xp_daily", {
   where f.undone_at is null and f.roll <> r.roll group by 1, 2
   union all
   select roll, (created_at at time zone 'Asia/Dhaka')::date, 'fix', least(150, 30 * count(*)::int)
-  from question_fixes where earns and undone_at is null group by 1, 2`);
+  from question_fixes where earns and undone_at is null group by 1, 2
+  union all
+  select roll, (done_at at time zone 'Asia/Dhaka')::date, 'blood', sum(xp)::int
+  from blood_donors where xp > 0 group by 1, 2`);
 /** A student's result in one closed week. Rows are never changed. */
 export const leagueWeeks = pgTable(
   "league_weeks",
@@ -1603,6 +1607,118 @@ export const memories = pgTable(
 );
 
 /**
+ * What a student writes on the Wall. With a blood group it asks for that many
+ * people who give blood.
+ */
+export const wallPosts = pgTable(
+  "wall_posts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    roll: varchar("roll", { length: 7 }).notNull(),
+    body: text("body").default("").notNull(),
+    bloodGroup: varchar("blood_group", { length: 3 }),
+    donors: integer("donors"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    index("wall_posts_newest").on(t.createdAt),
+    index("wall_posts_roll").on(t.roll),
+    check("wall_post_length", sql`char_length(${t.body}) <= 2000`),
+    check(
+      "wall_post_blood",
+      sql`(${t.bloodGroup} is null) = (${t.donors} is null) and ${t.bloodGroup} in ('A+','A-','B+','B-','AB+','AB-','O+','O-') and ${t.donors} between 1 and 10`,
+    ),
+  ],
+);
+
+/**
+ * Somebody who offered blood for a post. A donation that happened stays after
+ * the post is gone, because its XP is counted from here.
+ */
+export const bloodDonors = pgTable(
+  "blood_donors",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    postId: uuid("post_id").references(() => wallPosts.id, {
+      onDelete: "set null",
+    }),
+    roll: varchar("roll", { length: 7 }).notNull(),
+    state: text("state")
+      .$type<import("@/lib/wall/rules").DonorState>()
+      .default("waiting")
+      .notNull(),
+    xp: integer("xp").default(0).notNull(),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    unique("blood_donor_once").on(t.postId, t.roll),
+    index("blood_donors_roll").on(t.roll),
+    check(
+      "blood_donor_state",
+      sql`${t.state} in ('waiting','accepted','declined','done')`,
+    ),
+    check(
+      "blood_donor_done",
+      sql`(${t.state} = 'done') = (${t.doneAt} is not null) and (${t.state} = 'done' or (${t.postId} is not null and ${t.xp} = 0))`,
+    ),
+  ],
+);
+
+/**
+ * A photo on the Wall. Its two pictures are in the storage, see `photoKeys` in
+ * `lib/wall/rules.ts`. It has no post while the post is still being sent.
+ */
+export const wallPhotos = pgTable(
+  "wall_photos",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    postId: uuid("post_id").references(() => wallPosts.id, {
+      onDelete: "cascade",
+    }),
+    /** Whose storage it takes. */
+    roll: varchar("roll", { length: 7 }).notNull(),
+    position: integer("position").default(0).notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    /** A tiny copy as a data address, to show until the picture is there. */
+    blur: text("blur").notNull(),
+    /** Both pictures together. */
+    bytes: integer("bytes").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    index("wall_photos_post").on(t.postId),
+    index("wall_photos_roll").on(t.roll),
+  ],
+);
+
+/** How much room photos get for free, and what more of it costs. One row. */
+export const storageSettings = pgTable(
+  "storage_settings",
+  {
+    id: integer("id").default(1).primaryKey(),
+    freeMb: integer("free_mb").default(25).notNull(),
+    packMb: integer("pack_mb").default(500).notNull(),
+    /** Whole taka, paid once. */
+    packPrice: integer("pack_price").default(100).notNull(),
+  },
+  (t) => [
+    check("storage_settings_one", sql`${t.id} = 1`),
+    check(
+      "storage_settings_range",
+      sql`${t.freeMb} between 1 and 10000 and ${t.packMb} between 1 and 100000 and ${t.packPrice} between 1 and 100000`,
+    ),
+  ],
+);
+
+/**
  * The Google calendar of one half of a series. There is a row once the
  * administrator turned it on. It says what Google has, so a sync knows what is
  * left to do.
@@ -1720,7 +1836,7 @@ export const semesterDiscounts = pgTable(
   (t) => [check("semester_discount_range", sql`${t.percent} between 0 and 99`)],
 );
 
-/** One bKash ledger keeps transaction IDs unique across both uses. */
+/** One bKash ledger keeps transaction IDs unique across all its uses. */
 export const donations = pgTable(
   "donations",
   {
@@ -1735,6 +1851,8 @@ export const donations = pgTable(
     ),
     /** All courses of a semester, such as "2-1", paid for at once. */
     semester: varchar("semester", { length: 3 }),
+    /** Room for photos on the Wall, for good. */
+    storageMb: integer("storage_mb"),
     discount: varchar("discount", { length: 32 }),
     /** Thanked without a name. */
     hidden: boolean("hidden").default(false).notNull(),
@@ -1757,7 +1875,15 @@ export const donations = pgTable(
     uniqueIndex("one_semester_payment")
       .on(t.roll, t.semester)
       .where(sql`${t.semester} is not null and ${t.state} <> 'refused'`),
-    check("one_purchase", sql`${t.course} is null or ${t.semester} is null`),
+    // Storage can be bought again, but not twice by mistake.
+    uniqueIndex("one_storage_payment")
+      .on(t.roll)
+      .where(sql`${t.storageMb} is not null and ${t.state} = 'waiting'`),
+    check(
+      "one_purchase",
+      sql`num_nonnulls(${t.course}, ${t.semester}, ${t.storageMb}) <= 1`,
+    ),
+    check("donation_storage", sql`${t.storageMb} > 0`),
     index("donations_roll_idx").on(t.roll),
     check("donation_amount", sql`${t.amount} between 1 and 100000`),
   ],

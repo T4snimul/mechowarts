@@ -14,6 +14,7 @@ XP comes from four things: a higher CGPA, focused time, learned topics and the c
 | `lesson`       | 10 to watch it, 20 to build and 20 to write, once each. See [Lessons](../0006-lessons/index.md) | No                 |
 | `championship` | Up to 1,500. See [Championship](./0002-championship.md)                                         | Yes                |
 | `cgpa`         | 2,000 to 3,000 for a semester that raises the CGPA. See [Results](./0005-results.md)            | No                 |
+| `blood`        | 500 for a blood donation, once in 90 days. See [Family Wall](../0015-family-wall/index.md)      | No                 |
 
 An ordinary week is about 300 to 400 XP from focus. An ordinary championship is about 700, so it is worth roughly two weeks of focus.
 
@@ -43,6 +44,7 @@ The right hand column assumes about 1,100 XP a week for 26 teaching weeks a year
 - `lesson`: 10 or 20 for each row of `lesson_steps`, on `earned_on`.
 - `championship`: `championship_entries.xp`, on the day of the championship, once it is marked.
 - `cgpa`: `semester_results.xp`, on the day it was earned.
+- `blood`: `blood_donors.xp`, on the day the author said it is completed.
 
 Always filter the view by `roll`, so the existing `focus_student` index is used.
 

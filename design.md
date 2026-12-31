@@ -20,7 +20,7 @@ It must feel grown up and be quick to use. When the idea and clarity disagree, c
 4. **Colour has a job.** Teal means tap here. Brass means earned. Red means a problem. Nothing else uses them.
 5. **Progress never gets in the way.** It cannot block, delay or hide a class time, a mark or a file.
 
-Do not add mascots, coins, confetti or "boss" wording. A student's own level and XP stay in view in the menu of every page, with the league, CGPA and focus time if they choose them. Apart from that, XP, levels, leagues and badges live in Practice and Profile, never on Today or a course page. The badges somebody shares also show on People. XP may also show where it is earned: inside an open lesson, and while a student adds semester results. The course pages themselves stay free of it. In a page, show one of them at a time, as a plain sentence and at most one bar.
+Do not add mascots, coins, confetti or "boss" wording. A student's own level and XP stay in view in the menu of every page, with the league, CGPA and focus time if they choose them. Apart from that, XP, levels, leagues and badges live in Practice and Profile, never on Today or a course page. The badges somebody shares also show on Students. XP may also show where it is earned: inside an open lesson, and while a student adds semester results. The course pages themselves stay free of it. In a page, show one of them at a time, as a plain sentence and at most one bar.
 
 ## Keeping it calm
 
@@ -92,14 +92,14 @@ Five places, with the same names everywhere. A sidebar on desktop and a bar at t
 | Courses  | Theories, Sessionals, Report cover and All semesters, with a page for each course, lesson and note |
 | Practice | The focus timer, the question bank, the weekly championship, leagues and stats                     |
 | Calendar | The class routine and all exams                                                                    |
-| People   | Students, teachers, staff, alumni on their map, the albums of Memories, and Donate                 |
+| Family   | The Wall, students, teachers, staff, alumni on their map, the albums of Memories, storage, Donate  |
 
 Profile is not in the list, because your own picture opens it. It holds your details and settings, and the admin pages for people who run a series. Content managers get only Questions there. On desktop your picture, name and email or roll number are at the foot of the sidebar, below your stats and the quick switches, with the way to sign out beside them. On phones your picture is at the right end of the top bar with your level on it, and a tap shows the rest, the way to Profile and Sign out.
 
 - **Your stats** are only your level until you choose more with the sliders beside it, such as league, CGPA and focus time. The choice stays on the device. The list is `components/dashboard/stat-choice.ts`, and only holds what is loaded anyway.
 - **Quick switches** are dark mode for everyone and admin editing for the administrator. They are on every page, and look `selected` while they are on.
 
-- The top bar is the same on every page: the pages of the open place on the left, then Chat and notifications. On the People pages, the search and filters are there too, and phones fold them into one search button.
+- The top bar is the same on every page: the pages of the open place on the left, then Chat and notifications. On the pages of people in Family, the search and filters are there too, and phones fold them into one search button.
 - There is never a second bar. On a full width page, such as the calendar and the exam tables, the tools of the page take the place of its pages in the top bar. One icon without a border, at the left end, switches between the two. The exam tables show their name beside it, because their tab is out of sight. The tools come first, and it stays as the student left it. On phones Chat, notifications and the picture step aside for the tools, with a dot on the icon when something is unread. Without tools there is no icon.
 - **Go to** jumps to a page or a course of the running semester by its name. It is a quiet row above the places in the sidebar, and behind the student's picture on phones. Ctrl K opens it anywhere, but never over a running test or another dialog. It finds only what is in `places.ts` and the student's courses. What is inside a page has the search of that page.
 - When the sidebar is collapsed, the logo opens it again. The stats are hidden until then, and the quick switches stay.
@@ -114,7 +114,7 @@ Profile is not in the list, because your own picture opens it. It holds your det
 ## Page layout
 
 - Order: date or back link, title, one sentence, progress, main button, content.
-- Leave out a title that only repeats the open tab, as on the People pages. Keep it for screen readers.
+- Leave out a title that only repeats the open tab, as on the Family pages. Keep it for screen readers.
 - **Long pages fold.** When a page is longer than the screen, each part of it folds into its title with `FoldSection`, at every size. All of them are open at first, and what was folded stays folded on the device. A folded part says how much is in it. `FoldAll` closes many alike at once, such as the series on the Students page. Give each fold a `name` of its own, never fold the title, the main button or the search, and show what a search finds without its folds. A list of a few rows needs none.
 - Use one scroll area per page. On phones, the main button may stick above the tab bar.
 - On desktop, use at most two columns. On phones, use one.
@@ -133,6 +133,9 @@ Profile is not in the list, because your own picture opens it. It holds your det
 - **Filters:** on the Students page they stand in a row above the people, the series first. A phone shows the series and one Filters button for the rest. A filter in use has the green outline. They are in the address, and one Clear takes them all away.
 - **First visit:** `Welcome` asks a student for what is missing, over the page and full screen on a phone. It waits until nothing else has their attention, and "Do this later" keeps it away for a week.
 - **Send intro:** in an empty chat with a senior, a junior sees the whole message before they send it.
+- **Wall:** one column of posts with thin dividers, the newest on top. On top is a box with the student's own picture and "What's on your mind?", with Photos and "Ask for blood" as icons with a word below it. The red drop turns the same post into a blood request and adds the blood group and the donors. Post, the filled button, shows once something is written. Up to four photos are in a post, and each opens on the whole screen.
+- **Blood request:** a post with the blood group in large letters behind a red drop, and how many donors are found. Below is only what the viewer can do: apply, cancel their donation, or read why they can't apply. Its author sees everybody who applied, with Accept, then Mark completed. The number of a donor is only in Chat.
+- **Storage:** the title says how much is used, with one grey bar that is red from 80%, then what more of it costs.
 - **Donate:** the title says how far it is to the next upgrade, with one bar. Below, each service has its limits on the left and what an upgrade costs and gives on the right. A limit is a grey bar, and red with a word beside it from 80%. Under the title is the total so far. The administrator's part is at the end, folded except for what has to be checked.
 - **Filters:** `FilterPills` for a few groups that each show a count.
 - **Choosing one:** `Choice` for a short list, and `SearchChoice` for a long one, such as the teachers. A menu that filters or sorts is a `DropdownMenu`, with a tick at what is on.
@@ -166,7 +169,7 @@ Profile is not in the list, because your own picture opens it. It holds your det
 - **Questions to read:** the whole paper or topic under each other, numbered, with one button that stays on top to open or close every solution. Each question keeps its own small buttons below it: solution, save, report.
 - **Lesson:** a flat stage with a thin line around it: the formula on top, one drawing, and the words that are said below it. Point at a part by fading the others. Only what moves in the drawing is teal, such as a current. One step of the lesson is open at a time. The progress bar and the buttons belong to the frame, and the drawing is only as large as the screen has room for, so nobody scrolls to pause or to seek.
 - **Running test:** the name, the time left and Finish stay on top while the questions scroll. No guide opens over it.
-- **Challenge button:** `SendChallenge`, always outlined, wherever a student thinks of a course or a classmate: a course, the question bank, People and Chat. It is not on Today, where one thing comes first. On a course it is beside the title, and in the question bank under Yours. Its panel starts with the course and the classmates of the place it was pressed in, and asks for what it can't know. It loads them itself, so a page only has to place it.
+- **Challenge button:** `SendChallenge`, always outlined, wherever a student thinks of a course or a classmate: a course, the question bank, Students and Chat. It is not on Today, where one thing comes first. On a course it is beside the title, and in the question bank under Yours. Its panel starts with the course and the classmates of the place it was pressed in, and asks for what it can't know. It loads them itself, so a page only has to place it.
 - **Challenge:** one title says how it stands, such as "Waiting for Rafi Karim" or "You won". Below it every player has a row with their picture and how far they are, the best on top, and the student's own row in `selected`. Marks of others only show once the student has finished. Nobody is called a loser.
 - **Running championship:** the same as a running test. A lost connection is one quiet line under the time, and the answers are sent again by themselves, also from any other page. Until 10 PM it never says how it went.
 - **Dialog and side panel:** one shared height limit, 88% of the screen, with the actions always visible. Full screen on phones. In a side panel, put what scrolls in `SheetBody` and the buttons in the `SheetFooter` at its end. An error goes in the footer too, beside the button that was pressed.
@@ -227,7 +230,7 @@ The illustration tells the landing page story, one year at a time, with the same
 
 ## Memories page exception
 
-The albums in People are there to be looked at, so the photos are the design and everything else steps back. The styles are in `memories.module.css`.
+The albums in Family are there to be looked at, so the photos are the design and everything else steps back. The styles are in `memories.module.css`.
 
 - The cover shows one photo at a time, slowly moving, with the name of the series large over it. A button holds it still.
 - Photos keep their own shape, in rows of one height with a thin gap. No frames, shadows or cards. A caption shows only on hover or focus, and in the open photo.

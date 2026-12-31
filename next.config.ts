@@ -50,7 +50,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/dashboard/family",
-        destination: "/dashboard/family/students",
+        destination: "/dashboard/family/wall",
         permanent: false,
       },
       {

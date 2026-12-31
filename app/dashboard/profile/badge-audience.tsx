@@ -11,7 +11,7 @@ import {
   type ProfileVisibility,
 } from "@/lib/student-profile";
 
-/** Who sees the badges on People. It is saved at once. */
+/** Who sees the badges on Students. It is saved at once. */
 export default function BadgeAudience({
   audience,
 }: {

@@ -98,7 +98,8 @@ export function SemesterCheckout({
   );
 }
 
-function PayForm({
+/** Where to send the money, and a box for the transaction ID. */
+export function PayForm({
   amount,
   number,
   pay,

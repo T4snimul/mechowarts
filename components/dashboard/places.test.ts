@@ -23,6 +23,8 @@ it.each([
   ["/dashboard/schedule/exam-schedule", "Calendar", "Timetable"],
   ["/dashboard/schedule/exam-schedule?board=test", "Calendar", "Class tests"],
   ["/dashboard/schedule/exam-schedule?board=nope", "Calendar", "Timetable"],
+  ["/dashboard/family/wall?show=blood", "Family", "Wall"],
+  ["/dashboard/family/storage", "Family", "Storage"],
   ["/dashboard/chat", "Chat", undefined],
   ["/dashboard/profile", "Profile", "My profile"],
   ["/dashboard/admin/roll-access", "Profile", "Users"],

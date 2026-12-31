@@ -1,9 +1,10 @@
-import { text } from "@/lib/lessons/draw";
+import { arrow, text } from "@/lib/lessons/draw";
 import { choice, number, order, sort } from "@/lib/lessons/tasks";
 import type { Lesson } from "@/lib/lessons/types";
 
 const pair = [
   text(130, 110, "ship", { part: "word" }),
+  arrow(200, 110, 450, 110, { part: "ipa", tone: "action" }),
   text(130, 170, "4 letters", { part: "word" }),
   text(520, 110, "/ʃɪp/", { part: "ipa", tone: "action" }),
   text(520, 170, "3 sounds", { part: "ipa", tone: "action" }),

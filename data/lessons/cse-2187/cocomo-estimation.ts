@@ -1,5 +1,5 @@
 import { graph, path, placeIn, text, type Graph } from "@/lib/lessons/draw";
-import { choice, number, order, sort } from "@/lib/lessons/tasks";
+import { choice, number, sort } from "@/lib/lessons/tasks";
 import type { Lesson } from "@/lib/lessons/types";
 import {
   cocomo,

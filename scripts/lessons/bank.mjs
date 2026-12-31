@@ -26,7 +26,16 @@ for (const { code, syllabus } of courses) {
   const bodies = new Set(known.map((row) => sameText(row.body)));
   const ids = new Set(known.map((row) => row.id));
   const before = pending.length;
-  for (const lesson of written.filter((l) => l.course === code)) {
+  const lessons = written.filter((l) => l.course === code);
+  if (!lessons.length && process.argv.includes("--drafts")) {
+    if (process.argv.includes("--save"))
+      throw Error("Only published lessons may be saved.");
+    const draft = await load(
+      "data/lessons/" + code.toLowerCase().replace(" ", "-") + "/index.ts",
+    );
+    lessons.push(...draft.lessons);
+  }
+  for (const lesson of lessons) {
     const topic = aboutIn(lesson, topics).flatMap((m) => m.topics)[0];
     if (!topic) throw Error("Missing bank topic for " + lesson.id);
     function add(key, input, marks = null) {

@@ -15,7 +15,7 @@ import { actor, dashedArrow, oval } from "./parts-software";
  * The use case diagram of a bike app. `names` are the ovals from top to
  * bottom, first on the left and then on the right.
  */
-const useCases = (
+const casesDrawing = (
   title: string,
   [first, second, extra]: string[],
   [always, pays, repairs]: string[],
@@ -44,7 +44,7 @@ const useCases = (
   actor(626, 276, helper, { part: "actors" }),
   line(600, 324, 550, 343, { part: "links" }),
 ];
-const bikes = useCases(
+const bikes = casesDrawing(
   "bike app",
   ["rent bike", "return bike", "report fault"],
   ["log in", "pay", "repair bike"],
@@ -478,7 +478,7 @@ const lesson: Lesson = {
       ],
       figure: {
         label: "The use case diagram of the washing app.",
-        draw: useCases(
+        draw: casesDrawing(
           "washing app",
           ["book", "collect", "report fault"],
           ["log in", "pay", "repair"],

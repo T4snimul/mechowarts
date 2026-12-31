@@ -35,16 +35,16 @@ type Way = "down" | "up";
  */
 const tree = (way: Way): Draw => {
   const w = 130;
-  const module = (x: number, y: number, name: string, part: string): Draw =>
+  const unit = (x: number, y: number, name: string, part: string): Draw =>
     box(x - w / 2, y, w, 60, name, { part });
   const link = (x1: number, y1: number, x2: number, y2: number, part = "") =>
     line(x1, y1 + 60, x2, y2, part ? { part } : {});
   if (way === "down")
     return [
-      module(340, 20, "main", "ready"),
+      unit(340, 20, "main", "ready"),
       link(340, 20, 190, 150, "ready"),
       link(340, 20, 490, 150, "stubs"),
-      module(190, 150, "move", "ready"),
+      unit(190, 150, "move", "ready"),
       box(425, 150, w, 60, "stub", {
         part: "stubs",
         tone: "action",
@@ -77,8 +77,8 @@ const tree = (way: Way): Draw => {
     }),
     link(190, 150, 100, 280, "driver"),
     link(190, 150, 280, 280, "driver"),
-    module(100, 280, "motor", "ready"),
-    module(280, 280, "brake", "ready"),
+    unit(100, 280, "motor", "ready"),
+    unit(280, 280, "brake", "ready"),
     path("M20 264H360V356H20z", { part: "cluster", dashed: true }),
     text(190, 386, "a cluster", { part: "cluster" }),
     arrow(620, 330, 620, 30, { part: "way", tone: "action" }),

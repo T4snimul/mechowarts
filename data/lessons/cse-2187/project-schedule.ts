@@ -23,7 +23,6 @@ const guesses: [string, number, number, number][] = [
   ["F", 1, 2, 3],
 ];
 const mean = ([a, c, b]: number[]) => (a + 4 * c + b) / 6;
-const variance = ([a, , b]: number[]) => ((b - a) / 6) ** 2;
 const sum = (all: number[]) => all.reduce((one, more) => one + more, 0);
 
 /** What stands where in a box of the network. */

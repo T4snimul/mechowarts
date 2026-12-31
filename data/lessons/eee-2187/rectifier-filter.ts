@@ -1,5 +1,4 @@
 import {
-  arrow,
   box,
   capacitor,
   dot,

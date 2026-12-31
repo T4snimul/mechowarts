@@ -1,7 +1,6 @@
 import {
   box,
   capacitor,
-  circle,
   coil,
   dot,
   graph,

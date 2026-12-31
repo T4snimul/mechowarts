@@ -1,4 +1,4 @@
-import { arrow, box, graph, path, text, type Graph } from "@/lib/lessons/draw";
+import { arrow, box, graph, text, type Graph } from "@/lib/lessons/draw";
 import { choice, order, sort } from "@/lib/lessons/tasks";
 import type { Lesson } from "@/lib/lessons/types";
 

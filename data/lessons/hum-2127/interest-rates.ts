@@ -2,7 +2,6 @@ import {
   arrow,
   dot,
   graph,
-  line,
   placeIn,
   text,
   type Draw,

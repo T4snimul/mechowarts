@@ -1,7 +1,7 @@
 import { dot, graph, line, placeIn, text } from "@/lib/lessons/draw";
 import { choice, number, order, sort } from "@/lib/lessons/tasks";
 import type { Lesson } from "@/lib/lessons/types";
-import { area, axes, tidy, type Frame } from "./parts-fourier";
+import { area, tidy, type Frame } from "./parts-fourier";
 
 const curve: Frame = { at: [80, 50, 530, 290], x: [0, 6], y: [0, 3.4] };
 const motion = (t: number) =>

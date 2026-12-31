@@ -1,6 +1,5 @@
 import {
   arrow,
-  box,
   circle,
   line,
   path,

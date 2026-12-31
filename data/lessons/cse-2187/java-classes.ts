@@ -1,7 +1,7 @@
 import { arrow, box, dot, text } from "@/lib/lessons/draw";
 import { choice, number, order, sort } from "@/lib/lessons/tasks";
 import type { Lesson } from "@/lib/lessons/types";
-import { classBox, code, isA, object } from "./parts-cpp";
+import { classBox, code, isA } from "./parts-cpp";
 import { java } from "./parts-java";
 
 /** A variable with the start of the arrow that leads to its object. */

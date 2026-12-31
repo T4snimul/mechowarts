@@ -134,7 +134,7 @@ const lesson: Lesson = {
     },
     transfer: {
       label:
-        "Drain current against gate source voltage. For an n-channel JFET the curve lies on the left: 9 milliamperes at 0 volts, one half at 0.3 VP, one quarter at 0.5 VP, and nothing at VP, minus 6 volts. For a p-channel JFET it is mirrored to the right, with a positive VP.",
+        "Drain current against gate source voltage. For an n-channel JFET the curve lies on the left: 9 milliamperes at 0 volts, forty-nine percent at 0.3 VP, one quarter at 0.5 VP, and nothing at VP, minus 6 volts. For a p-channel JFET it is mirrored to the right, with a positive VP.",
       draw: [
         graph({
           ...transfer,
@@ -294,7 +294,7 @@ const lesson: Lesson = {
           formula: "I_D = I_{DSS}\\left(1 - \\dfrac{V_{GS}}{V_P}\\right)^2",
         },
         {
-          say: "Four points are enough to sketch it: the full current, one half, one quarter, and nothing.",
+          say: "Four points are enough to sketch it: the full current, almost one half, one quarter, and nothing.",
           cue: "transfer:n,points",
           formula: "V_{GS} = 0,\\; 0.3V_P,\\; 0.5V_P,\\; V_P",
         },
@@ -488,7 +488,7 @@ const lesson: Lesson = {
           ],
           [
             1,
-            `$V_{GS} = 0.3V_P = ${sign}${tidy(0.3 * vp)}$ V: $I_D = I_{DSS}/2 = ${idss / 2}$ mA`,
+            `$V_{GS} = 0.3V_P = ${sign}${tidy(0.3 * vp)}$ V: $I_D = 0.49 I_{DSS} = ${tidy(0.49 * idss)}$ mA`,
           ],
           [
             1,

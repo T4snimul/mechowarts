@@ -234,7 +234,7 @@ const lesson: Lesson = {
           cue: "second:1",
         },
         {
-          say: "At a the area is zero. That gives the constant, and the result.",
+          say: "At the start point, a, the area is zero. That gives the constant, and the result.",
           text: "At $a$ the area is zero. That gives the constant, and the result.",
           cue: "second:3",
           formula: "\\int_a^b f(x)\\,dx = F(b) - F(a)",

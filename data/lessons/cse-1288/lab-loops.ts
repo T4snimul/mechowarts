@@ -194,7 +194,7 @@ const lesson: Lesson = {
           cue: "two:while",
         },
         {
-          say: "Do while works first and asks later. So the body runs at least once.",
+          say: "A do while loop works first and asks later. So the body runs at least once.",
           text: "`do while` works first and asks later. So the body runs at least once.",
           cue: "two:do",
         },

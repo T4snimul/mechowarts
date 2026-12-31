@@ -287,7 +287,7 @@ const lesson: Lesson = {
           formula: "V_i \\ge V_o + 2\\text{ V}",
         },
         {
-          say: "But everything above the output turns into heat. Twelve volts in, five out and half an ampere make three and a half watts.",
+          say: "But everything above the output turns into heat. With twelve volts in, five out, and a current of half an ampere, that is three and a half watts.",
           cue: "legs:pos",
           formula: "P = (12 - 5) \\times 0.5 = 3.5\\text{ W}",
         },

@@ -5,9 +5,11 @@ import { canStudy } from "./lesson";
 import { unlocked, visibleQuestion } from "./data";
 import {
   afterDiscount,
+  DEFAULTS,
   defaultPrice,
   hasPaidContent,
   sampleSize,
+  semesterOffer,
 } from "./rules";
 
 const select = vi.hoisted(() => vi.fn());
@@ -21,7 +23,11 @@ const viewer = {
 beforeEach(() => {
   select.mockReset();
   select.mockReturnValue({
-    from: () => ({ where: async () => [{ course: "EEE 2287" }] }),
+    // Without a row, the settings are the usual ones.
+    from: () =>
+      Object.assign(Promise.resolve([]), {
+        innerJoin: () => ({ where: async () => [{ course: "EEE 2287" }] }),
+      }),
   });
 });
 
@@ -38,7 +44,6 @@ it("uses the current series and lets an administrator read with editing off", as
 });
 it("allows the free sample and only the purchased course after it", async () => {
   expect(await canStudy(viewer, lessonsOf("Math 2227")[4])).toBe(true);
-  expect(select).not.toHaveBeenCalled();
   expect(await canStudy(viewer, lessonsOf("Math 2227")[5])).toBe(false);
   expect(await canStudy(viewer, lessonsOf("EEE 2287")[5])).toBe(true);
   expect(visibleQuestion(viewer)).toBeDefined();
@@ -51,14 +56,38 @@ it.each([
   "uses credits for a %s of %s credits",
   (type, credits, lessons, price) => {
     const course = { type, credits, lessonCount: lessons, questionCount: 10 };
-    expect(sampleSize(course)).toBe(lessons);
-    expect(defaultPrice(credits)).toBe(price);
-    expect(hasPaidContent(course)).toBe(false);
-    expect(hasPaidContent({ ...course, lessonCount: lessons + 1 })).toBe(true);
-    expect(hasPaidContent({ ...course, questionCount: 11 })).toBe(true);
+    expect(sampleSize(course, DEFAULTS)).toBe(lessons);
+    expect(defaultPrice(credits, 100)).toBe(price);
+    expect(hasPaidContent(course, DEFAULTS)).toBe(false);
+    expect(
+      hasPaidContent({ ...course, lessonCount: lessons + 1 }, DEFAULTS),
+    ).toBe(true);
+    expect(hasPaidContent({ ...course, questionCount: 11 }, DEFAULTS)).toBe(
+      true,
+    );
   },
 );
 it("rounds a discount to whole taka and requires a positive payment", () => {
   expect(afterDiscount(75, 10)).toBe(68);
   expect(afterDiscount(2, 99)).toBe(1);
+});
+it("takes the discount off what is left of a semester", () => {
+  const courses = [
+    { code: "a", amount: 300 },
+    { code: "b", amount: 150 },
+    { code: "c", amount: 75 },
+  ];
+  expect(semesterOffer(courses, new Set(), 20)).toMatchObject({
+    full: 525,
+    amount: 420,
+    open: true,
+  });
+  // Nobody pays twice for a course, and one course is no semester.
+  expect(semesterOffer(courses, new Set(["a"]), 20)).toMatchObject({
+    full: 225,
+    amount: 180,
+    open: true,
+  });
+  expect(semesterOffer(courses, new Set(["a", "b"]), 20).open).toBe(false);
+  expect(semesterOffer(courses, new Set(), 0).amount).toBe(525);
 });

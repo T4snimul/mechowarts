@@ -4,37 +4,29 @@ import { decisionIssue, isWaiting, type RollDecision } from "./roll-rules";
 const fresh = { approved: false, used: false };
 const approved = { approved: true, used: true };
 const revoked = { approved: false, used: true };
-const cr = { admin: false, own: false };
-const admin = { admin: true, own: false };
+const other = { own: false };
 const may = (
   account: typeof fresh,
-  by: typeof cr,
-  all: RollDecision[] = ["approve", "revoke", "reject", "delete"],
+  by: typeof other,
+  all: RollDecision[] = ["approve", "revoke", "reject"],
 ) => all.filter((decision) => !decisionIssue(decision, account, by));
 
-it("lets a representative take a login away, but never delete a used one", () => {
-  expect(may(fresh, cr)).toEqual(["approve", "reject"]);
-  expect(may(approved, cr)).toEqual(["revoke"]);
-  expect(may(revoked, cr)).toEqual(["approve"]);
-});
-
-it("lets only the administrator delete, and only without an approval", () => {
-  expect(may(fresh, admin)).toEqual(["approve", "reject", "delete"]);
-  expect(may(approved, admin)).toEqual(["revoke"]);
-  expect(may(revoked, admin)).toEqual(["approve", "delete"]);
+it("offers what fits the account, and never rejects a used one", () => {
+  expect(may(fresh, other)).toEqual(["approve", "reject"]);
+  expect(may(approved, other)).toEqual(["revoke"]);
+  expect(may(revoked, other)).toEqual(["approve"]);
 });
 
 it("keeps everyone's hands off their own account", () => {
-  for (const by of [cr, admin]) {
-    expect(may(approved, { ...by, own: true })).toEqual([]);
-    expect(may(revoked, { ...by, own: true })).toEqual(["approve"]);
-  }
+  const own = { own: true };
+  expect(may(approved, own)).toEqual([]);
+  expect(may(revoked, own)).toEqual(["approve"]);
   // Somebody else asked for your roll number.
-  expect(may(fresh, { ...cr, own: true })).toEqual(["approve", "reject"]);
+  expect(may(fresh, own)).toEqual(["approve", "reject"]);
 });
 
 it("refuses a decision it does not know", () => {
-  expect(decisionIssue("" as RollDecision, fresh, admin)).not.toBe("");
+  expect(decisionIssue("" as RollDecision, fresh, other)).not.toBe("");
 });
 
 it("counts only new requests as waiting", () => {

@@ -1,4 +1,5 @@
 import "server-only";
+import { rollName } from "@/lib/deleted-roll";
 import {
   and,
   count,
@@ -6,7 +7,6 @@ import {
   eq,
   exists,
   isNotNull,
-  isNull,
   lt,
   max,
   or,
@@ -23,7 +23,7 @@ import {
 import type { ScheduleAccess } from "@/lib/schedule/access";
 import { adminRoll, isAdminRoll } from "@/lib/schedule/config";
 import { studentDirectory } from "@/lib/student-directory";
-import { loadDonors, verified } from "./donors";
+import { isDonation, loadDonors, verified } from "./donors";
 
 export async function loadDonations(access: ScheduleAccess) {
   const db = getScheduleDb();
@@ -41,7 +41,7 @@ export async function loadDonations(access: ScheduleAccess) {
         at: donations.createdAt,
       })
       .from(donations)
-      .where(and(eq(donations.roll, roll), isNull(donations.course)))
+      .where(and(eq(donations.roll, roll), isDonation))
       .orderBy(desc(donations.createdAt))
       .limit(20),
     db
@@ -91,8 +91,17 @@ async function loadSettings() {
   return row;
 }
 
-/** What only the administrator sees: payments to check and how it is set up. */
-export async function loadDonationWork() {
+/** Money for courses and semesters, or donations. */
+const kindOf = (courses: boolean) =>
+  courses
+    ? or(isNotNull(donations.course), isNotNull(donations.semester))
+    : isDonation;
+
+/**
+ * What only the administrator sees: payments to check and how it is set up.
+ * Those for courses are on their own page.
+ */
+export async function loadDonationWork(courses = false) {
   const db = getScheduleDb();
   const [settings, waiting, decided, messages, { people }] = await Promise.all([
     loadSettings(),
@@ -101,6 +110,7 @@ export async function loadDonationWork() {
         id: donations.id,
         roll: donations.roll,
         course: donations.course,
+        semester: donations.semester,
         amount: donations.amount,
         trxId: donations.trxId,
         at: donations.createdAt,
@@ -108,7 +118,7 @@ export async function loadDonationWork() {
       })
       .from(donations)
       .leftJoin(bkashMessages, eq(bkashMessages.trxId, donations.trxId))
-      .where(eq(donations.state, "waiting"))
+      .where(and(eq(donations.state, "waiting"), kindOf(courses)))
       .orderBy(donations.createdAt)
       .limit(100),
     db
@@ -116,13 +126,14 @@ export async function loadDonationWork() {
         id: donations.id,
         roll: donations.roll,
         course: donations.course,
+        semester: donations.semester,
         amount: donations.amount,
         trxId: donations.trxId,
         state: donations.state,
         at: donations.decidedAt,
       })
       .from(donations)
-      .where(isNotNull(donations.decidedBy))
+      .where(and(isNotNull(donations.decidedBy), kindOf(courses)))
       .orderBy(desc(donations.decidedAt))
       .limit(10),
     // Money that arrived and that nobody has written down.
@@ -144,7 +155,7 @@ export async function loadDonationWork() {
   const names = new Map(people.map(({ roll, name }) => [roll, name]));
   const named = <T extends { roll: string }>(row: T) => ({
     ...row,
-    name: names.get(row.roll) ?? row.roll,
+    name: names.get(row.roll) ?? rollName(row.roll),
   });
   return {
     number: settings?.number ?? "",
@@ -164,13 +175,14 @@ export type DonationWork = Awaited<ReturnType<typeof loadDonationWork>>;
  */
 const PATIENCE = 5 * 60_000;
 
-export async function donationsToCheck() {
+export async function donationsToCheck(courses = false) {
   const [row] = await getScheduleDb()
     .select({ count: count(), at: max(donations.createdAt) })
     .from(donations)
     .where(
       and(
         eq(donations.state, "waiting"),
+        kindOf(courses),
         or(
           lt(donations.createdAt, new Date(Date.now() - PATIENCE)),
           sql`exists (select 1 from ${donationSettings} s where not s.auto_verify)`,

@@ -151,7 +151,7 @@ export function buildFeed({
 
 /** What a newcomer needs too, although it was in the list before they were. */
 const stillAhead = ({ key, kind }: Draft) =>
-  kind === "work" || /^(test-soon|championship|donations):/.test(key);
+  kind === "work" || /^(test-soon|championship|donations|payments):/.test(key);
 
 function classNotes(data: SemesterData, group: Half, now: number): Draft[] {
   const today = todayInDhaka(new Date(now));

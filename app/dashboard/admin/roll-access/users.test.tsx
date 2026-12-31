@@ -11,7 +11,7 @@ import {
   removeRoleAction,
 } from "@/lib/schedule/actions";
 import { setGraduated } from "@/lib/alumni/actions";
-import { reviewRoll } from "@/lib/roll-actions";
+import { deleteAccount, reviewRoll } from "@/lib/roll-actions";
 import { setStudentGender } from "@/lib/student-profile-actions";
 import type { Placement, RoleAssignment } from "@/lib/schedule/types";
 import type { RegisteredUser } from "@/lib/student-directory";
@@ -24,6 +24,7 @@ vi.mock("@/lib/alumni/actions", () => ({
 vi.mock("@/lib/roll-actions", () => ({
   resetRollPassword: vi.fn(),
   reviewRoll: vi.fn(),
+  deleteAccount: vi.fn(),
 }));
 vi.mock("@/lib/student-profile-actions", () => ({
   setStudentGender: vi.fn().mockResolvedValue({ ok: true }),
@@ -190,7 +191,7 @@ it("names the student, and leaves deleting a used account to the administrator",
   const sure = screen.getByRole("alertdialog", {
     name: "Delete the account of Oishi Roy?",
   });
-  expect(sure.textContent).toContain("registers this roll next gets them");
+  expect(sure.textContent).toContain("can’t be undone");
   await user.keyboard("{Escape}");
 
   rerender(<Users {...list} admin={false} users={[revoked]} />);
@@ -204,7 +205,7 @@ it("says that the account and its role are gone", async () => {
     ...users[1],
     account: { ...users[1].account!, approved: false },
   };
-  vi.mocked(reviewRoll).mockResolvedValue({ ok: true });
+  vi.mocked(deleteAccount).mockResolvedValue({ ok: true });
   const { rerender } = render(<Users {...list} admin users={[gone]} />);
   await user.click(row("Anika Rahman").getByRole("button"));
   await user.click(screen.getByRole("button", { name: "Delete account" }));
@@ -219,12 +220,16 @@ it("says that the account and its role are gone", async () => {
     ),
   ).toBeTruthy();
 
-  rerender(<Users {...list} admin users={[{ ...gone, google: true }]} />);
-  await user.click(row("Anika Rahman").getByRole("button"));
+  // A Google account goes the same way, in one step.
+  rerender(<Users {...list} admin />);
+  await user.click(row("Rafi Ahmed").getByRole("button"));
   await user.click(screen.getByRole("button", { name: "Delete account" }));
-  expect(
-    screen.getByText(/sign in with Google and stay class representative/),
-  ).toBeTruthy();
+  await user.click(
+    within(screen.getByRole("alertdialog")).getByRole("button", {
+      name: "Delete account",
+    }),
+  );
+  expect(deleteAccount).toHaveBeenLastCalledWith("2308002");
 });
 
 it("names the notes on sale before nobody can answer their buyers", async () => {
@@ -249,7 +254,9 @@ it("names the notes on sale before nobody can answer their buyers", async () => 
   };
   rerender(<Users {...list} admin users={[gone]} sales={sales} />);
   await user.click(screen.getByRole("button", { name: "Delete account" }));
-  expect(question()).toContain("is on sale again once somebody with this roll");
+  expect(question()).toContain(
+    "“Signals solved” and “Old notes” can’t be opened any more, also by students who paid",
+  );
 });
 
 it("takes the buttons away when somebody else has decided already", async () => {

@@ -97,6 +97,17 @@ const KEEP_MS = 60 * 60_000;
 type ClerkList = { list: ReturnType<typeof loadClerkStudents>; at: number };
 let cached: ClerkList | null = null;
 let asking: Promise<void> | null = null;
+
+/** Deletes the Google account of a student. One that is gone already is fine. */
+export async function deleteClerkStudent(id: string) {
+  const client = await clerkClient();
+  try {
+    await client.users.deleteUser(id);
+  } catch (error) {
+    if ((error as { status?: number }).status !== 404) throw error;
+  }
+  cached = null;
+}
 function clerkStudents(keep = KEEP_MS) {
   if (cached && cached.at + keep > Date.now()) {
     if (cached.at + FRESH_MS <= Date.now() && !asking) {

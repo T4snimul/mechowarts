@@ -4,10 +4,13 @@ import { getScheduleDb } from "@/db";
 import { donations } from "@/db/schema";
 import { adminRoll, isAdminRoll } from "@/lib/schedule/config";
 
-export const verified = and(
+/** Money for a course or a semester is in the same table, but is no donation. */
+export const isDonation = and(
   isNull(donations.course),
-  eq(donations.state, "verified"),
+  isNull(donations.semester),
 );
+
+export const verified = and(isDonation, eq(donations.state, "verified"));
 
 /** Everyone whose donation arrived, the latest first. */
 export const loadDonors = () =>

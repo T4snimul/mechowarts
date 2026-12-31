@@ -17,6 +17,7 @@ import { useHydrated } from "@/lib/use-hydrated";
 import type { CalendarSetting } from "@/lib/google-calendar/data";
 import type { ColoursId } from "@/lib/donations/colours";
 import CalendarAddress from "./calendar-address";
+import DeleteOwnAccount from "./delete-own-account";
 import ColourChoice from "./colour-choice";
 import OwnPassword from "./own-password";
 import SignOut from "./sign-out";
@@ -26,6 +27,7 @@ const row =
 
 /** How the app looks and works for you, and the way out. */
 export default function ProfileSettings({
+  roll,
   google,
   calendar,
   colours,
@@ -33,6 +35,8 @@ export default function ProfileSettings({
   editing,
   toggleEditing,
 }: {
+  /** Left out for whoever can't delete their account. */
+  roll?: string;
   /**
    * Their roll, and whether it has a password, when they signed in with Google
    * rather than with that password.
@@ -129,6 +133,15 @@ export default function ProfileSettings({
             <span className="flex-1 group-hover:underline">Sign out</span>
           </SignOut>
         </li>
+        {roll && (
+          <li>
+            <DeleteOwnAccount
+              roll={roll}
+              google={!!google}
+              className={row + " group"}
+            />
+          </li>
+        )}
       </ul>
     </FoldSection>
   );

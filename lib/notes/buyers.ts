@@ -82,6 +82,36 @@ export async function tellDeleted(
   ]);
 }
 
+/**
+ * The owner deletes their account, and their notes go with it. Everybody who
+ * sent them money hears it, with what they need to ask about it.
+ */
+export async function tellOwnerGone(tx: Tx, owner: string) {
+  // Older news names the owner, and is not true any more.
+  await forgetWaitingNews(tx, owner);
+  const buyers = await tx
+    .select({
+      id: notes.id,
+      title: notes.title,
+      roll: notePurchases.roll,
+      price: notePurchases.price,
+      reference: notePurchases.reference,
+    })
+    .from(notePurchases)
+    .innerJoin(notes, eq(notes.id, notePurchases.noteId))
+    .where(and(eq(notes.roll, owner), ne(notePurchases.state, "refused")));
+  if (!buyers.length) return;
+  await tx.insert(bellNews).values(
+    buyers.map(({ id, title, roll, price, reference }) => ({
+      roll,
+      subject: subject(id),
+      href: noteHref(id),
+      title: "Notes you paid for were deleted",
+      body: `The account of whoever wrote “${title}” was deleted, and its pages can’t be opened any more. You sent ${taka(price)} with transaction ID ${reference}. Ask the administrator about your money.`,
+    })),
+  );
+}
+
 /** What the administrator should know before an owner can't sign in any more. */
 export async function openSales(db: Pick<Tx, "select">, owners: string[]) {
   if (!owners.length) return [];

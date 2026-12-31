@@ -9,7 +9,11 @@ import {
 } from "@/db/schema";
 import { queuePush } from "@/lib/notifications/deliver";
 import { taka } from "@/lib/notes/words";
-import { checkoutHref } from "@/lib/course-access/rules";
+import {
+  checkoutHref,
+  purchaseName,
+  semesterHref,
+} from "@/lib/course-access/rules";
 import { DONATE } from "./rules";
 
 /**
@@ -24,13 +28,14 @@ export async function matchDonation(trxId: string) {
     roll: string;
     amount: number;
     course: string | null;
+    semester: string | null;
   }>(sql`
     update ${donations} d set state = 'verified', decided_at = now()
     from ${bkashMessages} m
     where d.trx_id = ${trxId} and m.trx_id = d.trx_id
       and d.state = 'waiting' and m.poisha = d.amount * 100
       and not exists (select 1 from ${donationSettings} s where not s.auto_verify)
-    returning d.id, d.roll, d.amount, d.course_code as course`);
+    returning d.id, d.roll, d.amount, d.course_code as course, d.semester`);
   for (const row of rows) await tellDonor(row, true);
   return rows.length > 0;
 }
@@ -41,18 +46,30 @@ export async function tellDonor(
     roll,
     amount,
     course,
-  }: { id: string; roll: string; amount: number; course: string | null },
+    semester,
+  }: {
+    id: string;
+    roll: string;
+    amount: number;
+    course: string | null;
+    semester: string | null;
+  },
   received: boolean,
 ) {
-  const href = course ? checkoutHref(course) : DONATE;
-  const news = course
+  const bought = purchaseName({ course, semester });
+  const href = semester
+    ? semesterHref(semester)
+    : course
+      ? checkoutHref(course)
+      : DONATE;
+  const news = bought
     ? received
       ? {
-          title: course + " is unlocked",
-          body: "Your payment was verified. Open the course to start studying.",
+          title: bought + " is unlocked",
+          body: "Your payment was verified. You can start studying.",
         }
       : {
-          title: course + " payment was not found",
+          title: bought + " payment was not found",
           body: "Check your bKash transaction ID and try again.",
         }
     : received

@@ -378,6 +378,25 @@ export const guides: Record<string, GuideStep[]> = {
       text: "You see them all while admin editing is on. Students only see the album of their own series.",
     },
   ],
+  "Course access": [
+    {
+      target: '[data-guide="semester-access"]',
+      title: "A full semester costs less",
+      text: "Unlock all its courses with one payment. Courses you have already are left out of the price.",
+    },
+  ],
+  "Payments and prices": [
+    {
+      target: '[data-guide="payments"]',
+      title: "Everybody who paid",
+      text: "Search a name, roll, course or transaction ID.",
+    },
+    {
+      target: '[data-guide="prices"]',
+      title: "Every price is here",
+      text: "The price of a credit, each course and semester, discount codes, and what is free.",
+    },
+  ],
   Donate: [
     {
       target: '[data-guide="services"]',

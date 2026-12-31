@@ -1,7 +1,7 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
-import { and, eq, isNotNull, isNull, ne } from "drizzle-orm";
+import { and, eq, isNotNull, ne, notLike } from "drizzle-orm";
 import { cookies } from "next/headers";
 import type { z } from "zod";
 import { getScheduleDb } from "@/db";
@@ -18,7 +18,7 @@ import { digest } from "@/lib/roll-credentials";
 import type { ScheduleAccess } from "@/lib/schedule/access";
 import { ActionError, runAction } from "@/lib/schedule/run-action";
 import { colours, COLOURS_COOKIE } from "./colours";
-import { hasPerks } from "./donors";
+import { hasPerks, isDonation } from "./donors";
 import { matchDonation, tellDonor } from "./match";
 import {
   autoVerifyInput,
@@ -67,11 +67,7 @@ export const sendDonation = async (input: DonationInput) =>
       throw new ActionError("Donations are not open at the moment.");
     const waiting = await db.$count(
       donations,
-      and(
-        isNull(donations.course),
-        eq(donations.roll, roll),
-        eq(donations.state, "waiting"),
-      ),
+      and(isDonation, eq(donations.roll, roll), eq(donations.state, "waiting")),
     );
     if (waiting >= MOST_WAITING)
       throw new ActionError(
@@ -148,6 +144,7 @@ export const decideDonation = async (id: string, received: boolean) =>
       const [row] = await tx
         .select({
           course: donations.course,
+          semester: donations.semester,
           amount: donations.amount,
           poisha: bkashMessages.poisha,
         })
@@ -157,14 +154,12 @@ export const decideDonation = async (id: string, received: boolean) =>
         .for("update", { of: donations });
       if (!row) return;
       if (
-        row.course &&
+        (row.course || row.semester) &&
         received &&
         row.poisha !== null &&
         row.poisha !== row.amount * 100
       )
-        throw new ActionError(
-          "The bKash amount does not match the course price.",
-        );
+        throw new ActionError("The bKash amount does not match the price.");
       const arrived = row.poisha && Math.floor(row.poisha / 100);
       const [changed] = await tx
         .update(donations)
@@ -180,6 +175,7 @@ export const decideDonation = async (id: string, received: boolean) =>
           roll: donations.roll,
           amount: donations.amount,
           course: donations.course,
+          semester: donations.semester,
         });
       return changed;
     });
@@ -197,6 +193,8 @@ export const reopenDonation = async (id: string) =>
       .where(
         and(
           eq(donations.id, id),
+          // Nobody is left to hear about it, or to send it again.
+          notLike(donations.roll, "x%"),
           ne(donations.state, "waiting"),
           isNotNull(donations.decidedBy),
         ),

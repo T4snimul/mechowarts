@@ -14,6 +14,8 @@ it.each([
   ["/dashboard/theories?note=1", "Courses", "Theories"],
   ["/dashboard/semesters", "Courses", "All semesters"],
   ["/dashboard/report-cover", "Courses", "Report cover"],
+  ["/dashboard/course-access?semester=1-2", "Courses", "Course access"],
+  ["/dashboard/course-access/manage", "Courses", "Payments and prices"],
   ["/dashboard/leagues?view=department", "Practice", "Leagues"],
   ["/dashboard/championship?day=2027-01-01", "Practice", "Championship"],
   ["/dashboard/pomodoro/stats", "Practice", "Stats"],

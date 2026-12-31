@@ -1,4 +1,5 @@
 import "server-only";
+import { rollName } from "@/lib/deleted-roll";
 import {
   and,
   asc,
@@ -15,8 +16,11 @@ import {
   sql,
 } from "drizzle-orm";
 import { z } from "zod";
-import { visibleQuestion, unlocked } from "@/lib/course-access/data";
-import { FREE_QUESTIONS } from "@/lib/course-access/rules";
+import {
+  loadSettings,
+  visibleQuestion,
+  unlocked,
+} from "@/lib/course-access/data";
 import { getScheduleDb } from "@/db";
 import {
   challengePlayers,
@@ -185,7 +189,8 @@ export async function courseQuestions(access: ScheduleAccess, code: string) {
   ]);
   const triedOf = new Map(tries.map((row) => [row.id, row]));
   const savedOf = new Map(saves.map((row) => [row.id, row]));
-  const rows = (full ? all : all.slice(0, FREE_QUESTIONS)).map((row) => {
+  const { freeQuestions } = await loadSettings();
+  const rows = (full ? all : all.slice(0, freeQuestions)).map((row) => {
     const tried = triedOf.get(row.id);
     const saved = savedOf.get(row.id);
     return {
@@ -525,7 +530,7 @@ export async function names() {
   const people = new Map(
     (await studentDirectory()).people.map((p) => [p.roll, p.name]),
   );
-  return (roll: string) => people.get(roll) ?? roll;
+  return (roll: string) => people.get(roll) ?? rollName(roll);
 }
 
 const LATEST = 30;

@@ -128,6 +128,7 @@ async function loadNews(access: ScheduleAccess, roll: string): Promise<News> {
     reports,
     waiting,
     donations,
+    payments,
   ] = await Promise.all([
     loadTold(access, roll),
     loadRoles(roll),
@@ -138,6 +139,7 @@ async function loadNews(access: ScheduleAccess, roll: string): Promise<News> {
     countReports(access, daysAgo(KEEP_DAYS.work)),
     loadWaiting(access),
     access.isAdmin ? donationsToCheck() : undefined,
+    access.isAdmin ? donationsToCheck(true) : undefined,
   ]);
   return {
     told,
@@ -149,6 +151,7 @@ async function loadNews(access: ScheduleAccess, roll: string): Promise<News> {
     reports,
     waiting,
     donations,
+    payments,
   };
 }
 

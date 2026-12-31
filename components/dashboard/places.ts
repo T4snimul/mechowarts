@@ -11,8 +11,9 @@ export type Tab = {
   label: string;
   href: string;
   board?: string;
-  /** Who sees it: people who run a series, or look after its content. */
-  only?: "managers" | "content";
+  /** Who sees it: people who run a series, look after its content, or the
+   * administrator. */
+  only?: "managers" | "content" | "admin";
   /**
    * What a page is for, in a few words. A page with this waits under More, so
    * that a place starts with the two pages students use most.
@@ -49,6 +50,17 @@ export const places: Place[] = [
         label: "Report cover",
         href: "/dashboard/report-cover",
         more: "The first page of a lab report",
+      },
+      {
+        label: "Course access",
+        href: "/dashboard/course-access",
+        more: "Unlock a course, or a full semester",
+      },
+      {
+        label: "Payments and prices",
+        href: "/dashboard/course-access/manage",
+        only: "admin",
+        more: "What courses cost, and who paid",
       },
     ],
     keep: ["series", "level"],

@@ -1,5 +1,6 @@
 import { unlocked } from "@/lib/course-access/data";
-import { checkoutHref, FREE_THEORY_LESSONS } from "@/lib/course-access/rules";
+import { freeLessons } from "@/lib/course-access/lesson";
+import { checkoutHref } from "@/lib/course-access/rules";
 import Form from "next/form";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -764,7 +765,8 @@ async function Bank({
         <SearchBox course={code} />
       </div>
       {!full &&
-        (questions.hasLockedQuestions || toLearn > FREE_THEORY_LESSONS) && (
+        (questions.hasLockedQuestions ||
+          toLearn > (await freeLessons(code)).length) && (
           <Link href={checkoutHref(code)} className="section-link w-fit">
             Unlock the full {code} question bank{toLearn ? " and lessons" : ""}
           </Link>

@@ -25,6 +25,7 @@ import { badgeAudience } from "@/lib/badges/shown";
 import { clock } from "@/lib/clock";
 import { COLOURS_COOKIE, readColours } from "@/lib/donations/colours";
 import { hasPerks } from "@/lib/donations/donors";
+import { isAdminRoll } from "@/lib/schedule/config";
 import { guestMode } from "@/lib/guest-rules";
 import { calendarSetting } from "@/lib/google-calendar/data";
 import { loadXp } from "@/lib/xp/data";
@@ -124,6 +125,7 @@ export default async function ProfilePage() {
         <OwnGender roll={roll} gender={isGender(gender) ? gender : null} />
       </div>
       <ProfileSettings
+        roll={guestMode() || isAdminRoll(roll) ? undefined : roll}
         google={rollAccount ? undefined : { roll, password: !!password }}
         calendar={calendar}
         colours={

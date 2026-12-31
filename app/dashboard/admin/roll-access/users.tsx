@@ -40,7 +40,7 @@ import { counted, listed } from "@/lib/schedule/names";
 import type { Placement, RoleAssignment } from "@/lib/schedule/types";
 import type { RegisteredUser } from "@/lib/student-directory";
 import { genderNames } from "@/lib/gender";
-import RollReview from "./roll-review";
+import RollReview, { DeleteAccount } from "./roll-review";
 import StudentGender from "./student-gender";
 
 const seriesFold = (code: string) => "users-" + code;
@@ -68,7 +68,7 @@ export default function Users({
   /** Students who don't study where their roll says. */
   places?: Placement[];
   levels?: Levels;
-  /** Paid notes of students who have only a roll login. */
+  /** Paid notes, for what it means that their owner can't sign in. */
   sales?: OpenSale[];
   series: string[];
   administrator: string | null;
@@ -172,7 +172,6 @@ export default function Users({
                 )}
                 <RollReview
                   user={user}
-                  admin={admin}
                   own={user.roll === me}
                   roles={rolesOf(user.roll)}
                 />
@@ -389,15 +388,24 @@ export default function Users({
           )}
           <RollReview
             user={user}
-            admin={admin}
             own={roll === me}
             roles={rolesOf(roll)}
-            sales={sales.filter((sale) => sale.roll === roll)}
-            onDeleted={() => {
-              setOpened("");
-              setNotice(`The account of ${user.name} (${roll}) was deleted.`);
-            }}
+            // Somebody with a Google account can still sign in and answer.
+            sales={
+              user.google ? [] : sales.filter((sale) => sale.roll === roll)
+            }
           />
+          {admin && roll !== me && roll !== administrator && (
+            <DeleteAccount
+              user={user}
+              roles={rolesOf(roll)}
+              sales={sales.filter((sale) => sale.roll === roll)}
+              onDeleted={() => {
+                setOpened("");
+                setNotice(`The account of ${user.name} (${roll}) was deleted.`);
+              }}
+            />
+          )}
         </SheetFooter>
       </PersonCard>
     );

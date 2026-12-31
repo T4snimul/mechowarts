@@ -75,7 +75,7 @@ type Props = Partial<ComponentProps<typeof DashboardShell>>;
 const shell = (props: Props = {}) => (
   <DashboardShell
     profile={null}
-    can={{ managers: false, content: false }}
+    can={{ managers: false, content: false, admin: false }}
     {...props}
   >
     {props.children ?? <p>Schedule content</p>}
@@ -349,7 +349,10 @@ it("starts a place with its two main pages, and says what the others are for", a
     expect(
       names(within(screen.getByRole("dialog")).getAllByRole("link")),
     ).toEqual(
-      place.tabs.flatMap(({ label, more }) => (more ? [label + more] : [])),
+      // One of them is only for the administrator.
+      place.tabs.flatMap(({ label, more, only }) =>
+        more && !only ? [label + more] : [],
+      ),
     );
     cleanup();
   }
@@ -514,7 +517,7 @@ it("shows the admin pages only to people who can manage something", () => {
   render(
     shell({
       profile: rollStudent,
-      can: { managers: true, content: true },
+      can: { managers: true, content: true, admin: false },
     }),
   );
   expect(tabs()).toEqual([
@@ -528,7 +531,7 @@ it("shows the admin pages only to people who can manage something", () => {
   render(
     shell({
       profile: rollStudent,
-      can: { managers: false, content: true },
+      can: { managers: false, content: true, admin: false },
     }),
   );
   expect(tabs()).toEqual(["My profile", "Questions"]);

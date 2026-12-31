@@ -73,6 +73,7 @@ export default async function DashboardLayout({
       profile={profile}
       can={{
         managers: !!access?.isAdmin || !!access?.editableSeries.length,
+        admin: !!dashboard?.isAdmin,
         content: !!access?.isAdmin || !!access?.contentSeries.length,
       }}
       // The page does not wait for them, and is fine without them.

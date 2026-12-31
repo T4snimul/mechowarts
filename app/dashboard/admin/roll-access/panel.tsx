@@ -32,10 +32,9 @@ export default async function RollAccessPage() {
       getPlacements(),
       getCurrentLevels(),
     ]);
-  // Somebody with a Google account can still sign in and answer.
   const sales = await openSales(
     getScheduleDb(),
-    users.filter((user) => !user.google).map(({ roll }) => roll),
+    users.map(({ roll }) => roll),
   );
   const pending = users.filter(isWaiting).length;
   const administrator =

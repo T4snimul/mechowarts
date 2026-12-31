@@ -99,7 +99,8 @@ export default function SetupGuide({
 }: {
   work: DonationWork;
   address: string;
-  connected: Connected;
+  /** Left out where the limits of the services are not the subject. */
+  connected?: Connected;
 }) {
   const router = useRouter();
   const [typed, setTyped] = useState(number);
@@ -140,7 +141,8 @@ export default function SetupGuide({
           <ActionError error={saving.error} className="basis-full" />
         </form>
         <p className="text-muted-foreground text-sm">
-          Every signed in student sees it. Leave it empty to close donations.
+          Every signed in student sees it. Leave it empty to close donations and
+          course payments.
         </p>
       </Step>
 
@@ -164,7 +166,7 @@ export default function SetupGuide({
             </p>
             <ConfirmAction
               title="Make a new secret?"
-              description="The old one stops at once. Until you put the new one into the phone, you check every donation by hand."
+              description="The old one stops at once. Until you put the new one into the phone, you check every payment by hand."
               confirm="Make a new one"
               onConfirm={make}
             >
@@ -238,33 +240,35 @@ export default function SetupGuide({
         </p>
       </Step>
 
-      <Step
-        number={5}
-        title="Live numbers of Vercel and Neon"
-        done={connected.vercel && connected.neon}
-      >
-        <p className="text-base">
-          Clerk, Cloudflare and the size of the database need nothing. The other
-          two need a key, saved in Vercel under Environment Variables. They
-          start to work with the next deployment.
-        </p>
-        <ul className="list-disc space-y-2 pl-5 text-base">
-          <li>
-            <strong>Vercel{connected.vercel && ", connected"}:</strong> in
-            Account Settings, Tokens, make a token for only your team, with all
-            its projects. One for a single project can’t read the usage. Save it
-            as <Code>USAGE_VERCEL_TOKEN</Code>, and the Team ID from the team’s
-            settings as <Code>USAGE_VERCEL_TEAM</Code>. The token can also
-            change your projects, so never show it to anybody.
-          </li>
-          <li>
-            <strong>Neon{connected.neon && ", connected"}:</strong> in the
-            organization’s settings, API keys, make a key for only this project.
-            Save it as <Code>USAGE_NEON_KEY</Code>, and the Project ID from the
-            project’s settings as <Code>USAGE_NEON_PROJECT</Code>.
-          </li>
-        </ul>
-      </Step>
+      {connected && (
+        <Step
+          number={5}
+          title="Live numbers of Vercel and Neon"
+          done={connected.vercel && connected.neon}
+        >
+          <p className="text-base">
+            Clerk, Cloudflare and the size of the database need nothing. The
+            other two need a key, saved in Vercel under Environment Variables.
+            They start to work with the next deployment.
+          </p>
+          <ul className="list-disc space-y-2 pl-5 text-base">
+            <li>
+              <strong>Vercel{connected.vercel && ", connected"}:</strong> in
+              Account Settings, Tokens, make a token for only your team, with
+              all its projects. One for a single project can’t read the usage.
+              Save it as <Code>USAGE_VERCEL_TOKEN</Code>, and the Team ID from
+              the team’s settings as <Code>USAGE_VERCEL_TEAM</Code>. The token
+              can also change your projects, so never show it to anybody.
+            </li>
+            <li>
+              <strong>Neon{connected.neon && ", connected"}:</strong> in the
+              organization’s settings, API keys, make a key for only this
+              project. Save it as <Code>USAGE_NEON_KEY</Code>, and the Project
+              ID from the project’s settings as <Code>USAGE_NEON_PROJECT</Code>.
+            </li>
+          </ul>
+        </Step>
+      )}
     </ol>
   );
 }

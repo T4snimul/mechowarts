@@ -16,6 +16,8 @@ import {
   studentDataLinks,
   studentRoles,
 } from "@/db/schema";
+import { eraseStudent } from "@/lib/account-erase";
+import { deleteFiles } from "@/lib/storage";
 import { isGender } from "@/lib/gender";
 import { firstGender } from "@/lib/gender-data";
 import { queuePerson } from "@/lib/google-calendar/sync";
@@ -39,7 +41,11 @@ import {
   type RollDecision,
 } from "./roll-rules";
 import { rollCookie } from "./roll-session";
-import { studentRoll, verifiedClerkStudent } from "./student-directory";
+import {
+  deleteClerkStudent,
+  studentRoll,
+  verifiedClerkStudent,
+} from "./student-directory";
 import { getStudentSession } from "./student-session";
 import { wayBack } from "./way-back";
 
@@ -259,7 +265,7 @@ export async function rollLogout() {
   redirect("/sign-in");
 }
 /**
- * Approves, revokes, rejects or deletes an account of the reviewer's series.
+ * Approves, revokes or rejects an account of the reviewer's series.
  * Whoever registers the roll next must not get its role, so that goes with the
  * account, unless the student can still sign in with Google.
  */
@@ -297,10 +303,7 @@ export async function reviewRoll(input: {
       const issue = decisionIssue(
         decision,
         { approved: !!account.approvedBy, used: !!used },
-        {
-          admin: access.isAdmin,
-          own: access.studentId === "student:" + account.roll,
-        },
+        { own: access.studentId === "student:" + account.roll },
       );
       if (issue) throw new ActionError(issue, true);
       if (decision === "approve") {
@@ -350,6 +353,67 @@ export async function reviewRoll(input: {
     return undefined;
   });
 }
+/**
+ * Deletes every login of a roll, and erases what belongs to it. When any part
+ * fails, the database is as before and it can be tried again.
+ */
+async function removeAccount(roll: string) {
+  // Asked first, so nothing is gone yet when Clerk can't be reached.
+  const google = await verifiedClerkStudent(roll).catch(() => null);
+  if (google === null)
+    throw new ActionError(
+      "Could not check the Google account. Nothing was deleted. Please try again.",
+    );
+  await getScheduleDb().transaction(async (tx) => {
+    const files = await eraseStudent(tx, roll, google?.id);
+    if (files.length) await deleteFiles(files);
+    // Last, because nothing brings it back.
+    if (google)
+      await deleteClerkStudent(google.id).catch(() => {
+        throw new ActionError(
+          "The Google account could not be deleted. Please try again.",
+        );
+      });
+  });
+  // They can't read the calendar of their half any more either.
+  queuePerson(roll);
+}
+
+/** The administrator deletes the account of a student. */
+export async function deleteAccount(roll: string): Promise<ActionResult> {
+  return runAction(async (access) => {
+    if (guestMode()) throw new ActionError(NOT_FOR_GUESTS);
+    if (!access.isAdmin)
+      throw new ActionError("Only the administrator can delete an account.");
+    if (!rollPattern.test(roll)) throw new ActionError("Invalid account.");
+    if (isAdminRoll(roll) || access.studentId === "student:" + roll)
+      throw new ActionError("The administrator’s account can’t be deleted.");
+    await removeAccount(roll);
+    revalidatePath("/dashboard/admin/roll-access");
+    return undefined;
+  });
+}
+
+/** A student deletes their own account. They type their roll to be sure. */
+export async function deleteOwnAccount(typed: string): Promise<ActionResult> {
+  return runAction(async (access) => {
+    if (guestMode()) throw new ActionError(NOT_FOR_GUESTS);
+    const roll = access.studentId.slice("student:".length);
+    if (isAdminRoll(roll))
+      throw new ActionError("The administrator’s account can’t be deleted.");
+    if (typeof typed !== "string" || typed.trim() !== roll)
+      throw new ActionError("Type your own roll number to delete the account.");
+    await removeAccount(roll);
+    const jar = await cookies();
+    jar.delete(rollCookie);
+    jar.delete(rollCookie + "-welcome");
+    // The token of Google stays good for a minute after its account is gone.
+    for (const { name } of jar.getAll())
+      if (/^__(session|client_uat)(_|$)/.test(name)) jar.delete(name);
+    return undefined;
+  });
+}
+
 export async function resetRollPassword(form: FormData) {
   const access = await getScheduleAccess();
   if (!access) return noAccessReason();

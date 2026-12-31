@@ -1,4 +1,5 @@
 import "server-only";
+import { rollName } from "@/lib/deleted-roll";
 import { asc, eq } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
 import { memories } from "@/db/schema";
@@ -69,7 +70,7 @@ export async function loadAlbum(access: ScheduleAccess, code: string) {
       rows.map(async ({ roll: by, ...row }): Promise<Memory> => ({
         ...row,
         ...(await links(row.id)),
-        by: names.get(by) ?? by,
+        by: names.get(by) ?? rollName(by),
         mine: runs || by === roll,
       })),
     )),

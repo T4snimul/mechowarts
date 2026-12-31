@@ -12,6 +12,8 @@ import {
 } from "@/db/schema";
 import { hashPassword, matchesPassword, rollPattern } from "./roll-credentials";
 import {
+  deleteAccount,
+  deleteOwnAccount,
   lookupRoll,
   resetRollPassword,
   rollLogin,
@@ -29,10 +31,12 @@ const state = vi.hoisted(() => ({
   scope: ["23"],
   jar: new Map<string, string>(),
   clerk: vi.fn(),
+  deleteClerk: vi.fn(),
   session: null as unknown,
 }));
 vi.mock("./student-directory", () => ({
   verifiedClerkStudent: state.clerk,
+  deleteClerkStudent: state.deleteClerk,
   studentRoll: (profile: { email: string }) => profile.email.slice(0, 7),
 }));
 vi.mock("./student-session", () => ({
@@ -45,6 +49,10 @@ const buyers = vi.hoisted(() => ({
   forgetWaitingNews: vi.fn(),
 }));
 vi.mock("@/lib/notes/buyers", () => buyers);
+const erase = vi.hoisted(() => vi.fn(async () => [] as string[]));
+vi.mock("@/lib/account-erase", () => ({ eraseStudent: erase }));
+const deleteFiles = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/storage", () => ({ deleteFiles }));
 vi.mock("@/lib/schedule/access", () => ({
   getScheduleAccess: async () => ({
     studentId: "student:" + state.reviewer,
@@ -60,6 +68,7 @@ vi.mock("next/headers", () => ({
     get: (name: string) => ({ value: state.jar.get(name) }),
     set: (k: string, v: string) => state.jar.set(k, v),
     delete: (k: string) => state.jar.delete(k),
+    getAll: () => [...state.jar.keys()].map((name) => ({ name })),
   }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -153,39 +162,73 @@ function tables(rows: Map<unknown, object[]>) {
   return deleted;
 }
 
-it("takes the role away with the account, unless Google still opens it", async () => {
+it("rejects a request with its role, unless Google still opens it", async () => {
   state.scope = ["24"];
-  state.admin = true;
   const rows = new Map<unknown, object[]>([
     [rollAccounts, [{ roll: "2408003", approvedBy: null }]],
-    [studentDataLinks, [{ roll: "2408003" }]],
     [studentRoles, [{ roll: "2408003", role: "cr" }]],
   ]);
-
   state.clerk.mockResolvedValueOnce(undefined);
   let deleted = tables(rows);
-  expect(await decide("delete")).toMatchObject({ ok: true });
+  expect(await decide("reject")).toMatchObject({ ok: true });
   expect(deleted).toContain(studentRoles);
   expect(deleted).toContain(rollAccounts);
-
   state.clerk.mockResolvedValueOnce({ roll: "2408003" });
   deleted = tables(rows);
-  expect(await decide("delete")).toMatchObject({ ok: true });
+  expect(await decide("reject")).toMatchObject({ ok: true });
   expect(deleted).not.toContain(studentRoles);
-  expect(deleted).toContain(rollAccounts);
-
-  // Nobody knows who the role belongs to, so nothing changes yet.
-  state.clerk.mockRejectedValueOnce(new Error("offline"));
-  deleted = tables(rows);
-  expect(await decide("delete")).toMatchObject({
-    error: expect.stringContaining("try again"),
-    stale: false,
-  });
-  expect(deleted).toEqual([]);
-
   state.scope = [];
+  state.db = null;
+});
+
+it("lets the administrator delete both logins of a student", async () => {
+  vi.stubEnv("SCHEDULE_ADMIN_EMAIL", "2408020@student.ruet.ac.bd");
+  tables(new Map());
+  expect((await deleteAccount("2408003")).error).toContain(
+    "Only the administrator",
+  );
+  state.admin = true;
+  // Not their own, and nothing that is no roll.
+  expect((await deleteAccount(state.reviewer)).ok).toBe(false);
+  expect((await deleteAccount("x")).ok).toBe(false);
+  // Nobody knows whether there is a Google account, so nothing changes yet.
+  state.clerk.mockRejectedValueOnce(new Error("offline"));
+  expect((await deleteAccount("2408003")).error).toContain("Nothing was");
+  expect(erase).not.toHaveBeenCalled();
+  expect(state.deleteClerk).not.toHaveBeenCalled();
+
+  state.clerk.mockResolvedValueOnce({ id: "user_1", roll: "2408003" });
+  state.deleteClerk.mockResolvedValueOnce(undefined);
+  erase.mockResolvedValueOnce(["notes/a"]);
+  expect(await deleteAccount("2408003")).toMatchObject({ ok: true });
+  expect(erase).toHaveBeenCalledWith(state.db, "2408003", "user_1");
+  expect(deleteFiles).toHaveBeenCalledWith(["notes/a"]);
+  expect(state.deleteClerk).toHaveBeenCalledWith("user_1");
   state.admin = false;
   state.db = null;
+  vi.clearAllMocks();
+  vi.unstubAllEnvs();
+});
+
+it("lets a student delete only their own account, and signs them out", async () => {
+  const reviewer = state.reviewer;
+  state.reviewer = "2408003";
+  tables(new Map());
+  expect((await deleteOwnAccount("2408004")).error).toContain("your own roll");
+  expect(erase).not.toHaveBeenCalled();
+  state.jar.set("mechowarts-roll", "token");
+  state.jar.set("__session", "jwt");
+  state.jar.set("__client_uat_abc", "1");
+  state.jar.set("theme", "dark");
+  state.clerk.mockResolvedValueOnce(undefined);
+  expect(await deleteOwnAccount(" 2408003 ")).toMatchObject({ ok: true });
+  expect(erase).toHaveBeenCalledWith(state.db, "2408003", undefined);
+  expect(state.deleteClerk).not.toHaveBeenCalled();
+  expect([...state.jar.keys()]).toEqual(["theme"]);
+  state.jar.clear();
+  state.reviewer = reviewer;
+  state.db = null;
+  vi.clearAllMocks();
 });
 
 it("tells the buyers of a student who can't sign in any more", async () => {
@@ -298,7 +341,6 @@ it.runIf(process.env.ROLL_TEST_SERIES)(
 
         // It was used, so a representative can only approve it again.
         expect(await ask("reject")).toContain("used before");
-        expect(await ask("delete")).toContain("Only the administrator");
         expect(await ask("approve")).toBe("");
         expect(await ask("revoke")).toBe("");
         const ofRoll = eq(studentRoles.roll, roll);
@@ -307,7 +349,7 @@ it.runIf(process.env.ROLL_TEST_SERIES)(
           .values({ roll, seriesCode: series, role: "cr", assignedBy: "test" });
         state.clerk.mockResolvedValueOnce(undefined);
         state.admin = true;
-        expect(await ask("delete")).toBe("");
+        expect((await deleteAccount(roll)).ok).toBe(true);
         state.admin = false;
         expect(await tx.select().from(studentRoles).where(ofRoll)).toEqual([]);
         expect(await endedRollSession()).toBe("removed");

@@ -275,9 +275,12 @@ export default function PrivacyPage() {
               <Section title="Correct or delete it">
                 <p>
                   You can change your profile, marks and attendance in the app
-                  at any time. We keep the rest until you ask us to delete it.
-                  For a copy, a correction or to delete your account and what
-                  belongs to it, write to{" "}
+                  at any time, and delete your account in the settings of your
+                  profile. That erases your login, profile, marks, progress,
+                  messages and notes. Payments that arrived, questions you wrote
+                  or corrected and photos you added to an album stay, without
+                  your name and roll number. To have such a photo deleted too,
+                  or for a copy or a correction, write to{" "}
                   <a href={`mailto:${CONTACT}`} className={link}>
                     {CONTACT}
                   </a>{" "}

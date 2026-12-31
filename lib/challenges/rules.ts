@@ -1,3 +1,4 @@
+import { rollName } from "@/lib/deleted-roll";
 import type { MockItem } from "@/db/schema";
 import { ordinal } from "@/lib/leagues/rules";
 import {
@@ -107,7 +108,7 @@ export function seenBy(
     marks:
       open && states[i] === "done" ? total(entry.test?.items ?? []).got : null,
   }));
-  const nameOf = (one: string) => people.get(one)?.name ?? one;
+  const nameOf = (one: string) => people.get(one)?.name ?? rollName(one);
   return {
     id,
     course,

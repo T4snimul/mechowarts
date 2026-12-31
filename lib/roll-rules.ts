@@ -12,7 +12,7 @@ export const ownAdminApproval = (clerkId: string) => OWN_ADMIN + clerkId;
 export const isOwnAdminApproval = (approvedBy: string | null) =>
   !!approvedBy?.startsWith(OWN_ADMIN);
 
-export type RollDecision = "approve" | "revoke" | "reject" | "delete";
+export type RollDecision = "approve" | "revoke" | "reject";
 export interface RollState {
   approved: boolean;
   /** It was approved once, so there are marks and messages behind it. */
@@ -23,7 +23,7 @@ export interface RollState {
 export function decisionIssue(
   decision: RollDecision,
   { approved, used }: RollState,
-  by: { admin: boolean; own: boolean },
+  by: { own: boolean },
 ) {
   switch (decision) {
     case "approve":
@@ -35,12 +35,6 @@ export function decisionIssue(
       if (approved) return "This student is already approved.";
       return used
         ? "This account was used before. Only the administrator can delete it."
-        : "";
-    case "delete":
-      if (!by.admin) return "Only the administrator can delete an account.";
-      if (by.own) return "You can’t delete your own account.";
-      return approved
-        ? "Take away the approval before you delete the account."
         : "";
     default:
       return "Choose an action.";

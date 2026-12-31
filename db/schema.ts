@@ -1688,6 +1688,38 @@ export const courseDiscounts = pgTable(
   ],
 );
 
+/** What the administrator chose for all courses together. */
+export const courseSettings = pgTable(
+  "course_settings",
+  {
+    id: integer("id").default(1).primaryKey(),
+    /** Whole taka for each credit of a course without its own price. */
+    perCredit: integer("per_credit").default(100).notNull(),
+    /** Off the price of a whole semester, unless it has its own. */
+    semesterPercent: integer("semester_percent").default(20).notNull(),
+    freeTheory: integer("free_theory").default(5).notNull(),
+    freeLab: integer("free_lab").default(2).notNull(),
+    freeSmallLab: integer("free_small_lab").default(1).notNull(),
+    freeQuestions: integer("free_questions").default(10).notNull(),
+  },
+  (t) => [
+    check("course_settings_one", sql`${t.id} = 1`),
+    check(
+      "course_settings_range",
+      sql`${t.perCredit} between 1 and 10000 and ${t.semesterPercent} between 0 and 99 and ${t.freeTheory} between 1 and 1000 and ${t.freeLab} between 1 and 1000 and ${t.freeSmallLab} between 1 and 1000 and ${t.freeQuestions} between 1 and 1000`,
+    ),
+  ],
+);
+
+export const semesterDiscounts = pgTable(
+  "semester_discounts",
+  {
+    level: varchar("level", { length: 3 }).primaryKey(),
+    percent: integer("percent").notNull(),
+  },
+  (t) => [check("semester_discount_range", sql`${t.percent} between 0 and 99`)],
+);
+
 /** One bKash ledger keeps transaction IDs unique across both uses. */
 export const donations = pgTable(
   "donations",
@@ -1701,6 +1733,8 @@ export const donations = pgTable(
     course: varchar("course_code", { length: 24 }).references(
       () => curriculum.code,
     ),
+    /** All courses of a semester, such as "2-1", paid for at once. */
+    semester: varchar("semester", { length: 3 }),
     discount: varchar("discount", { length: 32 }),
     /** Thanked without a name. */
     hidden: boolean("hidden").default(false).notNull(),
@@ -1720,6 +1754,10 @@ export const donations = pgTable(
     uniqueIndex("one_course_payment")
       .on(t.roll, t.course)
       .where(sql`${t.course} is not null and ${t.state} <> 'refused'`),
+    uniqueIndex("one_semester_payment")
+      .on(t.roll, t.semester)
+      .where(sql`${t.semester} is not null and ${t.state} <> 'refused'`),
+    check("one_purchase", sql`${t.course} is null or ${t.semester} is null`),
     index("donations_roll_idx").on(t.roll),
     check("donation_amount", sql`${t.amount} between 1 and 100000`),
   ],

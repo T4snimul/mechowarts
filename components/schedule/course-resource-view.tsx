@@ -230,6 +230,10 @@ export default async function CourseResourceView({
     // Students of every series share these.
     course && !lessonId && !guestMode() ? courseNotes(viewer, course) : null,
   ]);
+  const free =
+    full || !course
+      ? undefined
+      : (await freeLessons(course)).map(({ id }) => id);
   const now = clock();
   const classes = data ? ownClasses(data, access.ownGroup) : [];
   const availableCourses = here
@@ -643,7 +647,7 @@ export default async function CourseResourceView({
           lessons={
             <CourseLessons
               course={c.code}
-              free={full ? undefined : freeLessons(c.code).map((l) => l.id)}
+              free={free}
               shelves={shelves}
               next={plan.next}
               forTest={forTest.ids}

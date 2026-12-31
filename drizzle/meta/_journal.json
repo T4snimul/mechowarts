@@ -365,6 +365,13 @@
       "when": 1798668167060,
       "tag": "0051_course_access",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1798708868721,
+      "tag": "0052_semester_access",
+      "breakpoints": true
     }
   ]
 }

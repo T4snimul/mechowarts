@@ -1,5 +1,6 @@
 import { badges, type BadgeId } from "@/lib/badges/list";
 import { CHAMPIONSHIP, fridayHref, MINUTES } from "@/lib/championship/rules";
+import { MANAGE } from "@/lib/course-access/rules";
 import { DONATE } from "@/lib/donations/rules";
 import { ordinal, tierName } from "@/lib/leagues/rules";
 import { addDays, todayInDhaka, utcMilliseconds } from "@/lib/schedule/dates";
@@ -49,6 +50,8 @@ export type News = {
   reports?: { code: string; course: string; count: number; at: number }[];
   /** Payments the administrator has to look for in bKash. */
   donations?: { count: number; at: number };
+  /** The same, for courses and semesters. */
+  payments?: { count: number; at: number };
   /** Students who wait until this person approves them, newest first. */
   waiting?: { roll: string; name: string; at: number }[];
 };
@@ -225,7 +228,7 @@ function lessonNotes({ lessons = [] }: News): Draft[] {
 }
 
 function workNotes(
-  { roles = [], reports = [], waiting = [], donations }: News,
+  { roles = [], reports = [], waiting = [], donations, payments }: News,
   now: number,
 ): Draft[] {
   const [newest] = waiting;
@@ -263,10 +266,23 @@ function workNotes(
           {
             key: "donations:" + donations.at,
             kind: "donation" as const,
-            title: counted(donations.count, "payment") + " to check",
+            title: counted(donations.count, "donation") + " to check",
             body: "Compare the transaction ID and the amount with your bKash.",
             href: DONATE + "#work",
             at: donations.at,
+            action: open("Check"),
+          },
+        ]
+      : []),
+    ...(payments?.count
+      ? [
+          {
+            key: "payments:" + payments.at,
+            kind: "donation" as const,
+            title: counted(payments.count, "course payment") + " to check",
+            body: "Compare the transaction ID and the amount with your bKash.",
+            href: MANAGE,
+            at: payments.at,
             action: open("Check"),
           },
         ]

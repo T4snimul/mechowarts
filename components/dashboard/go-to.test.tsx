@@ -81,7 +81,7 @@ const show = (props: Partial<ComponentProps<typeof DashboardShell>> = {}) => {
   render(
     <DashboardShell
       profile={null}
-      can={{ managers: false, content: false }}
+      can={{ managers: false, content: false, admin: false }}
       {...props}
     >
       {props.children ?? <p>Today</p>}
@@ -181,7 +181,9 @@ it("shows the admin pages only to people who can open them", async () => {
   expect(screen.queryByRole("option", { name: /Course teachers/ })).toBeNull();
   expect(screen.getByRole("option", { name: /My profile/ })).toBeTruthy();
   cleanup();
-  const manager = show({ can: { managers: true, content: false } });
+  const manager = show({
+    can: { managers: true, content: false, admin: false },
+  });
   await manager.keyboard("{Control>}k{/Control}");
   await dialog();
   expect(screen.getByRole("option", { name: /Course teachers/ })).toBeTruthy();

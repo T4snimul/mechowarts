@@ -1,7 +1,9 @@
 import {
   arrow,
   circle,
+  coil,
   dot,
+  graph,
   ground,
   path,
   resistor,
@@ -65,13 +67,48 @@ const other = [
   ground(450, 300, { part: "bottom" }),
 ];
 
+/** One loop with two sine sources of different frequencies. */
+const mixed = [
+  path("M120 170V90H210M330 90H400M520 90H560V170M560 230V300H120V230", {
+    part: "loop",
+  }),
+  circle(120, 200, 30, "~", { part: "slow" }),
+  text(162, 180, "26 cos 5t V", { part: "slow", at: "start" }),
+  circle(560, 200, 30, "~", { part: "fast", tone: "action" }),
+  text(518, 220, "45 cos 9t V", { part: "fast", at: "end", tone: "action" }),
+  resistor(210, 90, 120, "12 Ω", { part: "r" }),
+  coil(400, 90, 120, "1 H", { part: "coil" }),
+  text(96, 158, "+", { part: "slow" }),
+  text(584, 242, "+", { part: "fast", tone: "action" }),
+  arrow(340, 90, 390, 90, { part: "i" }),
+  text(365, 55, "i", { part: "i" }),
+  ground(340, 300, { part: "loop" }),
+];
+
+const slow = (t: number) => 2 * Math.cos(5 * t - Math.atan2(5, 12));
+const fast = (t: number) => 3 * Math.cos(9 * t - Math.atan2(9, 12));
+
+/** The two currents, and their sum, which is no sine wave. */
+const wave = graph({
+  x: [0, 3],
+  y: [-5.5, 5.5],
+  xName: "t (s)",
+  yName: "i (A)",
+  yMarks: [-5, 5],
+  curves: [
+    { f: slow, to: 2.65, part: "slow" },
+    { f: fast, to: 2.65, part: "fast", dashed: true },
+    { f: (t) => slow(t) + fast(t), to: 2.65, part: "sum", tone: "action" },
+  ],
+});
+
 const lesson: Lesson = {
   id: "superposition",
   course: "EEE 1287",
   title: "Superposition: one source at a time",
   topics: ["Superposition principle"],
   asked:
-    "In all nine finals, mostly for 4 or 5 marks: state the theorem and use it to find one voltage or current. Class tests give 4 to 10 marks, and one asked for the limitations.",
+    "In all nine finals, mostly for 4 or 5 marks: state the theorem and use it to find one voltage or current. In 2018 the two sources had different frequencies. Class tests give 4 to 10 marks, and one asked for the limitations.",
   recap: "write",
   stages: {
     circuit: {
@@ -88,6 +125,16 @@ const lesson: Lesson = {
       label:
         "The same circuit with the twelve volt source replaced by a plain wire, a short circuit. The three amp source feeds two ohms and four ohms in parallel.",
       draw: other,
+    },
+    mixed: {
+      label:
+        "One loop with a source of 26 cos 5t volts, a twelve ohm resistor, a coil of one henry and a second source of 45 cos 9t volts.",
+      draw: mixed,
+    },
+    wave: {
+      label:
+        "The current against time. The slow part and the fast part are sine waves, but their sum is a wave of uneven peaks.",
+      draw: wave,
     },
     write: {
       steps: [
@@ -231,6 +278,54 @@ const lesson: Lesson = {
       },
     },
     {
+      id: "frequencies",
+      title: "Two frequencies",
+      lines: [
+        {
+          say: "Now two sources with different frequencies. One turns at five radians per second, the other at nine.",
+          cue: "mixed:slow,fast",
+          formula: "",
+        },
+        {
+          say: "The reactance of a coil grows with the frequency. So the coil is five ohms for one source and nine ohms for the other, and no single phasor circuit fits both.",
+          cue: "mixed:coil",
+          formula: "X_L = \\omega L = 5\\text{ Ω or }9\\text{ Ω}",
+        },
+        {
+          say: "Superposition solves it. Keep the slow source, and short the fast one. The impedance is thirteen ohms, so the peak current is two amperes.",
+          cue: "mixed:slow,r,coil,i",
+          formula:
+            "I_1 = \\dfrac{26}{12 + j5} = 2\\angle{-22.6^\\circ}\\text{ A}",
+        },
+        {
+          say: "Then keep the fast source alone. Now the impedance is fifteen ohms, and the peak current is three amperes.",
+          cue: "mixed:fast,r,coil,i",
+          formula:
+            "I_2 = \\dfrac{45}{12 + j9} = 3\\angle{-36.9^\\circ}\\text{ A}",
+        },
+        {
+          say: "Never add these two phasors, because they turn at different speeds. Write each current as a function of time first, and then add.",
+          cue: "wave:slow,fast,sum",
+          formula:
+            "i = 2\\cos(5t - 22.6^\\circ) + 3\\cos(9t - 36.9^\\circ)\\text{ A}",
+        },
+      ],
+      stop: {
+        question:
+          "Two sources have different frequencies. In which form may you add their contributions?",
+        say: "Two sources have different frequencies. In which form may you add their contributions?",
+        choices: [
+          "As phasors",
+          "As functions of time",
+          "As peak values",
+          "As impedances",
+        ],
+        answer: 1,
+        because:
+          "A phasor only makes sense together with its frequency. Phasors of different frequencies turn at different speeds, so go back to functions of time before you add.",
+      },
+    },
+    {
       id: "write",
       title: "What to write",
       lines: [
@@ -263,6 +358,14 @@ const lesson: Lesson = {
     const total = v1 + v2;
     const branch = v / (r1 + r2);
     const share = (i * r1) / (r1 + r2);
+    const [ohms, first, second] = rand.of([
+      [12, 5, 9],
+      [12, 9, 16],
+      [24, 7, 10],
+      [8, 6, 15],
+    ]);
+    const peak = rand.of([2, 3, 4]);
+    const whole = Math.hypot(ohms, second);
     return [
       number(
         `A source of ${v} V feeds ${r1} Ω to a node, ${r2} Ω goes from the node to ground, and a source of ${i} A feeds the node. Using superposition, what is the node voltage, in V?`,
@@ -314,6 +417,12 @@ const lesson: Lesson = {
           "Repeat for every source and add the contributions",
         ],
         "Doing one source at a time turns the circuit into simple series and parallel parts. Keep the signs when adding.",
+      ),
+      number(
+        `A resistor of ${ohms} Ω and a coil of 1 H are in series with two sources, $20\\cos ${first}t$ V and $${tidy(peak * whole)}\\cos ${second}t$ V. What is the peak of the part of the current that has the frequency ${second} rad/s, in A?`,
+        peak,
+        "A",
+        `Only the source with ${second} rad/s counts. There the coil has $X_L = ${second} \\times 1 = ${second}$ Ω, so $|Z| = \\sqrt{${ohms}^2 + ${second}^2} = ${tidy(whole)}$ Ω and the peak is $${tidy(peak * whole)}/${tidy(whole)} = ${peak}$ A.`,
       ),
     ];
   },
@@ -375,6 +484,7 @@ const lesson: Lesson = {
       "e098d56a-b110-4150-80ba-5e5176a60cc4",
     ],
     final: [
+      "0167c2ea-7cb9-4d48-9660-8611d808a163",
       "3b28e1ce-da71-40d1-a2fe-a9eb57b96872",
       "510874d3-b997-495a-8be2-dd3cf313a2d8",
       "66559816-fe95-4d83-8d3b-07ce405a67d1",

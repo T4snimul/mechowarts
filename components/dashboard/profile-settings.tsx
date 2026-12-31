@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import EditingShield from "./editing-shield";
 import { useTheme } from "next-themes";
 import { useClerk } from "@clerk/nextjs";
 import {
@@ -8,7 +8,6 @@ import {
   Lightbulb,
   LogOut,
   Moon,
-  SquarePen,
   UserRoundCog,
 } from "lucide-react";
 import { setGuides, useGuides } from "@/components/guide/store";
@@ -30,6 +29,7 @@ export default function ProfileSettings({
   google,
   calendar,
   colours,
+  admin = false,
   editing,
   toggleEditing,
 }: {
@@ -42,7 +42,8 @@ export default function ProfileSettings({
   calendar?: CalendarSetting | null;
   /** The colours of the app, and whether they have the perks of a donor. */
   colours?: { chosen: ColoursId; donor: boolean };
-  /** Whether an administrator is editing. Undefined for everyone else. */
+  admin?: boolean;
+  /** Undefined for students without an editing role. */
   editing?: boolean;
   toggleEditing: () => Promise<void>;
 }) {
@@ -50,9 +51,17 @@ export default function ProfileSettings({
   const hydrated = useHydrated();
   const guides = useGuides();
   const clerk = useClerk();
-  const [pending, start] = useTransition();
   return (
-    <FoldSection name="profile-settings" title="Settings" guide="settings">
+    <FoldSection
+      name="profile-settings"
+      title="Settings"
+      guide="settings"
+      aside={
+        editing !== undefined && (
+          <EditingShield editing={editing} toggleEditing={toggleEditing} />
+        )
+      }
+    >
       <ul className="border-line divide-line divide-y border-y">
         <li>
           <label className={row + " cursor-pointer"}>
@@ -84,26 +93,6 @@ export default function ProfileSettings({
             />
           </label>
         </li>
-        {editing !== undefined && (
-          <li>
-            <label className={row + " cursor-pointer"}>
-              <SquarePen aria-hidden />
-              <span className="flex-1 py-2">
-                Admin editing
-                <span className="text-muted-foreground block text-sm">
-                  Adds editing to Courses and Calendar, and hides your own
-                  attendance and marks there. Opens the Memories of every series
-                  too. The Admin pages can always edit.
-                </span>
-              </span>
-              <Switch
-                checked={editing !== pending}
-                disabled={pending}
-                onCheckedChange={() => start(toggleEditing)}
-              />
-            </label>
-          </li>
-        )}
         {calendar && (
           <li id="google-calendar" className="scroll-mt-24">
             <CalendarAddress setting={calendar} className={row + " group"} />
@@ -129,7 +118,7 @@ export default function ProfileSettings({
             <OwnPassword
               roll={google.roll}
               chosen={google.password}
-              admin={editing !== undefined}
+              admin={admin}
               className={row + " group"}
             />
           </li>

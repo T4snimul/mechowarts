@@ -14,7 +14,7 @@ import StudentProfileForm from "@/components/student-profile-form";
 import ProfileSettings from "@/components/dashboard/profile-settings";
 import PersonAvatar from "@/components/schedule/teacher-avatar";
 import {
-  getDashboardAccess,
+  dashboardEditing,
   toggleDashboardEdit,
 } from "@/lib/schedule/dashboard-access";
 import { getScheduleAccess } from "@/lib/schedule/access";
@@ -45,17 +45,15 @@ export default async function ProfilePage() {
   // Marks the championship first, because it brings XP and badges.
   await settleDue(roll.slice(0, 2), now);
   const { fullName, imageUrl, email, roll: rollAccount } = session.profile;
-  const [rows, access, dashboard, xp, badges, password, donor, jar] =
-    await Promise.all([
-      getProfileFieldRows(roll),
-      getScheduleAccess(),
-      getDashboardAccess(),
-      loadXp(roll, now),
-      awardBadges(roll, now).then(() => loadBadges(roll)),
-      !rollAccount && approvedRoll(roll),
-      hasPerks(roll),
-      cookies(),
-    ]);
+  const [rows, access, xp, badges, password, donor, jar] = await Promise.all([
+    getProfileFieldRows(roll),
+    getScheduleAccess(),
+    loadXp(roll, now),
+    awardBadges(roll, now).then(() => loadBadges(roll)),
+    !rollAccount && approvedRoll(roll),
+    hasPerks(roll),
+    cookies(),
+  ]);
   const calendar = access && (await calendarSetting(access));
   const audience = rows.find((r) => r.fieldKey === "profile")?.visibility;
   const gender = rows.find((r) => r.fieldKey === GENDER_FIELD)?.value;
@@ -133,7 +131,8 @@ export default async function ProfilePage() {
             ? undefined
             : { donor, chosen: readColours(jar.get(COLOURS_COOKIE)?.value) }
         }
-        editing={access?.isAdmin ? !!dashboard?.isAdmin : undefined}
+        admin={!!access?.isAdmin}
+        editing={dashboardEditing(access, jar)}
         toggleEditing={toggleDashboardEdit}
       />
     </div>

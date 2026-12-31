@@ -18,6 +18,7 @@ import { activeTimer } from "@/lib/focus/data";
 import { getScheduleAccess } from "@/lib/schedule/access";
 import {
   getDashboardAccess,
+  dashboardEditing,
   toggleDashboardEdit,
 } from "@/lib/schedule/dashboard-access";
 import { COLOURS_COOKIE, readColours } from "@/lib/donations/colours";
@@ -88,7 +89,7 @@ export default async function DashboardLayout({
       }
       defaultStats={readStats(jar.get(STATS_COOKIE)?.value)}
       colours={readColours(jar.get(COLOURS_COOKIE)?.value)}
-      editing={access?.isAdmin ? !!dashboard?.isAdmin : undefined}
+      editing={dashboardEditing(access, jar)}
       toggleEditing={toggleDashboardEdit}
       guest={guestMode()}
       defaultCollapsed={jar.get(SIDEBAR_COOKIE)?.value === "1"}

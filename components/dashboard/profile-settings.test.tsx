@@ -45,10 +45,10 @@ it("signs a Google student out through Clerk", async () => {
   expect(rollLogout).not.toHaveBeenCalled();
 });
 
-it("keeps admin editing and the Google account from everyone else", async () => {
+it("keeps editing controls and the Google account from everyone else", async () => {
   const user = userEvent.setup();
   render(<ProfileSettings toggleEditing={vi.fn()} />);
-  expect(screen.queryByRole("switch", { name: /Admin editing/ })).toBeNull();
+  expect(screen.queryByRole("switch", { name: /Editing controls/ })).toBeNull();
   expect(screen.queryByRole("button", { name: "Google account" })).toBeNull();
   expect(screen.queryByRole("button", { name: /password/ })).toBeNull();
   await user.click(screen.getByRole("switch", { name: "Dark mode" }));
@@ -57,10 +57,10 @@ it("keeps admin editing and the Google account from everyone else", async () => 
   expect(rollLogout).toHaveBeenCalled();
 });
 
-it("turns admin editing on and off", async () => {
+it("turns editing controls on and off", async () => {
   const toggle = vi.fn(async () => {});
   render(<ProfileSettings editing toggleEditing={toggle} />);
-  const control = screen.getByRole("switch", { name: /Admin editing/ });
+  const control = screen.getByRole("switch", { name: /Editing controls/ });
   expect(control.getAttribute("aria-checked")).toBe("true");
   await userEvent.setup().click(control);
   expect(toggle).toHaveBeenCalledTimes(1);
@@ -95,7 +95,12 @@ it("lets a Google student set a password, and change it later", async () => {
 it("asks the administrator for a longer password that opens Admin", async () => {
   const user = userEvent.setup();
   render(
-    <ProfileSettings google={google} editing={false} toggleEditing={vi.fn()} />,
+    <ProfileSettings
+      google={google}
+      admin
+      editing={false}
+      toggleEditing={vi.fn()}
+    />,
   );
   await user.click(screen.getByRole("button", { name: /^Set a password/ }));
   expect(screen.getByText(/opens the Admin pages too/)).toBeTruthy();

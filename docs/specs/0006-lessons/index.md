@@ -1,7 +1,7 @@
 # 0006. Lessons
 
 **Date**: 2026-12-26
-**Status**: In Progress (all courses of semester 2-2 have their lessons, students have not used them yet)
+**Status**: In Progress (all courses of semesters 1-1 to 2-2 have their lessons, 642 in all)
 
 ## Summary
 
@@ -43,7 +43,7 @@ Short narrated lessons for every course of a semester, on the page of the course
 
 It is also sharp on every screen, follows dark mode, can be read by a screen reader, and uses little mobile data. The price is that a lesson can't be sent to someone as a video file.
 
-**Where files live**: `public/lessons`, served by Vercel. Move them to a free bucket such as Cloudflare R2 when they pass 150 MB, because every version stays in git forever. Only `track.src` in `lib/lessons/data.ts` changes.
+**Where files live**: `public/lessons` in the repository, and a private Cloudflare R2 bucket on the live site. Each live build runs `scripts/lessons/publish.mjs`, which sends the recordings that the bucket does not have yet. `app/api/lessons/[file]` checks who asks, then gives a link that ends soon. The old address `/lessons/<id>.mp3` leads there too, so a locked recording has no open address. See [Course access](../0014-course-access/index.md).
 
 ## How deep a lesson goes
 
@@ -135,9 +135,57 @@ Semester 2-2, 156 in all:
 | EEE 2288 Electro-Mechanical Systems, lab   | 8       |
 | ME 2256 Manufacturing Processes, lab       | 8       |
 
+Semester 2-1, 172 in all:
+
+| Course                                                        | Lessons |
+| ------------------------------------------------------------- | ------- |
+| ME 2155 Engineering Mechanics                                 | 25      |
+| EEE 2187 Electronics                                          | 29      |
+| CSE 2187 Software Engineering                                 | 29      |
+| Math 2127 Fourier, Laplace and Partial Differential Equations | 28      |
+| Hum 2127 Engineering Economics & Accounting                   | 29      |
+| ME 2130 CAD Practice, lab                                     | 10      |
+| ME 2156 Engineering Mechanics, lab                            | 6       |
+| EEE 2188 Electronics, lab                                     | 9       |
+| CSE 2188 Software Engineering, lab                            | 7       |
+
+Semester 1-2, 175 in all:
+
+| Course                                              | Lessons |
+| --------------------------------------------------- | ------- |
+| ME 1255 Thermodynamics and Heat Transfer            | 33      |
+| EEE 1287 Electrical Circuits                        | 28      |
+| CSE 1287 Computer Fundamentals & Programming        | 27      |
+| Math 1227 Vector, Matrix and Differential Equations | 27      |
+| Hum 1227 Technical English                          | 28      |
+| ME 1256 Thermodynamics and Heat Transfer, lab       | 5       |
+| EEE 1288 Electrical Circuits, lab                   | 8       |
+| CSE 1288 Computer Programming, lab                  | 10      |
+| Hum 1228 Technical English, lab                     | 9       |
+
+Semester 1-1, 139 in all:
+
+| Course                                    | Lessons |
+| ----------------------------------------- | ------- |
+| MTE 1101 Mechatronic Systems              | 21      |
+| Math 1127 Calculus and Solid Geometry     | 17      |
+| Phy 1127 Physics                          | 27      |
+| Chem 1127 Chemistry                       | 21      |
+| Hum 1127 Sociology and Engineering Ethics | 20      |
+| ME 1130 Engineering Graphics, lab         | 12      |
+| MTE 1102 Mechatronic Systems, lab         | 7       |
+| Phy 1128 Physics, lab                     | 7       |
+| Chem 1128 Chemistry, lab                  | 7       |
+
+The question bank has few or no past papers of semester 1-1. Those lessons say so in `asked`, and go as deep as a first year needs.
+
 The labs follow what earlier series did, from their manuals and reports. Teachers may change that, so a lesson that rests on older reports says so. No sentence, problem or picture of a senior, a teacher or a past paper is in a lesson.
 
 Every lesson was written and then checked a second time by someone who had not written it: formulas and numbers worked out again, and every picture looked at. That was done by AI, not by a teacher.
+
+### Questions from the lessons
+
+`node scripts/lessons/bank.mjs <semester> --save` puts one version of each task and written question of a semester in the question bank, by `lessons` and without a year. Its id comes from the lesson, so running it again adds only what is new and never undoes a correction. A question that needs the drawing of its lesson is left out.
 
 ## Build plan
 

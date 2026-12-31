@@ -26,6 +26,31 @@ import { plays as me2256 } from "./me-2256";
 import { plays as mte2205 } from "./mte-2205";
 import { plays as mte2206 } from "./mte-2206";
 import { plays as mte2210 } from "./mte-2210";
+import { plays as cse1287B } from "./cse-1287-b";
+import { plays as cse1287C } from "./cse-1287-c";
+import { plays as cse1288Lab } from "./cse-1288-lab";
+import { plays as eee1287B } from "./eee-1287-b";
+import { plays as eee1287C } from "./eee-1287-c";
+import { plays as eee1288Lab } from "./eee-1288-lab";
+import { plays as hum1227C } from "./hum-1227-c";
+import { plays as math1227B } from "./math-1227-b";
+import { plays as math1227C } from "./math-1227-c";
+import { plays as me1255B } from "./me-1255-b";
+import { plays as me1255C } from "./me-1255-c";
+import { plays as me1256Lab } from "./me-1256-lab";
+import { plays as chem1127B } from "./chem-1127-b";
+import { plays as chem1127C } from "./chem-1127-c";
+import { plays as chem1128Lab } from "./chem-1128-lab";
+import { plays as hum1127B } from "./hum-1127-b";
+import { plays as math1127B } from "./math-1127-b";
+import { plays as math1127Calculus } from "./math-1127-calculus";
+import { plays as me1130Lab } from "./me-1130-lab";
+import { plays as mte1101B } from "./mte-1101-b";
+import { plays as mte1101C } from "./mte-1101-c";
+import { plays as mte1102Lab } from "./mte-1102-lab";
+import { plays as phy1127B } from "./phy-1127-b";
+import { plays as phy1127C } from "./phy-1127-c";
+import { plays as phy1128Lab } from "./phy-1128-lab";
 
 /** Things to play with, by lesson. The browser and the server both use them. */
 export const plays: Record<string, Play> = {
@@ -56,4 +81,29 @@ export const plays: Record<string, Play> = {
   ...mte2205,
   ...mte2206,
   ...mte2210,
+  ...cse1287B,
+  ...cse1287C,
+  ...cse1288Lab,
+  ...eee1287B,
+  ...eee1287C,
+  ...eee1288Lab,
+  ...hum1227C,
+  ...math1227B,
+  ...math1227C,
+  ...me1255B,
+  ...me1255C,
+  ...me1256Lab,
+  ...chem1127B,
+  ...chem1127C,
+  ...chem1128Lab,
+  ...hum1127B,
+  ...math1127B,
+  ...math1127Calculus,
+  ...me1130Lab,
+  ...mte1101B,
+  ...mte1101C,
+  ...mte1102Lab,
+  ...phy1127B,
+  ...phy1127C,
+  ...phy1128Lab,
 };

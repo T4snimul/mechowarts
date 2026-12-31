@@ -94,7 +94,7 @@ export default function DashboardShell({
   defaultStats?: StatKey[];
   /** The colours a donor chose. `styles/colours.css` looks for them. */
   colours?: ColoursId;
-  /** Whether an administrator is editing. Undefined for everyone else. */
+  /** Undefined for students without an editing role. */
   editing?: boolean;
   toggleEditing?: () => Promise<void>;
   /** The guest copy: made-up people, and only some of the pages. */

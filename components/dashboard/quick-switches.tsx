@@ -1,8 +1,8 @@
 "use client";
 
-import { useTransition } from "react";
+import EditingShield from "./editing-shield";
 import { useTheme } from "next-themes";
-import { Moon, SlidersHorizontal, SquarePen } from "lucide-react";
+import { Moon, SlidersHorizontal } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Popover,
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { statKeys, STATS, type StatKey } from "./stat-choice";
 
 export type QuickProps = {
-  /** Whether an administrator is editing. Undefined for everyone else. */
+  /** Undefined for students without an editing role. */
   editing?: boolean;
   toggleEditing?: () => Promise<void>;
   /** The numbers in view. Undefined when there are none to choose from. */
@@ -23,7 +23,7 @@ export type QuickProps = {
 };
 
 /**
- * What a student changes often, on every page: dark mode, admin editing, and
+ * What a student changes often, on every page: dark mode, editing controls, and
  * which of their numbers are in view. They stand at the foot of the sidebar,
  * and behind the student's picture on phones.
  */
@@ -42,7 +42,6 @@ export default function QuickSwitches({
 }) {
   const { resolvedTheme, setTheme } = useTheme();
   const hydrated = useHydrated();
-  const [pending, start] = useTransition();
   const dark = hydrated && resolvedTheme === "dark";
   const look = (on = false) =>
     cn(
@@ -67,23 +66,10 @@ export default function QuickSwitches({
         className={cn(look(dark), !narrow && "flex-1")}
       >
         <Moon aria-hidden />
-        {!narrow && (editing === undefined ? "Dark mode" : "Dark")}
+        {!narrow && "Dark mode"}
       </button>
       {editing !== undefined && toggleEditing && (
-        <button
-          type="button"
-          role="switch"
-          // It shows the new state while the page follows.
-          aria-checked={editing !== pending}
-          aria-label="Admin editing"
-          title="Admin editing"
-          disabled={pending}
-          onClick={() => start(toggleEditing)}
-          className={cn(look(editing !== pending), !narrow && "flex-1")}
-        >
-          <SquarePen aria-hidden />
-          {!narrow && "Admin"}
-        </button>
+        <EditingShield editing={editing} toggleEditing={toggleEditing} />
       )}
       {chosen && (
         <Popover>

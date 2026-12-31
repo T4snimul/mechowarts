@@ -285,20 +285,26 @@ it("lets a student choose which numbers stay in view", async () => {
   expect(side.getByRole("button", { name: "Choose your stats" })).toBeTruthy();
 });
 
-it("keeps dark mode and admin editing within reach of every page", async () => {
+it("keeps dark mode and editing controls within reach of every page", async () => {
   const user = userEvent.setup();
   render(shell({ profile: rollStudent }));
   const side = () => within(menus()[0]);
   await user.click(side().getByRole("switch", { name: "Dark mode" }));
   expect(setTheme).toHaveBeenCalledWith("dark");
-  // Students don't see what only the administrator can do.
-  expect(side().queryByRole("switch", { name: "Admin editing" })).toBeNull();
+  // Students without an editing role have no switch.
+  expect(side().queryByRole("switch", { name: "Editing controls" })).toBeNull();
   cleanup();
 
   const toggleEditing = vi.fn(async () => {});
   render(shell({ profile: rollStudent, editing: false, toggleEditing }));
-  const admin = side().getByRole("switch", { name: "Admin editing" });
+  const admin = side().getByRole("switch", { name: "Editing controls" });
   expect(admin.getAttribute("aria-checked")).toBe("false");
+  expect(admin.textContent).toBe("");
+  expect(admin.querySelector("svg.lucide-shield")).toBeTruthy();
+  await user.hover(admin);
+  expect((await screen.findByRole("tooltip")).textContent).toBe(
+    "Show editing controls for your role",
+  );
   await user.click(admin);
   expect(toggleEditing).toHaveBeenCalledTimes(1);
   // Phones have them behind the student's picture.
@@ -307,7 +313,7 @@ it("keeps dark mode and admin editing within reach of every page", async () => {
   );
   const panel = within(screen.getByRole("dialog"));
   expect(panel.getByRole("switch", { name: "Dark mode" })).toBeTruthy();
-  expect(panel.getByRole("switch", { name: "Admin editing" })).toBeTruthy();
+  expect(panel.getByRole("switch", { name: "Editing controls" })).toBeTruthy();
 });
 
 it("puts chat and notifications in the bar of every page", () => {

@@ -3,6 +3,7 @@ import { studentDirectory, studentRoll } from "@/lib/student-directory";
 import { refreshChat } from "@/lib/chat/actions";
 import { GROUP, isThreadId } from "@/lib/chat/model";
 import { classmates } from "@/lib/challenges/data";
+import { chatContacts } from "@/lib/friends/data";
 import { callFor, isSenior } from "@/lib/chat/intro";
 import { genders } from "@/lib/gender-data";
 import { withPlace } from "@/lib/student-profile";
@@ -39,6 +40,11 @@ export default async function ChatPage({
     getProfileFieldRows(roll),
     genders(),
   ]);
+  const contacts = await chatContacts(
+    roll,
+    access?.ownSeries ?? roll.slice(0, 2),
+    directory.people,
+  );
   const own = (key: string) =>
     rows.find(({ fieldKey }) => fieldKey === key)?.value ?? "";
   return (
@@ -46,9 +52,11 @@ export default async function ChatPage({
       key={initial.me}
       initial={initial}
       initialThread={initialThread}
+      contacts={contacts}
       rivals={rivals.map(({ roll }) => roll)}
       intro={{
         details: {
+          roll,
           name: session.profile.fullName,
           series: roll.slice(0, 2),
           school: withPlace(own("school"), own("schoolDistrict")),

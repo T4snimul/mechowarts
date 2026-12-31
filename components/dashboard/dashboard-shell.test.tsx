@@ -339,7 +339,9 @@ it("starts a place with its two main pages, and says what the others are for", a
       screen.getByRole("navigation", { name: place.label + " pages" }),
     );
     expect(names(bar.getAllByRole("link"))).toEqual(
-      place.tabs.filter(({ more }) => !more).map(({ label }) => label),
+      place.tabs
+        .filter(({ more, only }) => !more && !only)
+        .map(({ label }) => label),
     );
     expect(bar.getAllByRole("link")).toHaveLength(2);
     await user.click(
@@ -356,6 +358,17 @@ it("starts a place with its two main pages, and says what the others are for", a
     );
     cleanup();
   }
+});
+
+it("shows the administrator the payments beside the courses", () => {
+  route.path = "/dashboard/theories";
+  render(shell({ can: { managers: true, content: true, admin: true } }));
+  const bar = within(screen.getByRole("navigation", { name: "Courses pages" }));
+  expect(names(bar.getAllByRole("link"))).toEqual([
+    "Theories",
+    "Sessionals",
+    "Payments and prices",
+  ]);
 });
 
 it("keeps the page last opened from More in the bar, on this device", () => {

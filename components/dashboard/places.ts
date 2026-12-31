@@ -42,6 +42,11 @@ export const places: Place[] = [
       { label: "Theories", href: "/dashboard/theories" },
       { label: "Sessionals", href: "/dashboard/sessionals" },
       {
+        label: "Payments and prices",
+        href: "/dashboard/course-access/manage",
+        only: "admin",
+      },
+      {
         label: "All semesters",
         href: "/dashboard/semesters",
         more: "Your results and your CGPA",
@@ -55,12 +60,6 @@ export const places: Place[] = [
         label: "Course access",
         href: "/dashboard/course-access",
         more: "Unlock a course, or a full semester",
-      },
-      {
-        label: "Payments and prices",
-        href: "/dashboard/course-access/manage",
-        only: "admin",
-        more: "What courses cost, and who paid",
       },
     ],
     keep: ["series", "level"],

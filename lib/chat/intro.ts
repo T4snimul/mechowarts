@@ -5,6 +5,7 @@ export const callFor = (gender: Gender | undefined) =>
   gender === "male" ? "ভাই" : gender === "female" ? "আপু" : "ভাই/আপু";
 
 export type IntroDetails = {
+  roll: string;
   name: string;
   series: string;
   /** With their places, such as "Rajshahi Collegiate School, Rajshahi". */
@@ -15,16 +16,17 @@ export type IntroDetails = {
 
 /** The first message of a junior to a senior. What is not known is left out. */
 export function introText(
-  { name, series, school, college, hometown }: IntroDetails,
+  { roll, name, series, school, college, hometown }: IntroDetails,
   call = callFor(undefined),
 ) {
   const about = [
+    `আমার রোলঃ ${roll}`,
     school && `আমার স্কুলঃ ${school}`,
     college && `আমার কলেজঃ ${college}`,
     hometown && `আমার হোমটাউনঃ ${hometown}`,
   ].filter(Boolean);
   return [
-    `আসসালামু আলাইমুম ${call}, আমি ${name}।\nমেকাট্রনিক্স ইঞ্জিনিয়ারিং, ${series} সিরিজ,\nরাজশাহী প্রকৌশল ও প্রযুক্তি বিশ্ববিদ্যালয়, রাজশাহী।`,
+    `আসসালামু আলাইকুম ${call}, আমি ${name}।\nমেকাট্রনিক্স ইঞ্জিনিয়ারিং, ${series} সিরিজ,\nরাজশাহী প্রকৌশল ও প্রযুক্তি বিশ্ববিদ্যালয়, রাজশাহী।`,
     about.join("\n"),
     `${call}, আমি কি আপনার সাথে পরিচিত হতে পারি?`,
   ]

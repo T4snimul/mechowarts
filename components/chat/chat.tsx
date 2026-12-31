@@ -138,13 +138,17 @@ function previewMap(previews: ChatMessage[], me: string) {
 }
 export default function Chat({
   people,
+  contacts: listed,
   initial,
   incomplete,
   initialThread,
   rivals = [],
   intro,
 }: {
+  /** Everyone, for the names in groups and older conversations. */
   people: Person[];
+  /** The rolls to list: their own series, and friends. */
+  contacts: string[];
   initial: Snapshot;
   incomplete: boolean;
   /** The conversation in the address. Without one a phone shows the list. */
@@ -225,10 +229,13 @@ export default function Chat({
   );
   const canPlay = thread === GROUP ? rivals.length > 0 : against.length > 0;
   const query = search.trim().toLowerCase();
+  const mayPick = people.filter((p) => listed.includes(p.roll));
   const contacts = [...directory.values()]
     .filter(
       (p) =>
         p.roll !== me &&
+        // A conversation that has begun stays, or its messages would be lost.
+        (listed.includes(p.roll) || previews.has(p.roll)) &&
         (p.name.toLowerCase().includes(query) || p.roll.includes(query)),
     )
     .sort((a, b) => latest(b.roll) - latest(a.roll));
@@ -411,7 +418,7 @@ export default function Chat({
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
           {(!query || room.name.toLowerCase().includes(query)) && row(room)}
           <NewGroup
-            people={people}
+            people={mayPick}
             me={me}
             created={(g) => {
               setGroups((prev) => [
@@ -450,8 +457,8 @@ export default function Chat({
           {!contacts.length && (
             <p className="text-muted-foreground px-3 py-6 text-sm">
               {query
-                ? "No students match your search."
-                : "Other students will appear here when they join."}
+                ? "Nobody in your series or among your friends matches."
+                : "Your series and your friends will appear here."}
             </p>
           )}
         </div>
@@ -494,6 +501,7 @@ export default function Chat({
                       me={me}
                       room={group}
                       people={directory}
+                      choices={mayPick}
                       added={(rolls) =>
                         setGroups((current) =>
                           current.map((g) =>

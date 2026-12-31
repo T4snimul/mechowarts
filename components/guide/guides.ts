@@ -300,7 +300,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: '[aria-label="Conversations"]',
       title: "Your series is on top",
-      text: "Below it are your groups and everyone you can message.",
+      text: "Below it are your groups, your series and your friends.",
     },
     {
       target: '[data-guide="new-group"]',
@@ -312,7 +312,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: search,
       title: "Find a student",
-      text: "Search by name, roll or school. Only your friends and students who share their profile are here, but everyone is in Chat.",
+      text: "Search by name, roll or school. Only your friends and students who share their profile are here.",
     },
     {
       target: '[data-guide="filters"]',
@@ -518,7 +518,7 @@ const hints: Record<string, string[]> = {
   ],
   Chat: [
     "Make a group for your lab team or project.",
-    "Open a chat with a senior and press Send intro to introduce yourself.",
+    "Message a senior from their card in Students, and press Send intro to introduce yourself.",
   ],
   Profile: [
     "You can share each detail with a different group of people.",

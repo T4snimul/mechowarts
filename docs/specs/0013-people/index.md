@@ -17,7 +17,8 @@ The Students page shows who shares what, with filters. Students of different ser
 - **AC-6**: A profile picture shows only when both genders are known and the same, and always to its owner. This holds for representatives and the administrator too. Pictures of teachers and the albums of Memories are not part of it.
 - **AC-7**: A student sets their gender once. After that only the administrator changes it, in Users.
 - **AC-8**: On the first visit a form asks for the gender, blood group, school, college and their places, hometown, WhatsApp, Facebook, and who can see them. "Do this later" keeps it away for a week. Who saved a profile before is asked only for the gender.
-- **AC-9**: In an empty chat with a senior, a junior sees the intro with their own details, and can send it or change it first. It says "ভাই" or "আপু" by the gender of the senior, and both when that is not known. A line with a missing detail is left out.
+- **AC-9**: In an empty chat with a senior, a junior sees the intro with their own details, and can send it or change it first. It says "ভাই" or "আপু" by the gender of the senior, and both when that is not known. It has their roll, and a line with a missing detail is left out.
+- **AC-11**: Chat lists only students of the same series and friends, also when choosing who is in a group. A conversation that has begun stays in the list. Anybody else can be written to from their card.
 - **AC-10**: On the Teachers page the head of the department is under Head and under their rank.
 
 ## Decision

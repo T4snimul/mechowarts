@@ -29,6 +29,19 @@ vi.mock("@/components/challenges/send-challenge", () => ({
     <button>{["Challenge", ...rolls].join(" ")}</button>
   ),
 }));
+/** Most tests are not about who is listed. */
+const everyone = [
+  "2308001",
+  "2308002",
+  "2308003",
+  "2408001",
+  "2408002",
+  "2408003",
+  "2408004",
+  "2408005",
+  "2408006",
+  "2408007",
+];
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -62,6 +75,7 @@ it("shows who is online and drops the status when refreshing fails", async () =>
       ]}
       initial={initial}
       incomplete={false}
+      contacts={everyone}
     />,
   );
   expect(screen.getByText("Class group · 1 classmate online")).toBeTruthy();
@@ -119,6 +133,7 @@ it("searches by roll, keeps drafts separate and retries a DM without duplicating
       people={[{ roll, name: "Anika", image: null }]}
       initial={initial}
       incomplete={false}
+      contacts={everyone}
     />,
   );
   const field = () => screen.getByRole("textbox", { name: /Message / });
@@ -188,6 +203,7 @@ it("shows a message at once and marks other conversations as unread", async () =
       people={[{ roll, name: "Anika", image: null }]}
       initial={initial}
       incomplete={false}
+      contacts={everyone}
     />,
   );
   await screen.findByText("Are you there?");
@@ -236,6 +252,7 @@ it("opens the series chat from a link, and the list without one", () => {
       people={people}
       initial={{ ...nothing }}
       incomplete={false}
+      contacts={everyone}
       initialThread={initialThread}
     />
   );
@@ -278,6 +295,7 @@ it("counts what others said last week as unread on a new device", () => {
         ],
       }}
       incomplete={false}
+      contacts={everyone}
     />,
   );
   expect(screen.getAllByText("Unread")).toHaveLength(1);
@@ -294,6 +312,7 @@ it("says that a group is not yours instead of opening it empty", () => {
       people={people}
       initial={nothing}
       incomplete={false}
+      contacts={everyone}
       initialThread={lab}
     />,
   );
@@ -311,6 +330,7 @@ it("shows who is in a group, adds a student and leaves", async () => {
       people={people}
       initial={{ ...nothing, groups: [group] }}
       incomplete={false}
+      contacts={everyone}
       initialThread={lab}
     />,
   );
@@ -358,6 +378,7 @@ it("makes links of addresses, also without https", () => {
       people={people}
       initial={{ ...nothing, messages: [message] }}
       incomplete={false}
+      contacts={everyone}
     />,
   );
   expect(
@@ -402,6 +423,7 @@ it("offers a challenge with whoever the conversation is with", () => {
         initial={initial}
         initialThread={thread}
         incomplete={false}
+        contacts={everyone}
         rivals={some}
       />,
     );
@@ -442,7 +464,14 @@ it("asks only for what is new, and for everything after joining a group", async 
       upTo: 2,
     })
     .mockResolvedValue({ ...initial, messages: [], groups: [lab], upTo: 2 });
-  render(<Chat people={[]} initial={initial} incomplete={false} />);
+  render(
+    <Chat
+      people={[]}
+      initial={initial}
+      incomplete={false}
+      contacts={everyone}
+    />,
+  );
   const asked = () => vi.mocked(refreshChat).mock.calls.map(([, had]) => had);
   const again = async (times: number) =>
     waitFor(() => {
@@ -479,8 +508,10 @@ it("offers a junior a message to introduce themselves to a senior", async () => 
       ]}
       initial={initial}
       incomplete={false}
+      contacts={everyone}
       intro={{
         details: {
+          roll: "2408001",
           name: "Tanim",
           series: "24",
           school: "Zilla School, Bogura",
@@ -506,7 +537,7 @@ it("offers a junior a message to introduce themselves to a senior", async () => 
   await screen.findByText("Please send the message again.");
   const [first] = vi.mocked(sendMessage).mock.calls[0];
   expect(first).toMatchObject({ thread: "2308002", expectedRoll: "2408001" });
-  expect(first.body).toContain("আসসালামু আলাইমুম ভাই, আমি Tanim।");
+  expect(first.body).toContain("আসসালামু আলাইকুম ভাই, আমি Tanim।");
   expect(first.body).toContain("আমার স্কুলঃ Zilla School, Bogura");
   expect(box.value).toBe("My draft");
 
@@ -519,4 +550,49 @@ it("offers a junior a message to introduce themselves to a senior", async () => 
   fireEvent.click(screen.getByRole("button", { name: "Change it first" }));
   expect(box.value).toBe("My draft\n" + first.body);
   expect(document.activeElement).toBe(box);
+});
+
+it("lists only their series, friends and conversations that have begun", () => {
+  const preview = {
+    id: 1,
+    sender: "2208001",
+    recipient: "2408001",
+    body: "Hello",
+    createdAt: new Date().toISOString(),
+  };
+  const initial = {
+    groups: [],
+    me: "2408001",
+    messages: [],
+    previews: [preview],
+    more: false,
+    upTo: 0,
+    online: [],
+  };
+  vi.mocked(refreshChat).mockResolvedValue(initial);
+  render(
+    <Chat
+      people={[
+        { roll: "2408002", name: "Classmate", image: null },
+        { roll: "2308002", name: "Friend", image: null },
+        { roll: "2308003", name: "Stranger", image: null },
+        { roll: "2208001", name: "Wrote before", image: null },
+      ]}
+      contacts={["2408002", "2308002"]}
+      initial={initial}
+      incomplete={false}
+    />,
+  );
+  for (const name of [/Classmate/, /Friend/, /Wrote before/])
+    expect(screen.getByRole("button", { name })).toBeTruthy();
+  expect(screen.queryByText("Stranger")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Search by name or roll"), {
+    target: { value: "2308003" },
+  });
+  expect(screen.queryByText("Stranger")).toBeNull();
+  // Nor can they be put into a group.
+  fireEvent.click(screen.getByRole("button", { name: "New group" }));
+  expect(screen.getByText("Classmate")).toBeTruthy();
+  expect(screen.queryByText("Stranger")).toBeNull();
+  expect(screen.queryByText("Wrote before")).toBeNull();
 });

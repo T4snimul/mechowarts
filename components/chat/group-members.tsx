@@ -20,12 +20,15 @@ export default function GroupMembers({
   me,
   room,
   people,
+  choices,
   added,
   left,
 }: {
   me: string;
   room: ChatRoom;
   people: Map<string, Person>;
+  /** Whom this student can add. */
+  choices: Person[];
   added: (rolls: string[]) => void;
   left: () => void;
 }) {
@@ -96,9 +99,7 @@ export default function GroupMembers({
             }}
           >
             <PickPeople
-              people={[...people.values()].filter(
-                (p) => !room.members.includes(p.roll),
-              )}
+              people={choices.filter((p) => !room.members.includes(p.roll))}
               chosen={chosen}
               onChange={setChosen}
             />

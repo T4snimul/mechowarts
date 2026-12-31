@@ -1652,19 +1652,23 @@ async function findReport(
   { lab, labGroup }: UnsavedReport,
 ) {
   const its = { courseId, lab, labGroup };
-  const report = labReports(await loadSemesterDataFromTx(tx, semesterId)).find(
-    (report) => isReportOf(its, report),
-  );
-  if (!report)
-    throw new ActionError("This lab is not in the timetable any more.");
   const rows = await tx
     .select({
       courseId: submissions.courseId,
       lab: submissions.lab,
       labGroup: submissions.labGroup,
+      removed: submissions.removed,
     })
     .from(submissions)
-    .where(and(eq(submissions.courseId, courseId), eq(submissions.lab, lab)));
+    .where(eq(submissions.courseId, courseId));
+  const report = labReports(
+    await loadSemesterDataFromTx(tx, semesterId),
+    rows,
+  ).find((report) => isReportOf(its, report) && report.labGroup === labGroup);
+  if (!report)
+    throw new ActionError(
+      "This lab or its group has changed. Refresh the page.",
+    );
   if (rows.some((row) => isReportOf(row, report)))
     throw changedMeanwhile("Somebody changed this submission meanwhile.");
   return report;
@@ -1792,6 +1796,38 @@ export async function saveSubmissionAction(input: {
       }
       return saved;
     });
+  });
+}
+
+/** Drop only a deletion marker. The timetable supplies the report again. */
+export async function restoreLabReportAction(input: {
+  courseId: string;
+  semesterId: string;
+  seriesCode: string;
+  id: string;
+}): Promise<ActionResult> {
+  return runAction(async (access) => {
+    const { seriesCode, semesterId, courseId, id } = input;
+    requireEditor(access, seriesCode);
+    await getScheduleDb().transaction(async (tx) => {
+      await lockSeries(tx, seriesCode);
+      await getSemesterForEdit(tx, semesterId, seriesCode, null);
+      await getCourseForSemester(tx, courseId, semesterId);
+      const [removed] = await tx
+        .delete(submissions)
+        .where(
+          and(
+            eq(submissions.id, id),
+            eq(submissions.courseId, courseId),
+            eq(submissions.removed, true),
+          ),
+        )
+        .returning({ id: submissions.id });
+      if (!removed)
+        throw changedMeanwhile("Somebody already restored this report.");
+      await bumpSemesterVersion(tx, semesterId);
+    });
+    return undefined;
   });
 }
 

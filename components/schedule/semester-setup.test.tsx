@@ -14,6 +14,9 @@ import ExamActions from "./exam-actions";
 import { buildExamView } from "@/lib/schedule/exam";
 import TopicTracker from "./topic-tracker";
 import {
+  deleteSubmissionAction,
+  saveSubmissionAction,
+  restoreLabReportAction,
   publishSectionAction,
   savePrivateResultAction,
   updateTopicsAction,
@@ -41,6 +44,11 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/schedule/actions", () => ({
   savePrivateResultAction: vi.fn().mockResolvedValue({ ok: true }),
   saveScheduleAction: vi.fn(),
+  deleteSubmissionAction: vi.fn().mockResolvedValue({ ok: true }),
+  saveSubmissionAction: vi
+    .fn()
+    .mockResolvedValue({ ok: true, data: { id: "saved", version: 1 } }),
+  restoreLabReportAction: vi.fn().mockResolvedValue({ ok: true }),
   publishSectionAction: vi.fn().mockResolvedValue({ ok: true }),
   updateTopicsAction: vi.fn().mockResolvedValue({ ok: true }),
   updateCourseAction: vi.fn().mockResolvedValue({ ok: true }),
@@ -743,4 +751,128 @@ it("notes that a semester exam is in a week with classes", async () => {
     target: { value: "2026-12-14" },
   });
   expect(screen.getByText(/Classes are not over yet/)).toBeTruthy();
+});
+
+const labSemester: SemesterData = {
+  ...editable,
+  semester: {
+    ...editable.semester,
+    state: "active",
+    routinePublishedAt: "2026-12-01",
+    firstTeachingDate: weekStart,
+    targetTeachingWeeks: 4,
+  },
+  courses: [{ ...editable.courses[0], type: "lab" }],
+  weeklyMeetings: [
+    { ...editable.weeklyMeetings[0], firstPeriod: 1, periodCount: 3 },
+  ],
+};
+
+it("adds a submission from the selected calendar lab at its start time", async () => {
+  const user = userEvent.setup();
+  render(<ClassRoutineActions data={labSemester} shown={shown} />);
+  await user.click(screen.getByRole("button", { name: /MTE 2205 Sun P1/ }));
+  expect(
+    screen.getByRole("button", { name: "Delete Exp 1 Report" }),
+  ).toBeTruthy();
+  expect(screen.queryByText("Exp 2 Report")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Add submission" }));
+  await user.type(screen.getByLabelText("Title"), "Design report");
+  await user.click(screen.getByRole("button", { name: "Save submission" }));
+  expect(saveSubmissionAction).toHaveBeenCalledWith(
+    expect.objectContaining({
+      courseId: "course",
+      semesterId: "semester",
+      seriesCode: "24",
+      kind: "report",
+      title: "Design report",
+      dueDate: "2026-12-13",
+      dueTime: "08:00",
+    }),
+  );
+});
+
+it("removes and restores the report due in a calendar lab", async () => {
+  const user = userEvent.setup();
+  const next = {
+    ...shown,
+    weekStart: "2026-12-19",
+    date: "2026-12-19",
+    now: Date.parse("2026-12-18T00:00:00Z"),
+  };
+  const view = render(<ClassRoutineActions data={labSemester} shown={next} />);
+  await user.click(screen.getByRole("button", { name: /MTE 2205 Sun P1/ }));
+  await user.click(screen.getByRole("button", { name: "Delete Exp 1 Report" }));
+  await user.click(screen.getByRole("button", { name: "Delete submission" }));
+  const lab = "weekly:meeting:2026-12-13/2026-12-13";
+  expect(deleteSubmissionAction).toHaveBeenCalledWith(
+    expect.objectContaining({ report: { lab, labGroup: null } }),
+  );
+  const removed: SemesterData = {
+    ...labSemester,
+    submissions: [
+      {
+        id: "removed",
+        lab,
+        removed: true,
+        courseId: "course",
+        title: "Exp 1 Report",
+        kind: "report",
+        files: [],
+        dueDate: "2026-12-20",
+        dueTime: "08:00",
+        version: 1,
+        details: null,
+      },
+    ],
+  };
+  view.rerender(<ClassRoutineActions data={removed} shown={next} />);
+  expect(
+    await screen.findByRole("button", { name: "Edit Exp 1 Report" }),
+  ).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: "Edit Exp 2 Report" }),
+  ).toBeNull();
+  await user.click(
+    await screen.findByRole("button", { name: "Restore Exp 1 Report" }),
+  );
+  expect(restoreLabReportAction).toHaveBeenCalledWith({
+    id: "removed",
+    courseId: "course",
+    semesterId: "semester",
+    seriesCode: "24",
+  });
+});
+
+it("edits a standalone deadline without leaving the calendar", async () => {
+  const user = userEvent.setup();
+  const source: SemesterData = {
+    ...labSemester,
+    submissions: [
+      {
+        id: "task",
+        courseId: "course",
+        kind: "project",
+        title: "Circuit design",
+        details: null,
+        files: [],
+        dueDate: weekStart,
+        dueTime: "18:00",
+        version: 2,
+      },
+    ],
+  };
+  render(<ClassRoutineActions data={source} shown={shown} />);
+  await user.click(screen.getByRole("button", { name: /Circuit design/ }));
+  await user.click(screen.getByRole("button", { name: "Edit Circuit design" }));
+  await user.type(screen.getByLabelText("Title"), " review");
+  await user.click(screen.getByRole("button", { name: "Save submission" }));
+  expect(saveSubmissionAction).toHaveBeenCalledWith(
+    expect.objectContaining({
+      id: "task",
+      version: 2,
+      title: "Circuit design review",
+      dueTime: "18:00",
+    }),
+  );
 });

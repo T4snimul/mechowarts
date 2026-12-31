@@ -4,7 +4,7 @@ import {
   occurrenceId,
 } from "@/lib/schedule/attendance";
 import { timeToMinutes } from "@/lib/schedule/dates";
-import { groupsOverlap, type Half } from "@/lib/schedule/groups";
+import { labLabels, groupsOverlap, type Half } from "@/lib/schedule/groups";
 import { entryTimes } from "@/lib/schedule/routine";
 import type {
   LabGroup,
@@ -13,6 +13,26 @@ import type {
   SemesterData,
   Submission,
 } from "@/lib/schedule/types";
+
+/** When a class is, and what the choice of a period calls it. */
+export type ClassTime = {
+  date: string;
+  firstPeriod: number;
+  periodCount: number;
+  name: string;
+};
+
+/** Every class with its periods, so that a deadline can be in one of them. */
+export const classTimes = (data: SemesterData): ClassTime[] =>
+  everyEntry(data).map((entry) => ({
+    date: entry.date,
+    firstPeriod: entry.firstPeriod,
+    periodCount: entry.periodCount,
+    name:
+      (entry.kind === "test" ? "CT: " : "") +
+      entry.courseCode +
+      (entry.labGroup ? ` (${labLabels[entry.labGroup]})` : ""),
+  }));
 
 const halves: Half[] = ["first", "second"];
 
@@ -31,7 +51,13 @@ type LabReport = Submission & {
  * takes the deadline with it. A lab final needs no report, and the last lab has
  * no next one to hand it in.
  */
-export function labReports(data: SemesterData): LabReport[] {
+export function labReports(
+  data: SemesterData,
+  overrides: Pick<
+    SavedSubmission,
+    "courseId" | "lab" | "labGroup" | "removed"
+  >[] = data.submissions ?? [],
+): LabReport[] {
   const { state, routinePublishedAt, testsPublishedAt } = data.semester;
   const courses = data.courses.filter(({ type }) => type === "lab");
   if (state !== "active" || !routinePublishedAt || !courses.length) return [];
@@ -46,6 +72,7 @@ export function labReports(data: SemesterData): LabReport[] {
       (a, b) => a.date.localeCompare(b.date) || a.firstPeriod - b.firstPeriod,
     );
   return courses.flatMap(({ id }) => {
+    const saved = overrides.filter((row) => row.courseId === id && row.lab);
     const [first, second] = halves.map((half) => {
       const own = labs.filter(
         (entry) => entry.courseId === id && groupsOverlap(half, entry.labGroup),
@@ -53,16 +80,26 @@ export function labReports(data: SemesterData): LabReport[] {
       let experiment = 0;
       return own.flatMap((about, index): LabReport[] => {
         if (about.labFinal) return [];
-        experiment++;
         const next = own.at(index + 1);
         if (!next) return [];
         const lab = occurrenceId(about);
+        // Keep a removed report available for restoration without using a number.
+        const number = experiment + 1;
+        if (
+          !saved.some(
+            (row) =>
+              row.removed &&
+              row.lab === lab &&
+              groupsOverlap(row.labGroup, half),
+          )
+        )
+          experiment = number;
         return [
           {
             key: reportKey(lab, half),
             courseId: id,
             kind: "report",
-            title: `Exp ${experiment} Report`,
+            title: `Exp ${number} Report`,
             details: null,
             files: [],
             dueDate: next.date,
@@ -78,6 +115,11 @@ export function labReports(data: SemesterData): LabReport[] {
     // Both halves together have one report, not one each.
     const same = (a: LabReport, b: LabReport) =>
       a.lab === b.lab &&
+      !saved.some(
+        (row) =>
+          row.lab === a.lab &&
+          (row.labGroup === "first" || row.labGroup === "second"),
+      ) &&
       a.title === b.title &&
       a.dueDate === b.dueDate &&
       a.dueTime === b.dueTime;
@@ -101,6 +143,30 @@ export const isReportOf = (
   saved.courseId === report.courseId &&
   groupsOverlap(saved.labGroup, report.labGroup);
 
+function byDeadline(a: Submission, b: Submission) {
+  return (
+    a.dueDate.localeCompare(b.dueDate) ||
+    a.dueTime.localeCompare(b.dueTime) ||
+    a.title.localeCompare(b.title)
+  );
+}
+
+/** Defaults outside the regular list, for editors to manage in advance. */
+export function reportOptions(data: SemesterData, courseId: string, now: Date) {
+  const upcoming: Submission[] = [];
+  const removed: (Submission & { id: string })[] = [];
+  for (const { about, ...report } of labReports(data)) {
+    if (report.courseId !== courseId) continue;
+    const saved = data.submissions?.find((row) => isReportOf(row, report));
+    if (saved?.removed) removed.push({ ...report, id: saved.id });
+    else if (!saved && !finishedBy(about, now)) upcoming.push(report);
+  }
+  return {
+    upcoming: upcoming.sort(byDeadline),
+    removed: removed.sort(byDeadline),
+  };
+}
+
 /** Everything to hand in, the first deadline on top. */
 export function submissionsOf(
   data: SemesterData,
@@ -123,12 +189,17 @@ export function submissionsOf(
     ...saved.flatMap(({ atNextLab, removed, ...row }) => {
       if (removed) return [];
       const report =
-        atNextLab && reports.find((report) => isReportOf(row, report));
+        row.lab && reports.find((report) => isReportOf(row, report));
       return {
         ...row,
         // A report keeps its key once it is saved.
         key: row.lab ? reportKey(row.lab, row.labGroup) : row.id,
-        ...(report && { dueDate: report.dueDate, dueTime: report.dueTime }),
+        // Editing details or attaching a PDF can save a default title.
+        ...(report &&
+          row.kind === "report" &&
+          /^Exp [1-9]\d* Report$/.test(row.title) && { title: report.title }),
+        ...(report &&
+          atNextLab && { dueDate: report.dueDate, dueTime: report.dueTime }),
       };
     }),
     ...reports.flatMap(({ about, ...report }) =>
@@ -154,12 +225,7 @@ export function submissionsOf(
         },
       };
     })
-    .sort(
-      (a, b) =>
-        a.dueDate.localeCompare(b.dueDate) ||
-        a.dueTime.localeCompare(b.dueTime) ||
-        a.title.localeCompare(b.title),
-    );
+    .sort(byDeadline);
 }
 
 /** Whether a deadline is during a class, so that class shows it. */

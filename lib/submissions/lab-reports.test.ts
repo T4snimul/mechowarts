@@ -8,7 +8,7 @@ import type {
   SemesterData,
   WeeklyMeetingView,
 } from "@/lib/schedule/types";
-import { submissionsOf } from "./list";
+import { reportOptions, submissionsOf } from "./list";
 
 vi.mock("server-only", () => ({}));
 
@@ -106,6 +106,32 @@ it("asks for a report once a lab is over, due at the next lab of that half", () 
   ]);
 });
 
+it("separates future and removed defaults from visible work for editors", () => {
+  const source = data({
+    submissions: [saved({ lab: LAB, labGroup: "first", removed: true })],
+  });
+  const now = at("2026-12-15T00:00");
+  const { upcoming, removed } = reportOptions(source, "lab", now);
+  expect(removed).toMatchObject([
+    {
+      id: "row",
+      title: "Exp 1 Report",
+      labGroup: "first",
+      dueDate: "2026-12-19",
+    },
+  ]);
+  expect(upcoming.map(({ title }) => title)).toEqual([
+    "Exp 1 Report",
+    "Exp 2 Report",
+    "Exp 2 Report",
+    "Exp 3 Report",
+  ]);
+  expect(brief(source, now)).toEqual([]);
+  source.submissions = [];
+  expect(brief(source, now)).toEqual(["Exp 1 Report: 2026-12-19 08:00"]);
+  expect(reportOptions(source, "lab", now).removed).toEqual([]);
+});
+
 it("makes one report for a lab that both halves have together", () => {
   const source = data({
     weeklyMeetings: [meeting("a", "lab", { periodCount: 3 })],
@@ -172,12 +198,47 @@ it("asks for no report of a lab final, which still takes the last one", () => {
   );
 });
 
-it("keeps a deleted report away, and only that one", () => {
+it("renumbers only the affected half after removing the first report", () => {
   const source = data({
     submissions: [saved({ lab: LAB, labGroup: "first", removed: true })],
   });
-  expect(brief(source, AFTER_ALL)[0]).toMatch(/^Exp 2 Report/);
+  expect(brief(source, AFTER_ALL)).toEqual([
+    "Exp 1 Report: 2026-12-26 08:00",
+    "Exp 2 Report: 2027-01-02 08:00",
+  ]);
   expect(brief(source, AFTER_ALL, "second")[0]).toMatch(/^Exp 1 Report/);
+});
+
+it("closes gaps in saved default titles and restores their numbers without changing custom titles", () => {
+  const first = saved({
+    lab: LAB,
+    labGroup: "first",
+    title: "Sensor calibration",
+  });
+  const second = saved({
+    id: "second",
+    lab: "weekly:a:2026-12-19/2026-12-19",
+    labGroup: "first",
+    removed: true,
+  });
+  const third = saved({
+    id: "third",
+    lab: "weekly:a:2026-12-26/2026-12-26",
+    labGroup: "first",
+    title: "Exp 3 Report",
+    atNextLab: true,
+  });
+  const source = data({ submissions: [first, second, third] });
+  expect(brief(source, AFTER_ALL)).toEqual([
+    "Sensor calibration: 2026-12-19 08:00",
+    "Exp 2 Report: 2027-01-02 08:00",
+  ]);
+  source.submissions = [first, third];
+  expect(brief(source, AFTER_ALL)).toEqual([
+    "Sensor calibration: 2026-12-19 08:00",
+    "Exp 2 Report: 2026-12-26 08:00",
+    "Exp 3 Report: 2027-01-02 08:00",
+  ]);
 });
 
 const shown: CalendarShown = {

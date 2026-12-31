@@ -18,6 +18,7 @@ import {
   dayNameForDate,
   isSchoolDay,
 } from "@/lib/schedule/dates";
+import CalendarSubmissions from "./calendar-submissions";
 import RoutineGrid from "./routine-grid";
 import ActionError from "./action-error";
 import RoutineEntryDialog from "./routine-entry-dialog";
@@ -52,6 +53,9 @@ export default function ClassRoutineActions({
   const edit = useScheduleEdit(data);
   const [published, setPublished] = useState(false);
   const unsaved = draft.unsaved.length > 0;
+  function manageSubmissions(target: RoutineGridEntry | string) {
+    return <CalendarSubmissions data={data} shown={shown} target={target} />;
+  }
   function restore({ cancelled: id }: RoutineGridEntry) {
     const test = data.classTests.find((test) => test.id === id);
     if (test)
@@ -114,6 +118,7 @@ export default function ClassRoutineActions({
       <div className="min-h-0 flex-1">
         <RoutineGrid
           {...grid}
+          manageSubmissions={unsaved ? undefined : manageSubmissions}
           onVacation={(vacation, originalStart) =>
             setEditor({ vacation, originalStart })
           }
@@ -134,6 +139,17 @@ export default function ClassRoutineActions({
         <RoutineEntryDialog
           data={data}
           initial={editor}
+          submissions={
+            editor.entry &&
+            !editor.entry.cancelled &&
+            (unsaved ? (
+              <p className="text-muted-foreground text-sm">
+                Save or discard timetable changes before managing submissions.
+              </p>
+            ) : (
+              manageSubmissions(editor.entry)
+            ))
+          }
           courseHref={
             editor.entry && grid.courseInfo[editor.entry.courseId]?.href
           }

@@ -27,7 +27,6 @@ import {
 import {
   attendanceStats,
   courseSessions,
-  everyEntry,
   labsAttended,
   ownClasses,
 } from "@/lib/schedule/attendance";
@@ -37,7 +36,6 @@ import { marksIssue, testDate } from "@/lib/schedule/class-tests";
 import { teachingWeekStarts } from "@/lib/schedule/calendar";
 import { getDashboardAccess } from "@/lib/schedule/dashboard-access";
 import { todayInDhaka } from "@/lib/schedule/dates";
-import { labLabels } from "@/lib/schedule/groups";
 import { counted } from "@/lib/schedule/names";
 import { visibleTests } from "@/lib/schedule/overview";
 import { upcomingTests } from "@/lib/schedule/today";
@@ -66,8 +64,11 @@ import {
   studyPlan,
   testLessons,
 } from "@/lib/lessons/study-plan";
-import { submissionsOf } from "@/lib/submissions/list";
-import type { SemesterData } from "@/lib/schedule/types";
+import {
+  classTimes,
+  reportOptions,
+  submissionsOf,
+} from "@/lib/submissions/list";
 import { courseQuestions } from "@/lib/questions/practice";
 import { courseNotes } from "@/lib/notes/data";
 import { vaultReady } from "@/lib/notes/vault";
@@ -79,7 +80,7 @@ import { courseEntries } from "./course-entries";
 import CourseLessons from "./course-lessons";
 import CourseQuestions from "./course-questions";
 import CourseStudy from "./course-study";
-import CourseSubmissions, { type ClassTime } from "./course-submissions";
+import CourseSubmissions from "./course-submissions";
 import CourseTest from "./course-test";
 import CourseTabs from "./course-tabs";
 import ManageTopics from "./manage-topics";
@@ -103,18 +104,6 @@ export type CourseParams = {
   /** A slide to open the course at. The tabs read the rest of the address. */
   slide?: string;
 };
-
-/** Every class with its periods, so that a deadline can be in one of them. */
-const classTimes = (data: SemesterData): ClassTime[] =>
-  everyEntry(data).map((entry) => ({
-    date: entry.date,
-    firstPeriod: entry.firstPeriod,
-    periodCount: entry.periodCount,
-    name:
-      (entry.kind === "test" ? "CT: " : "") +
-      entry.courseCode +
-      (entry.labGroup ? ` (${labLabels[entry.labGroup]})` : ""),
-  }));
 
 /** A longer list of slides starts with its chapters closed. */
 const FEW_SLIDES = 12;
@@ -711,6 +700,11 @@ export default async function CourseResourceView({
                 type={type}
                 weeks={planned ? teachingWeekStarts(planned) : undefined}
                 classes={planned ? classTimes(planned) : undefined}
+                reports={
+                  planned && runs && type === "lab"
+                    ? reportOptions(planned, runs.courseId, now)
+                    : undefined
+                }
                 editor={runs}
                 now={now.getTime()}
               />

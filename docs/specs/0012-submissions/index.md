@@ -19,7 +19,8 @@ The page of a course has a Submissions tab with what students hand in, such as a
 - **AC-6**: When a PDF can't be saved, the submission stays, and only the PDFs that failed are sent again.
 - **AC-7**: Deleting a submission, its course or a draft semester deletes its PDFs. An archived semester can be read and not changed.
 - **AC-8**: Opened in the calendar, a deadline shows what to hand in, with its details and PDFs, and the student's own status: submitted or not. Each student sets it for themselves, there, on Today or on the page of the course, and nobody else sees it. What is submitted leaves Today.
-- **AC-9**: Once a lab is over, its course has a lab report, "Exp 1 Report" for the first lab, due when the next lab of the same half starts. A representative can change or delete it like any other.
+- **AC-9**: Once a lab is over, its course has a lab report, "Exp 1 Report" for the first lab, due when the next lab of the same half starts. Representatives and administrators can edit or remove automatic reports before the lab ends. Saving an edit makes the report visible immediately. Restoring a removed report uses the current timetable and normal release time, without previous edits or PDFs.
+- **AC-10**: Editors can manage submissions from a calendar entry or standalone deadline. A class shows work due during it and the report for that lab. New work defaults to the selected date and time. Save or discard pending timetable changes first.
 
 **Not in it**: students handing in their own work, news in the bell, choosing one half of a series for what somebody adds, and a list for representatives of who submitted what.
 
@@ -31,7 +32,7 @@ The page of a course has a Submissions tab with what students hand in, such as a
 - **Deadlines are in the rows that a series shares**, so they cost no query of their own, and a change raises the version of the semester. That also starts the sync with Google. In Google, an event ends at the deadline and starts 30 minutes before it.
 
 - **The class of a deadline comes from its date and time.** Nothing else is saved, so when that class moves, the deadline stands on its own again.
-- **Lab reports are worked out from the timetable** in `labReports`, and have no row until somebody changes one. So nothing has to run after a lab, a cancelled lab has no report, and a moved lab takes the deadline with it. The numbers count the labs of each half, without the lab final. A report can be due at the lab final. The last lab has no next one, so it has no report: add it by hand.
+- **Lab reports are worked out from the timetable** in `labReports`, and have no row until somebody changes one. So nothing has to run after a lab, a cancelled lab has no report, and a moved lab takes the deadline with it. Each half numbers its remaining reports from 1. Removing or restoring a report renumbers later default titles without changing deadlines or custom titles. A report can be due at the lab final. The last lab has no next one, so it has no report: add it by hand.
 - **Always read them with `submissionsOf`.** `data.submissions` has only the rows, also those that keep a deleted report away.
 - **Google has "+ Lab report" on every lab from the second one on**, also those still to come, because a sync only runs when the semester changes.
 

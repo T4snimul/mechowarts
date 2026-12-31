@@ -22,6 +22,7 @@ import {
   useState,
   type CSSProperties,
   type DragEvent,
+  type ReactNode,
 } from "react";
 
 import { PERIOD_SLOTS } from "@/constants";
@@ -215,7 +216,9 @@ export default function RoutineGrid({
   onVacation,
   onAdd,
   onRestore,
+  manageSubmissions,
 }: GridData & {
+  manageSubmissions?: (target: RoutineGridEntry | string) => ReactNode;
   onVacation?: (vacation: Vacation, originalStart: string) => void;
   /** `from` is what was pressed, so that the keyboard can go back to it. */
   onEdit?: (entry: RoutineGridEntry, from?: HTMLElement | null) => void;
@@ -938,18 +941,23 @@ export default function RoutineGrid({
                   <p className="break-words">{detail.topics}</p>
                 )}
             </div>
-            {dueOn(detail).map((deadline) => (
-              <section
-                key={deadline.key}
-                className="border-line space-y-2 border-t pt-4"
-              >
-                <h3 className="text-section wrap-anywhere">{deadline.title}</h3>
-                <p className="text-muted-foreground text-sm">
-                  {deadline.kind} · Due {formatTime12(deadline.time)}
-                </p>
-                <SubmissionDetails submission={deadline} />
-              </section>
-            ))}
+            {(!detail.cancelled && manageSubmissions
+              ? manageSubmissions(detail)
+              : null) ??
+              dueOn(detail).map((deadline) => (
+                <section
+                  key={deadline.key}
+                  className="border-line space-y-2 border-t pt-4"
+                >
+                  <h3 className="text-section wrap-anywhere">
+                    {deadline.title}
+                  </h3>
+                  <p className="text-muted-foreground text-sm">
+                    {deadline.kind} · Due {formatTime12(deadline.time)}
+                  </p>
+                  <SubmissionDetails submission={deadline} />
+                </section>
+              ))}
             {today && courseInfo[detail.courseId] && (
               <CourseDetails
                 entry={detail}
@@ -997,7 +1005,9 @@ export default function RoutineGrid({
                   .join(" · ")}
               </DialogDescription>
             </div>
-            <SubmissionDetails submission={openDeadline} />
+            {manageSubmissions?.(openDeadline.key) ?? (
+              <SubmissionDetails submission={openDeadline} />
+            )}
             <DialogFooter>
               <Button asChild variant="outline" className="max-sm:w-full">
                 <WarmLink cold href={openDeadline.href}>

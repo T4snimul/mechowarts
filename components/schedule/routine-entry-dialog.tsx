@@ -4,7 +4,7 @@ import ConfirmAction from "@/components/shared/confirm-action";
 import CalendarEntryLink from "./calendar-entry-link";
 import CancelTest from "./cancel-test";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { BookOpen } from "lucide-react";
 
@@ -107,6 +107,7 @@ type Props = {
     /** What was pressed, when that is no longer what has the focus. */
     from?: HTMLElement | null;
   };
+  submissions?: ReactNode;
   weeklyOnly?: boolean;
   /** The page of the course of the entry. */
   courseHref?: string;
@@ -184,6 +185,7 @@ export default function RoutineEntryDialog(props: Props) {
             </Link>
           )}
         </DialogHeader>
+        {props.submissions}
         {!entry && !props.initial.courseId && !props.initial.vacation ? (
           <Tabs
             value={template}

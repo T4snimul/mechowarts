@@ -4,6 +4,7 @@ import {
   changeCourseBookAction,
   deleteLectureSlideAction,
   deleteSubmissionAction,
+  restoreLabReportAction,
   placeStudentAction,
   publishSectionAction,
   removeRoleAction,
@@ -234,6 +235,7 @@ it("limits content managers to slides, books and topics in their series", async 
       removeFiles: [],
     }),
     deleteSubmissionAction({ ...target, id: "s" }),
+    restoreLabReportAction({ ...target, id: "s" }),
   ]);
   for (const result of denied)
     expect(result.error).toMatch(/for your assigned series/);

@@ -29,6 +29,7 @@ import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import {
   deleteSubmissionAction,
+  restoreLabReportAction,
   saveSubmissionAction,
 } from "@/lib/schedule/actions";
 import {
@@ -56,6 +57,7 @@ import {
   submissionKinds,
   UPLOAD_HEADER,
 } from "@/lib/submissions/words";
+import type { ClassTime, reportOptions } from "@/lib/submissions/list";
 import { cn } from "@/lib/utils";
 import ActionError from "./action-error";
 import { ResourceSection } from "./resource-section";
@@ -64,14 +66,6 @@ import TheirVersion from "./their-version";
 import { useScheduleAction } from "./use-schedule-action";
 
 type Editor = { courseId: string; semesterId: string; seriesCode: string };
-/** When a class is, and what the choice of a period calls it. */
-export type ClassTime = {
-  date: string;
-  firstPeriod: number;
-  periodCount: number;
-  name: string;
-};
-
 /** What tells the server which one it is. A report may have no id yet. */
 const target = ({ id, lab, labGroup }: Submission) =>
   !id && lab ? { report: { lab, labGroup: labGroup ?? null } } : { id };
@@ -82,6 +76,8 @@ const dueLabel = ({ dueDate, dueTime }: Submission) =>
 /** What the students of a course hand in, and until when. */
 export default function CourseSubmissions({
   submissions,
+  reports,
+  defaultDeadline,
   type,
   weeks = [],
   classes = [],
@@ -89,6 +85,8 @@ export default function CourseSubmissions({
   now,
 }: {
   submissions: Submission[];
+  reports?: ReturnType<typeof reportOptions>;
+  defaultDeadline?: { date: string; time: string };
   type: CourseType;
   /** The first day of each teaching week, for the editor. */
   weeks?: string[];
@@ -111,8 +109,12 @@ export default function CourseSubmissions({
   }, [wanted]);
   const end = ({ dueDate, dueTime }: Submission) =>
     utcMilliseconds(dueDate, dueTime);
-  const ahead = submissions.filter((submission) => end(submission) > now);
-  const over = submissions.filter((submission) => end(submission) <= now);
+  const ahead = defaultDeadline
+    ? submissions
+    : submissions.filter((submission) => end(submission) > now);
+  const over = defaultDeadline
+    ? []
+    : submissions.filter((submission) => end(submission) <= now);
   const row = (submission: Submission) => {
     const { key, id = key, kind, title, dueDate, labGroup } = submission;
     const at = end(submission);
@@ -150,7 +152,7 @@ export default function CourseSubmissions({
             </Button>
             <ConfirmAction
               title="Delete this submission?"
-              description={`“${title}” and its PDFs will be deleted for everyone, also from the calendar.`}
+              description={`“${title}”${labGroup ? " for " + labLabels[labGroup] : ""} due ${dueLabel(submission)} and its PDFs will be deleted for everyone, also from the calendar.`}
               confirm="Delete submission"
               onConfirm={() =>
                 void action.run(() =>
@@ -182,7 +184,10 @@ export default function CourseSubmissions({
   return (
     <ResourceSection
       kind="submission"
-      count={submissions.length}
+      count={
+        submissions.length +
+        (defaultDeadline ? (reports?.upcoming.length ?? 0) : 0)
+      }
       onAdd={
         editor
           ? () => {
@@ -195,7 +200,7 @@ export default function CourseSubmissions({
       <ActionError error={action.error} />
       {ahead.length ? (
         list(ahead)
-      ) : (
+      ) : defaultDeadline ? null : (
         <p className="text-muted-foreground text-base">
           {over.length
             ? "Nothing to hand in right now."
@@ -204,6 +209,74 @@ export default function CourseSubmissions({
               : "Nothing to hand in yet. Assignments and their deadlines will appear here."}
         </p>
       )}
+      {editor &&
+        reports &&
+        (reports.upcoming.length > 0 || reports.removed.length > 0) && (
+          <details className="group" open={!!defaultDeadline}>
+            <summary className="text-action flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold [&::-webkit-details-marker]:hidden">
+              Manage automatic lab reports
+              <ChevronDown
+                aria-hidden
+                className="size-5 transition-transform group-open:rotate-180"
+              />
+            </summary>
+            <p className="text-muted-foreground mb-3 text-sm">
+              Each lab gets a report when it ends, due at the next lab for that
+              group. Editing a future report makes it visible immediately.
+            </p>
+            {reports.upcoming.length > 0 && list(reports.upcoming)}
+            {reports.removed.length > 0 && (
+              <>
+                <h3 className="mt-4 font-semibold">Removed reports</h3>
+                <p className="text-muted-foreground text-sm">
+                  Restore the default report and deadline without previous edits
+                  or PDFs.
+                </p>
+                <ul className="divide-line divide-y">
+                  {reports.removed.map((report) => (
+                    <li
+                      key={report.key}
+                      className="flex items-center justify-between gap-4 py-3"
+                    >
+                      <div>
+                        <p className="font-semibold">
+                          {report.title}
+                          {report.labGroup &&
+                            " · " + labLabels[report.labGroup]}
+                        </p>
+                        <p className="text-muted-foreground text-sm">
+                          Due {dueLabel(report)}
+                        </p>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={action.pending}
+                        aria-label={
+                          "Restore " +
+                          report.title +
+                          (report.labGroup
+                            ? " for " + labLabels[report.labGroup]
+                            : "")
+                        }
+                        onClick={() =>
+                          void action.run(() =>
+                            restoreLabReportAction({
+                              ...editor,
+                              id: report.id,
+                            }),
+                          )
+                        }
+                      >
+                        Restore
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </details>
+        )}
       {over.length > 0 && (
         <details className="group" open={over.some(({ id }) => id === wanted)}>
           <summary className="text-muted-foreground hover:text-ink flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-base [&::-webkit-details-marker]:hidden">
@@ -221,8 +294,11 @@ export default function CourseSubmissions({
       {editor && editing && (
         <SubmissionEditor
           editor={editor}
+          defaultDeadline={defaultDeadline}
           submission={editing === "new" ? undefined : editing}
-          submissions={submissions}
+          submissions={
+            reports ? [...submissions, ...reports.upcoming] : submissions
+          }
           weeks={weeks}
           classes={classes}
           kind={type === "lab" ? "report" : "assignment"}
@@ -367,6 +443,7 @@ function Deadline({
 
 function SubmissionEditor({
   editor,
+  defaultDeadline,
   submission,
   submissions,
   weeks,
@@ -375,6 +452,7 @@ function SubmissionEditor({
   close,
 }: {
   editor: Editor;
+  defaultDeadline?: { date: string; time: string };
   submission?: Submission;
   /** As the page has them now. Somebody else may have changed this one. */
   submissions: Submission[];
@@ -527,8 +605,8 @@ function SubmissionEditor({
           <Deadline
             weeks={weeks}
             classes={classes}
-            dueDate={submission?.dueDate ?? ""}
-            dueTime={submission?.dueTime ?? "23:59"}
+            dueDate={submission?.dueDate ?? defaultDeadline?.date ?? ""}
+            dueTime={submission?.dueTime ?? defaultDeadline?.time ?? "23:59"}
           />
           <div className="grid gap-1.5">
             <Label htmlFor="submission-details">Details (optional)</Label>

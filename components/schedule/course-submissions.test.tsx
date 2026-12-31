@@ -4,6 +4,7 @@ import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   deleteSubmissionAction,
+  restoreLabReportAction,
   saveSubmissionAction,
 } from "@/lib/schedule/actions";
 import { choose } from "@/test/choose";
@@ -23,6 +24,7 @@ vi.mock("@/lib/submissions/mark-action", () => ({
 }));
 vi.mock("@/lib/schedule/actions", () => ({
   deleteSubmissionAction: vi.fn(),
+  restoreLabReportAction: vi.fn(),
   saveSubmissionAction: vi.fn(),
 }));
 const send = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
@@ -306,6 +308,38 @@ it("changes and deletes the report of a lab that has no row yet", async () => {
       report: { lab, labGroup },
     }),
   );
+});
+
+it("lets an editor restore a removed default alongside future reports", async () => {
+  const user = userEvent.setup();
+  vi.mocked(restoreLabReportAction).mockResolvedValueOnce({ ok: true });
+  const reports = {
+    upcoming: [report],
+    removed: [
+      { ...report, id: "removed", key: "other", title: "Exp 2 Report" },
+    ],
+  };
+  render(
+    <CourseSubmissions
+      submissions={[]}
+      type="lab"
+      editor={editor}
+      now={now}
+      reports={reports}
+    />,
+  );
+  await user.click(screen.getByText("Manage automatic lab reports"));
+  expect(
+    screen.getByRole("button", { name: "Delete Exp 1 Report" }),
+  ).toBeTruthy();
+  await user.click(
+    screen.getByRole("button", { name: /Restore Exp 2 Report/ }),
+  );
+  expect(restoreLabReportAction).toHaveBeenCalledWith({
+    ...editor,
+    id: "removed",
+  });
+  await waitFor(() => expect(refresh).toHaveBeenCalled());
 });
 
 it("lets a student say that they handed it in", async () => {

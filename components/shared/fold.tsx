@@ -104,7 +104,8 @@ export function FoldHeader({
   return (
     <div
       className={cn(
-        "group/fold bg-sheet sticky top-0 isolate z-20 -my-1 flex min-h-11 items-center justify-between gap-x-4",
+        // Offset the dashboard scroll container's pt-6.
+        "group/fold bg-sheet sticky -top-6 isolate z-20 -my-1 flex min-h-11 items-center justify-between gap-x-4",
         phones && "lg:min-h-8",
         className,
       )}

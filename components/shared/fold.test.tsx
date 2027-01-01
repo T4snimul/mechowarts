@@ -76,8 +76,9 @@ it("keeps each header stuck to the top on the surface of its part", () => {
   );
   const header = (name: string) => button(name).parentElement;
   expect(header("Settings")?.className).toContain("sticky");
-  expect(header("Settings")?.className).toContain("top-0");
+  expect(header("Settings")?.className).toContain("-top-6");
   expect(header("Settings")?.className).toContain("bg-sheet");
+  expect(header("Theory")?.className).toContain("-top-6");
   expect(header("Theory")?.className).toContain("bg-page");
   expect(header("Theory")?.className).not.toContain("bg-sheet");
 });

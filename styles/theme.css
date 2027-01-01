@@ -609,13 +609,19 @@
       display: none;
     }
   }
+  /* Beside tools there is only room for its icon. */
+  &[data-side="tools"]:has(.page-toolbar :is(button, a, input)) .bar-find {
+    flex: none;
+    width: 2.75rem;
+  }
   @media (max-width: 39.99rem) {
     &[data-side="tools"]:has(.page-toolbar :is(button, a, input)) {
       padding-right: 0.5rem;
     }
   }
   @media (max-width: 47.99rem) {
-    &[data-side="tools"]:has(.page-toolbar :is(button, a, input)) .bar-account {
+    &[data-side="tools"]:has(.page-toolbar :is(button, a, input))
+      :is(.bar-account, .bar-find) {
       display: none;
     }
     &[data-side="tools"]:has([data-unread]) .bar-unread {

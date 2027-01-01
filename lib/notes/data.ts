@@ -124,6 +124,54 @@ export type NoteRow = NonNullable<
   Awaited<ReturnType<typeof courseNotes>>
 >[number];
 
+/**
+ * The names of the notes of some courses, for a search. It has the same ones as
+ * the pages of the courses, except what was bought from somebody who left.
+ */
+export async function courseNoteTitles(
+  access: ScheduleAccess,
+  codes: string[],
+  { people, incomplete }: Awaited<ReturnType<typeof studentDirectory>>,
+) {
+  if (!codes.length) return [];
+  const roll = rollOf(access);
+  const rows = await getScheduleDb()
+    .select({
+      id: notes.id,
+      courseCode: notes.courseCode,
+      title: notes.title,
+      topics: notes.topics,
+      price: notes.price,
+      roll: notes.roll,
+    })
+    .from(notes)
+    .where(
+      and(
+        inArray(notes.courseCode, codes),
+        or(eq(notes.state, "published"), eq(notes.roll, roll)),
+      ),
+    )
+    .orderBy(desc(notes.createdAt))
+    .limit(MOST);
+  const here = new Set(people.map((person) => person.roll));
+  return rows
+    .filter(
+      (row) =>
+        row.price === null ||
+        row.roll === roll ||
+        incomplete ||
+        here.has(row.roll) ||
+        access.isAdmin ||
+        access.readsAll,
+    )
+    .map(({ id, courseCode, title, topics }) => ({
+      id,
+      courseCode,
+      title,
+      topics,
+    }));
+}
+
 /** The note, if this person may know about it, and what they may do. */
 export async function noteAccess(access: ScheduleAccess, id: string) {
   if (!z.uuid().safeParse(id).success) return null;

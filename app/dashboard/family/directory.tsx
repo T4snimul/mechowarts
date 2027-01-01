@@ -3,7 +3,12 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, ListFilter, Search, SlidersHorizontal } from "lucide-react";
+import {
+  ArrowLeft,
+  ListFilter,
+  SlidersHorizontal,
+  UserSearch,
+} from "lucide-react";
 import Choice from "@/components/shared/choice";
 import FoldSection, { FoldAll } from "@/components/shared/fold";
 import { foldName } from "@/components/shared/fold-cookie";
@@ -78,7 +83,8 @@ export default function Directory<M extends Member>({
   children?: (found: M[]) => ReactNode;
 }) {
   const params = useSearchParams();
-  const [query, setQuery] = useState(params?.get("q") ?? "");
+  const asked = params?.get("q") ?? "";
+  const [query, setQuery] = useState(asked);
   const [sorted, setSorted] = useState(params?.get("sort") === orderBy);
   const [groupFacet, ...others] = facets ?? [];
   const [only, setOnly] = useState(
@@ -90,6 +96,20 @@ export default function Directory<M extends Member>({
   const [unfolded, setUnfolded] = useState(false);
   const [searching, setSearching] = useState(!!query || sorted);
   const [filtering, setFiltering] = useState(false);
+  /** What the address asked for last, and what was written into it here. */
+  const [seen, setSeen] = useState(asked);
+  const [written, setWritten] = useState(asked);
+  if (asked !== seen) {
+    setSeen(asked);
+    // "Go to" looks for somebody while this page is open.
+    if (asked !== written) {
+      setWritten(asked);
+      setQuery(asked);
+      setSearching(!!asked || sorted);
+      setOnly("");
+      setChosen({});
+    }
+  }
   const opener = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
@@ -135,12 +155,14 @@ export default function Directory<M extends Member>({
         if (answer) next.set(key, answer);
       }
       const search = next.size ? "?" + next : "";
-      if (search !== window.location.search)
+      if (search !== window.location.search) {
+        setWritten(query.trim());
         window.history.replaceState(
           null,
           "",
           window.location.pathname + search,
         );
+      }
     }, 300);
     return () => clearTimeout(timer);
   }, [query, sorted, orderBy, inAddress]);
@@ -226,7 +248,7 @@ export default function Directory<M extends Member>({
             input.current?.focus();
           }}
         >
-          <Search className="size-5" aria-hidden />
+          <UserSearch className="size-5" aria-hidden />
         </Button>
         <form
           role="search"

@@ -70,7 +70,7 @@ export default function DashboardSidebar({
   quick: QuickProps;
   collapsed: boolean;
   onToggleCollapse: () => void;
-  onGoTo: () => void;
+  onGoTo: (from: HTMLElement) => void;
   onReachGoTo: () => void;
 }) {
   const [yours, setYours] = useState(false);
@@ -179,7 +179,7 @@ export default function DashboardSidebar({
         <div className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
           <div className="mb-2">
             <GoToButton
-              narrow={collapsed}
+              look={collapsed ? "narrow" : "side"}
               onOpen={onGoTo}
               onReach={onReachGoTo}
             />

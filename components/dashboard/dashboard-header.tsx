@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeftRight,
   ChevronDown,
@@ -35,7 +35,7 @@ import YouMenu from "./you-menu";
 
 /**
  * On phones and tablets, the same bar on every page: the name of the page, which
- * opens the other pages of its place, then chat, notifications and the
+ * opens the other pages of its place, then "Go to", chat, notifications and the
  * student's picture. The sidebar has all of that on wide screens, so there the
  * bar only appears for the tools of a page: a search with its filters, or the
  * `Toolbar` of a full width page such as the calendar. A phone has no room for
@@ -73,14 +73,13 @@ export default function DashboardHeader({
   navigating: boolean;
   onNavigate: (href: string) => void;
   /** Opens "Go to". Afterwards the focus is on what is given here. */
-  onGoTo: (from: HTMLElement | null) => void;
+  onGoTo: (from: HTMLElement) => void;
   onReachGoTo: () => void;
 }) {
   const [open, setOpen] = useState(false);
   // It stays as the student left it while they move between pages.
   const [toolsFirst, setToolsFirst] = useState(true);
   const [yours, setYours] = useState(false);
-  const picture = useRef<HTMLButtonElement>(null);
   const chat = place?.href === "/dashboard/chat";
   const own = place === profilePlace;
   const tabs = place ? openTabs(place, can, guest) : [];
@@ -121,7 +120,7 @@ export default function DashboardHeader({
           className="bar-unread bg-action ring-sheet absolute top-1 right-1 size-3 rounded-full ring-2"
         />
       </Button>
-      <div className="bar-pages flex min-w-0 flex-1 self-stretch lg:hidden">
+      <div className="bar-pages flex min-w-0 self-stretch lg:hidden">
         {place && tabs.length > 1 ? (
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
@@ -155,9 +154,12 @@ export default function DashboardHeader({
             </PopoverContent>
           </Popover>
         ) : (
-          <p className="text-section text-ink self-center truncate">{title}</p>
+          <p className="text-section text-ink self-center truncate pr-2">
+            {title}
+          </p>
         )}
       </div>
+      <GoToButton look="bar" onOpen={onGoTo} onReach={onReachGoTo} />
       <TopBarToolsSlot hidden={navigating} />
       <div
         hidden={guest}
@@ -192,7 +194,6 @@ export default function DashboardHeader({
         <Popover open={yours} onOpenChange={setYours}>
           <PopoverTrigger asChild>
             <button
-              ref={picture}
               type="button"
               data-guide="you"
               aria-label="Your profile and stats"
@@ -225,13 +226,6 @@ export default function DashboardHeader({
               </span>
               <span className="text-action shrink-0 text-sm">Profile</span>
             </WarmLink>
-            <GoToButton
-              onOpen={() => {
-                setYours(false);
-                onGoTo(picture.current);
-              }}
-              onReach={onReachGoTo}
-            />
             {manage.length > 0 && (
               <WarmLink
                 href={manage[0].href}

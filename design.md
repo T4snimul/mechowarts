@@ -118,14 +118,19 @@ Five places, with the same names everywhere. A sidebar on desktop and a bar at t
 
 **Manage** is a sixth place, below the five, only for those who run a series, its content or the app: Semesters, Users, Questions, Course teachers and Payments. Each person sees only the pages they may open. Phones have it behind the student's picture. Every page for running the app goes there, never into Profile or beside the pages of students.
 
-Chat and the notifications follow in the sidebar. At its foot are your picture, your name and two numbers, which open Profile, and a gear. On phones Chat, the bell and your picture with your level are at the right end of the top bar, and the picture opens the same as the gear.
+Chat and the notifications follow in the sidebar. At its foot are your picture, your name and two numbers, which open Profile, and a gear. On phones Go to, Chat, the bell and your picture with your level are at the right end of the top bar, and the picture opens the same as the gear.
 
 - **The gear** holds your stats, the quick switches and Sign out. It looks `selected` while admin editing is on.
 - **Your stats** are only your level until you choose more with the sliders, such as league, CGPA and focus time. The first two stand under your name. The choice stays on the device. The list is `components/dashboard/stat-choice.ts`, and only holds what is loaded anyway.
 - **Quick switches** are dark mode for everyone and admin editing for the administrator.
 - **Top bar:** phones and tablets always have it, with the name of the open page on the left. On desktop it only appears when a page puts tools in it: the search and filters of people in Family, or the `Toolbar` of a full width page.
 - There is never a second bar. On a phone the tools of a full width page take the place of its name. One icon without a border, at the left end, switches between the two, with a dot when something is unread. The tools come first, and it stays as the student left it.
-- **Go to** jumps to a page or a course of the running semester by its name. It is a quiet row above the places in the sidebar, and behind the student's picture on phones. Ctrl K opens it anywhere, but never over a running test or another dialog. It finds only what is in `places.ts` and the student's courses. What is inside a page has the search of that page.
+- **Go to** finds what a student needs every day by its name: lessons, courses, syllabus topics, slides, books, notes, class tests, deadlines, people and pages. It is a row above the places in the sidebar. On phones and tablets it is a field in the top bar of every page, between the name of the page and Chat, and only its icon where there is no room. The tools of a full width page take its place too. Ctrl K opens it anywhere, but never over a running test or another dialog.
+  - Before anything is typed it shows what is next today, the last four things opened from it, the courses and the pages. What was opened stays on the device, and one press clears it.
+  - While typing, the group with the best find is on top. Each group shows four, and the rest after one more press. What is from this semester comes before the same from another one.
+  - A sum or a unit, such as "sin(30) * 12" or "5 MPa to psi", gets its answer on top, and a press copies it. Angles are in degrees.
+  - The last two rows look for the same words in the questions and the students. Those are too many to load here.
+  - The server lists what can be found in `lib/go-to/data.ts`. Only name a student there whom Chat lists too.
 - When the sidebar is collapsed, the logo opens it again. Until then the pages of a place are only on its own pages and in Go to.
 - Nothing waits under More. Every page of a place is in the sidebar, and on phones in the menu that the name of the open page opens, each with a line that says what it is for. There is no third level of menu. Put the page students use most first.
 - A place has at most eight pages. Before a ninth, make it a part of a page that is there.

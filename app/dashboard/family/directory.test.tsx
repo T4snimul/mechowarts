@@ -53,6 +53,18 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it("looks for somebody else once the address asks for them", () => {
+  const { rerender } = render(directory);
+  expect(names()).toHaveLength(3);
+  params.value = "q=Rafid";
+  rerender(cloneElement(directory));
+  expect(names()).toEqual(["Rafid"]);
+  // What is typed here stays, although the address is a little behind.
+  search("Anika");
+  rerender(cloneElement(directory));
+  expect(names()).toEqual(["Anika"]);
+});
+
 it("filters while typing, by name or any shared detail", () => {
   render(directory);
   expect(names()).toEqual(["Anika", "Rafid", "Zubayer"]);

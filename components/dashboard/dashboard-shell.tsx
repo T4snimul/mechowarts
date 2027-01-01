@@ -22,7 +22,7 @@ import type { ColoursId } from "@/lib/donations/colours";
 import { cn } from "@/lib/utils";
 import DashboardHeader from "./dashboard-header";
 import DashboardSidebar, { TabBar } from "./dashboard-sidebar";
-import { loadCourses } from "./go-to-courses";
+import { loadIndex } from "./go-to-index";
 import GuestBar from "./guest-bar";
 import type { StatsPromise } from "./own-stats";
 import { locate, type Can } from "./places";
@@ -123,11 +123,10 @@ export default function DashboardShell({
     finder.current = from ?? (active instanceof HTMLElement ? active : null);
     setFinding(true);
   }, []);
-  const openFromSidebar = useCallback(() => openGoTo(), [openGoTo]);
   const reachGoTo = useCallback(() => {
     void loadGoTo();
     // It says so itself when they can't be loaded.
-    if (!guest) loadCourses().catch(() => {});
+    if (!guest) loadIndex().catch(() => {});
   }, [guest]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -175,7 +174,7 @@ export default function DashboardShell({
         guest={guest}
         collapsed={collapsed}
         onToggleCollapse={toggleCollapse}
-        onGoTo={openFromSidebar}
+        onGoTo={openGoTo}
         onReachGoTo={reachGoTo}
       />
       <TopBarProvider>
@@ -232,6 +231,7 @@ export default function DashboardShell({
           open={finding}
           onOpenChange={setFinding}
           returnTo={finder}
+          who={profile?.id ?? "guest"}
           place={place}
           tab={tab}
           params={params}

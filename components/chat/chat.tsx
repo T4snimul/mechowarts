@@ -662,7 +662,7 @@ function TextBubble({
     <Bubble align={align} variant={mine ? "default" : "outline"}>
       <BubbleContent
         className={cn(
-          "rounded-2xl px-3 py-2 wrap-anywhere whitespace-pre-wrap",
+          "rounded-xl px-3 py-2 wrap-anywhere whitespace-pre-wrap",
           mine ? "rounded-br-sm" : "rounded-bl-sm",
         )}
       >

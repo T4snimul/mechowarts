@@ -90,7 +90,7 @@ export default async function SemesterPage({
     semester: data?.semester.id ?? "",
   });
   return (
-    <div className="mx-auto flex max-w-[70rem] flex-col gap-8">
+    <div className="page-width flex flex-col gap-8">
       <PageHeader
         title={
           selectedSeries +

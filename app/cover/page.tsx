@@ -17,7 +17,7 @@ export const metadata = publicPage(title, description, "/cover");
 export default function OpenCoverPage() {
   return (
     <div className="bg-page min-h-dvh">
-      <div className="mx-auto flex max-w-[70rem] flex-col gap-8 px-[18px] py-6 sm:px-[30px]">
+      <div className="page-width flex flex-col gap-8 px-[18px] py-6 sm:px-[30px]">
         <nav
           aria-label="Mechowarts"
           className="flex items-center justify-between gap-4"

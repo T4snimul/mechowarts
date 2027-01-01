@@ -179,7 +179,7 @@ it("shows the admin pages only to people who can open them", async () => {
   await user.keyboard("{Control>}k{/Control}");
   await dialog();
   expect(screen.queryByRole("option", { name: /Course teachers/ })).toBeNull();
-  expect(screen.getByRole("option", { name: /My profile/ })).toBeTruthy();
+  expect(screen.getByRole("option", { name: /^Profile/ })).toBeTruthy();
   cleanup();
   const manager = show({
     can: { managers: true, content: false, admin: false },
@@ -196,7 +196,7 @@ it("only offers guests what is open to them, and asks for no courses", async () 
   await dialog();
   const found = options().join();
   expect(found).toContain("Theories");
-  for (const closed of ["Chat", "Students", "Question bank", "My profile"])
+  for (const closed of ["Chat", "Students", "Question bank", "Profile"])
     expect(found).not.toContain(closed);
   expect(asked).not.toHaveBeenCalled();
 });

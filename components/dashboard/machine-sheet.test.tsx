@@ -52,7 +52,7 @@ it("counts labs for a sessional", () => {
   expect(screen.queryByRole("link")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: /See all 2 parts/ }));
   expect(screen.getAllByRole("link")[1].textContent).toContain("2 of 7 labs");
-  fireEvent.click(screen.getByRole("button", { name: /Hide the parts/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Hide the list/ }));
   expect(screen.queryByRole("link")).toBeNull();
 });
 

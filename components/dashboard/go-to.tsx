@@ -23,9 +23,12 @@ import type { OwnCourse } from "@/lib/schedule/own-courses";
 import { loadCourses } from "./go-to-courses";
 import {
   chat,
+  managePlace,
+  openTabs,
   places,
   profilePlace,
   tabHref,
+  type Can,
   type Place,
   type Tab,
 } from "./places";
@@ -35,28 +38,27 @@ type Props = {
   place: Place | undefined;
   tab: Tab | undefined;
   params: URLSearchParams;
-  can: Record<NonNullable<Tab["only"]>, boolean>;
+  can: Can;
   guest: boolean;
   onNavigate: (href: string) => void;
 };
 
 /** Every page this student may open, in the order of the menu. */
 function pagesFor({ place: here, params, can, guest }: Props) {
-  return [...places, profilePlace, chat].flatMap((place) => {
-    const tabs: Tab[] = place.tabs.length ? place.tabs : [place];
-    return tabs
-      .filter(
-        ({ only, href }) =>
-          (!only || can[only]) && (!guest || openToGuests(href)),
-      )
-      .map((tab) => ({
-        title: tab.label,
-        detail: tab.more ?? (tab.label === place.label ? "" : place.label),
-        // The series and semester stay, as they do between tabs.
-        href: tabHref(place, tab, place === here ? params : NOTHING),
-        words: place.label,
-        board: !!tab.board,
-      }));
+  return [...places, managePlace, profilePlace, chat].flatMap((place) => {
+    const tabs: Tab[] = place.tabs.length
+      ? openTabs(place, can, guest)
+      : guest && !openToGuests(place.href)
+        ? []
+        : [place];
+    return tabs.map((tab) => ({
+      title: tab.label,
+      detail: tab.about ?? (tab.label === place.label ? "" : place.label),
+      // The series and semester stay, as they do between tabs.
+      href: tabHref(place, tab, place === here ? params : NOTHING),
+      words: place.label,
+      board: !!tab.board,
+    }));
   });
 }
 const NOTHING = new URLSearchParams();

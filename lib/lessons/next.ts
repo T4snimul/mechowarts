@@ -13,6 +13,7 @@ export type LessonToLearn = {
   href: string;
   title: string;
   course: string;
+  code: string;
   /** Why it is here, such as "Class tomorrow". */
   why?: string;
   minutes: number;
@@ -78,6 +79,7 @@ export function lessonsToLearn({
     href: courseHref(course) + "&lesson=" + lesson.id,
     title: lesson.title,
     course: course.title,
+    code: course.code,
     why: soon && soon.kind + " " + formatDayPhrase(today, soon.date),
     minutes: Math.max(1, Math.round(lesson.track.seconds / 60)),
     done: steps.get(lesson.id)?.length ?? 0,

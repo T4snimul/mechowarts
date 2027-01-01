@@ -117,7 +117,7 @@ export default function QuestionBank({
   const levels = new Map(courses.map(({ code, level }) => [code, level]));
 
   return (
-    <div className="mx-auto flex max-w-[70rem] flex-col gap-8">
+    <div className="page-width flex flex-col gap-8">
       <Choice
         label="Course"
         value={course}

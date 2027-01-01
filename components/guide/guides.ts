@@ -20,7 +20,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: 'nav[aria-label="Main menu"]',
       title: "Everything is in five places",
-      text: "The coloured one is open. Its pages are at the top, and those you need less often wait under More.",
+      text: "The coloured one is open, with all its pages under it. On a phone, press the name at the top to see them.",
     },
     {
       target: '[data-guide="plan"]',
@@ -31,7 +31,7 @@ export const guides: Record<string, GuideStep[]> = {
       // The first is the sidebar, the second a phone.
       target: '[data-guide="own-stats"], [data-guide="you"]',
       title: "This is you",
-      text: "Your level, dark mode and profile stay here. The sliders add your league, CGPA and focus time.",
+      text: "Your profile and your level. The gear has dark mode and the rest of your numbers.",
     },
   ],
   Theories: [
@@ -245,7 +245,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: ".page-toolbar",
       title: "Move through the semester",
-      text: "Change the week, the view, or filter to one course. The arrows at the left bring back the other pages.",
+      text: "Change the week, the view, or filter to one course. On a phone, the arrows at the left bring back the other pages.",
     },
     {
       target: '[data-guide="attendance"]',
@@ -385,7 +385,7 @@ export const guides: Record<string, GuideStep[]> = {
       text: "Unlock all its courses with one payment. Courses you have already are left out of the price.",
     },
   ],
-  "Payments and prices": [
+  Payments: [
     {
       target: '[data-guide="payments"]',
       title: "Everybody who paid",
@@ -433,7 +433,7 @@ export const guides: Record<string, GuideStep[]> = {
       text: "The setup guide, donations that wait for you, and whether bKash messages verify the others.",
     },
   ],
-  "My profile": [
+  Profile: [
     {
       target: '[data-guide="audience"]',
       title: "You decide who sees you",
@@ -510,7 +510,7 @@ const hints: Record<string, string[]> = {
     "Start a lesson and the focus timer starts with it.",
     "Mark a slide as done and its topics fill your machine.",
     "Classmates share their notes. Find them under Materials in a course.",
-    "Add your results after each semester to see your CGPA. All semesters is under More.",
+    "Add your results after each semester to see your CGPA.",
   ],
   Practice: [
     "One finished session is enough for a focus day.",
@@ -534,7 +534,7 @@ const hints: Record<string, string[]> = {
     "Add students of other series as friends, on their card in Students.",
     "Search a company on the Alumni map to find a graduate who works there.",
     "Your series has its own album in Memories. Only your series can see it.",
-    "Donate, under More in Family, shows what the app costs to run.",
+    "Donate, in Family, shows what the app costs to run.",
   ],
   Chat: [
     "Make a group for your lab team or project.",
@@ -542,7 +542,7 @@ const hints: Record<string, string[]> = {
   ],
   Profile: [
     "You can share each detail with a different group of people.",
-    "Choose which stats stay in the menu with the sliders beside dark mode.",
+    "Choose which two numbers stand under your name with the sliders beside dark mode.",
   ],
 };
 

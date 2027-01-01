@@ -1,31 +1,38 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import { FoldHeader, foldTitleId, useFold } from "@/components/shared/fold";
+import Bench from "@/components/shared/bench";
+import CoursePart from "@/components/shared/course-part";
 import ProgressTrack from "@/components/shared/progress-track";
 import type { Machine } from "@/lib/schedule/machines";
 import { cn } from "@/lib/utils";
 import { drawings } from "./machine-drawing";
 
-const FOLD = "today-machine";
-
 const count = (sum: { done: number; total: number }, unit: string) =>
   sum.done + " of " + sum.total + " " + unit;
 
 /**
- * The semester as a machine: a drawing, then a list with every course that opens
- * when it is asked for. Pointing at a part, in either one, picks it out in both.
+ * The bench of Today: what matters now beside the semester as a machine, then a
+ * list with every part that opens when it is asked for. Pointing at a part, in
+ * either one, picks it out in both.
  */
-export default function MachineSheet({ machine }: { machine: Machine }) {
+export default function MachineSheet({
+  machine,
+  children,
+}: {
+  machine: Machine;
+  /** What matters now. */
+  children?: ReactNode;
+}) {
   const [active, setActive] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   const list = useId();
-  const fold = useFold(FOLD);
+  const title = useId();
   const Drawing = drawings[machine.level];
   const numbered = Drawing && machine.rows.some((row) => row.number !== null);
-  const folds = !!Drawing && machine.rows.length > 1;
+  const folds = machine.rows.length > 1;
   const shown = open || !folds;
   const pointed =
     active !== null && machine.rows.find((row) => row.number === active);
@@ -38,58 +45,61 @@ export default function MachineSheet({ machine }: { machine: Machine }) {
     ),
   );
   return (
-    <section
-      aria-labelledby={foldTitleId(FOLD)}
-      className="blueprint @container min-w-0 rounded-sm"
-    >
-      {/* The drawing stays in view while the parts scroll under it, unless the
-          screen is too short to show both. The offset cancels the padding of
-          the page, which would let rows peek out above it. */}
-      <div
-        className={cn(
-          "bg-page border-line rounded-t-sm border-b",
-          Drawing &&
-            "z-10 [@media(min-height:36rem)]:sticky [@media(min-height:36rem)]:-top-6",
-        )}
-      >
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-3">
-          <FoldHeader
-            name={FOLD}
-            title={`Your ${machine.level} ${Drawing ? "machine" : "courses"}`}
-            className="w-full"
-          />
-          <p className="text-muted-foreground text-sm tabular-nums">
-            {begun || !Drawing
-              ? [machine.topics, machine.labs]
-                  .map(
-                    (sum, i) => sum.total && count(sum, i ? "labs" : "topics"),
-                  )
-                  .filter(Boolean)
-                  .join(" · ")
-              : "Each course is a part. It fills as you learn."}
-          </p>
-        </div>
-        {Drawing && (
-          <div className={cn("mx-auto max-w-xl px-4 pb-3", fold.hide)}>
-            <Drawing progress={progress} active={active} onPoint={setActive} />
+    <Bench as="div" className="grid p-0 sm:p-0">
+      <div className="grid gap-x-10 gap-y-7 p-5 sm:p-7 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] @4xl:items-center">
+        {children}
+        <section aria-labelledby={title} className="min-w-0">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+            <h2 id={title} className="text-section">
+              Your {machine.level} {Drawing ? "machine" : "courses"}
+            </h2>
+            <p className="text-muted-foreground text-sm tabular-nums">
+              {begun || !Drawing
+                ? [machine.topics, machine.labs]
+                    .map(
+                      (sum, i) =>
+                        sum.total && count(sum, i ? "labs" : "topics"),
+                    )
+                    .filter(Boolean)
+                    .join(" · ")
+                : "Each course is a part. It fills as you learn."}
+            </p>
           </div>
-        )}
+          {Drawing ? (
+            <div className="mx-auto mt-2 max-w-xl">
+              <Drawing
+                progress={progress}
+                active={active}
+                onPoint={setActive}
+              />
+            </div>
+          ) : (
+            <div aria-hidden className="mt-4 flex flex-wrap gap-3">
+              {machine.rows.map((row) => (
+                <span key={row.id} className="grid w-11 gap-1.5">
+                  <CoursePart code={row.code} lab={row.unit === "labs"} />
+                  <ProgressTrack done={row.done} total={row.total || 1} plain />
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
-      <div id={fold.id} className={fold.hide}>
+      <div className="bg-page border-line rounded-b-xl border-t">
         {folds && (
           <button
             type="button"
             aria-expanded={open}
             aria-controls={list}
             onClick={() => setOpen(!open)}
-            className="hover:bg-steel flex min-h-12 w-full items-center justify-between gap-4 rounded-b-sm px-4 py-2 text-left text-base -outline-offset-2"
+            className="hover:bg-steel flex min-h-12 w-full items-center justify-between gap-4 rounded-b-xl px-5 py-2 text-left text-base -outline-offset-2 sm:px-7"
           >
             <span className="text-ink min-w-0 truncate font-semibold">
               {pointed && !open
                 ? `${pointed.number}. ${pointed.name}, ${pointed.code}`
                 : open
-                  ? "Hide the parts"
-                  : `See all ${machine.rows.length} parts`}
+                  ? "Hide the list"
+                  : `See all ${machine.rows.length} ${Drawing ? "parts" : "courses"}`}
             </span>
             <span className="text-muted-foreground flex shrink-0 items-center gap-2 text-sm tabular-nums">
               {pointed &&
@@ -123,7 +133,7 @@ export default function MachineSheet({ machine }: { machine: Machine }) {
                 onFocus={() => setActive(row.number)}
                 onBlur={() => setActive(null)}
                 className={cn(
-                  "group flex min-h-11 scroll-mt-84 items-start gap-2 px-4 py-2 transition-colors focus-visible:-outline-offset-2",
+                  "group flex min-h-11 items-start gap-2 px-5 py-2 transition-colors focus-visible:-outline-offset-2 sm:px-7",
                   active !== null && active === row.number && "bg-steel",
                 )}
               >
@@ -168,6 +178,6 @@ export default function MachineSheet({ machine }: { machine: Machine }) {
           </p>
         )}
       </div>
-    </section>
+    </Bench>
   );
 }

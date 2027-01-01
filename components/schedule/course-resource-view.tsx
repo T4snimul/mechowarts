@@ -280,7 +280,7 @@ export default async function CourseResourceView({
     openCourse && lessonsOf(openCourse.code).find(({ id }) => id === lessonId);
   if (lesson)
     return (
-      <div className="mx-auto flex max-w-[70rem] flex-col gap-8">
+      <div className="page-width flex flex-col gap-8">
         <LessonView
           access={access}
           lesson={lesson}
@@ -302,7 +302,7 @@ export default async function CourseResourceView({
       ? `${asked.code} is a ${asked.type === "lab" ? "sessional" : "theory"}.`
       : course && `There is no ${course} in ${selected}.`;
   return (
-    <div className="mx-auto flex max-w-[70rem] flex-col gap-8">
+    <div className="page-width flex flex-col gap-8">
       {missing && (
         <p role="status" className="bg-selected rounded-md px-4 py-3 text-base">
           {missing}{" "}

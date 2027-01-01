@@ -1,25 +1,28 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import ClassRow from "@/components/shared/class-row";
+import DayLine from "./day-line";
 import {
   formatDateLabel,
   relativeDay,
+  timeInDhaka,
+  timeToMinutes,
   todayInDhaka,
   utcMilliseconds,
 } from "@/lib/schedule/dates";
 import { duration } from "@/lib/focus/format";
 import type { AgendaItem } from "@/lib/schedule/overview";
 import { useNow } from "@/lib/use-now";
+import { cn } from "@/lib/utils";
 
 /** Fewer than this stay in the list. */
 const FOLD = 2;
 
 /**
- * Today's classes with what is on now, then the next day that has any. Those
- * that are over fold away, so the next one is on top.
+ * Today's classes with what is on now, then the next day that has any. On phones
+ * those that are over fold away, so the next one is on top.
  */
 export default function Agenda({
   today,
@@ -42,6 +45,7 @@ export default function Agenda({
 }) {
   const router = useRouter();
   const now = useNow(serverNow);
+  const [open, setOpen] = useState(false);
   const stale = now >= until || todayInDhaka(new Date(now)) > today;
 
   // A tab left open keeps an old message, and overnight an old schedule.
@@ -60,43 +64,42 @@ export default function Agenda({
   // Only what belongs to no single course opens its day in the calendar.
   const pageOf = (item: AgendaItem, date: string) =>
     item.href ?? item.course ?? calendar + date + "&view=day";
-  const row = ({ item, start, done, live }: (typeof timed)[number]) => (
-    <AgendaRow
-      key={item.id}
-      item={item}
-      href={pageOf(item, today)}
-      done={done}
-      status={
-        live
-          ? "Now"
-          : start === upNext?.start
-            ? "In " + duration(Math.ceil((start - now) / 60_000))
-            : ""
-      }
-    />
-  );
+  const lines = timed.map(({ item, start, done, live }) => ({
+    item,
+    href: pageOf(item, today),
+    done,
+    status: live
+      ? "Now"
+      : start === upNext?.start
+        ? "In " + duration(Math.ceil((start - now) / 60_000))
+        : "",
+  }));
 
   return (
-    <>
+    <div className="@container">
       {folded && (
-        <details className="group">
-          <summary className="border-line text-muted-foreground hover:text-ink flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 border-t text-base [&::-webkit-details-marker]:hidden">
-            {over.length === timed.length
-              ? `All ${over.length} are done`
-              : `${over.length} are done`}
-            <ChevronDown
-              aria-hidden
-              className="size-5 transition-transform group-open:rotate-180"
-            />
-          </summary>
-          {over.map(row)}
-        </details>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="border-line text-muted-foreground hover:text-ink flex min-h-11 w-full items-center justify-between gap-4 border-b text-base @3xl:hidden"
+        >
+          {over.length === timed.length
+            ? `All ${over.length} are done`
+            : `${over.length} are done`}
+          <ChevronDown
+            aria-hidden
+            className={cn("size-5 transition-transform", open && "rotate-180")}
+          />
+        </button>
       )}
-      {(folded ? timed.filter(({ done }) => !done) : timed).map(row)}
+      <DayLine
+        items={lines}
+        now={timeToMinutes(timeInDhaka(new Date(now)))}
+        folded={folded && !open}
+      />
       {!items.length && (
-        <p className="text-muted-foreground border-line border-t pt-3 text-base">
-          {empty}
-        </p>
+        <p className="text-muted-foreground text-base">{empty}</p>
       )}
       {/* An event in the evening doesn't hide the classes of tomorrow. */}
       {next && timed.every((e) => e.done || e.item.href) && (
@@ -108,45 +111,14 @@ export default function Agenda({
               {relativeDay(today, next.date).toLowerCase()}
             </span>
           </h3>
-          {next.items.map((item) => (
-            <AgendaRow
-              key={item.id}
-              item={item}
-              href={pageOf(item, next.date)}
-            />
-          ))}
+          <DayLine
+            items={next.items.map((item) => ({
+              item,
+              href: pageOf(item, next.date),
+            }))}
+          />
         </div>
       )}
-    </>
-  );
-}
-
-function AgendaRow({
-  item,
-  href,
-  status,
-  done = false,
-}: {
-  item: AgendaItem;
-  href: string;
-  status?: string;
-  done?: boolean;
-}) {
-  return (
-    <ClassRow
-      href={href}
-      time={item.time}
-      name={item.title}
-      detail={[
-        // Plain classes are the norm, so name only labs, tests and exams.
-        item.kind === "Class" ? item.code : item.code + " " + item.kind,
-        item.room,
-      ]
-        .filter(Boolean)
-        .join(", ")}
-      teachers={item.teachers}
-      status={done ? "Done" : status}
-      done={done}
-    />
+    </div>
   );
 }

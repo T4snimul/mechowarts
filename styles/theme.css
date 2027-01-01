@@ -3,9 +3,9 @@
 :root {
   /* Design tokens, named as in design.md. Its `muted` is `muted-foreground`
      here, because shadcn already uses `muted` for a surface. */
-  --page: #ffffff;
-  /* The app has one background. Lines separate things, not shades. */
-  --sheet: var(--page);
+  /* White sheets lie on a light table. */
+  --page: #eef4f2;
+  --sheet: #ffffff;
   --ink: #11292d;
   --muted-foreground: #52686c;
   --line: #d3dddd;
@@ -13,13 +13,30 @@
   --action: #0b6e66;
   --on-action: #ffffff;
   --selected: #dff0ee;
-  --earned: #b27a1e;
+  --earned: #a9721a;
   --earned-soft: #f0d9a8;
   --steel: #dbe5e8;
   --danger: #ae1134;
-  --title-size: 1.625rem;
+  --danger-soft: #fbe4e8;
+  --title-size: 1.75rem;
+  --on-hue: #ffffff;
 
-  /* Old names. Remove them when the last page has moved (spec 0002). */
+  --font-size: 100%;
+  --font-weight-medium: 500;
+  --font-weight-normal: 400;
+  --switch-background: #cbced4;
+  --radius: 0.5rem;
+  --online: #16a34a;
+  --warning: #7a4208;
+  --warning-surface: #fbe9c6;
+  --bar-height: calc(3.5rem + env(safe-area-inset-top, 0px));
+  --shadow-float: 0 12px 38px -10px rgb(13 37 39 / 20%);
+  color-scheme: light;
+}
+
+/* Names of shadcn for the same colours. The bench has its own set of them. */
+:root,
+.bench {
   --background: var(--page);
   --foreground: var(--ink);
   --card: var(--sheet);
@@ -34,41 +51,31 @@
   --destructive: var(--danger);
   --border: var(--line);
   --input: var(--dash);
-  --sidebar: var(--sheet);
+  --sidebar: var(--page);
   --sidebar-foreground: var(--ink);
   --sidebar-accent: var(--selected);
   --sidebar-accent-foreground: var(--action);
   --sidebar-border: var(--line);
   --sidebar-ring: var(--action);
 
-  --font-size: 100%;
   --muted: color-mix(in srgb, var(--ink) 6%, var(--page));
   --accent: var(--selected);
   --accent-foreground: var(--action);
   --destructive-foreground: #ffffff;
-  --input-background: var(--page);
-  --switch-background: #cbced4;
-  --font-weight-medium: 500;
-  --font-weight-normal: 400;
+  --input-background: var(--sheet);
   --ring: var(--primary);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.5rem;
-  --online: #16a34a;
-  --warning: #935113;
-  --warning-surface: #fff1d8;
-  --bar-height: calc(3.5rem + env(safe-area-inset-top, 0px));
-  --shadow-float: 0 12px 38px -10px rgb(13 37 39 / 20%);
-  color-scheme: light;
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
 }
 
 .dark {
-  --page: #0f1d20;
+  --page: #0c181b;
+  --sheet: #14262a;
   --ink: #e8f1f0;
   --muted-foreground: #9db3b5;
   --line: #294045;
@@ -80,6 +87,8 @@
   --earned-soft: #d9a950;
   --steel: #2b4146;
   --danger: #ff98a8;
+  --danger-soft: #43232b;
+  --on-hue: #0c181b;
 
   color-scheme: dark;
   --destructive-foreground: #39151a;
@@ -89,9 +98,76 @@
   --shadow-float: 0 14px 40px -10px rgb(0 0 0 / 50%);
 }
 
+/* One hue for each subject of a semester, and its tint to write on. Which course
+   has which is in lib/courses/look.ts. */
+[data-hue="teal"] {
+  --hue: #0b6e66;
+  --tint: #d9efec;
+}
+[data-hue="blue"] {
+  --hue: #1b5eac;
+  --tint: #dfe9f8;
+}
+[data-hue="orange"] {
+  --hue: #a34a16;
+  --tint: #fae7da;
+}
+[data-hue="violet"] {
+  --hue: #664aa5;
+  --tint: #ebe5f7;
+}
+[data-hue="plum"] {
+  --hue: #8e3c76;
+  --tint: #f6e4f0;
+}
+[data-hue="green"] {
+  --hue: #356e38;
+  --tint: #e1efe0;
+}
+[data-hue="olive"] {
+  --hue: #67600f;
+  --tint: #f1eecd;
+}
+[data-hue="slate"] {
+  --hue: #48596f;
+  --tint: #e4e9f0;
+}
+.dark [data-hue="teal"] {
+  --hue: #6bd3c5;
+  --tint: #17393a;
+}
+.dark [data-hue="blue"] {
+  --hue: #9cc5fb;
+  --tint: #1c3350;
+}
+.dark [data-hue="orange"] {
+  --hue: #f5b183;
+  --tint: #47301f;
+}
+.dark [data-hue="violet"] {
+  --hue: #c8b8fb;
+  --tint: #33294f;
+}
+.dark [data-hue="plum"] {
+  --hue: #f2a6d9;
+  --tint: #45253b;
+}
+.dark [data-hue="green"] {
+  --hue: #98d69a;
+  --tint: #20391f;
+}
+.dark [data-hue="olive"] {
+  --hue: #d9ce73;
+  --tint: #38351a;
+}
+.dark [data-hue="slate"] {
+  --hue: #b6c6db;
+  --tint: #2a3644;
+}
+
 @media (min-width: 40rem) {
   :root {
-    --title-size: 2rem;
+    --title-size: 2.25rem;
   }
 }
 
@@ -111,10 +187,14 @@
   --color-earned-soft: var(--earned-soft);
   --color-steel: var(--steel);
   --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-hue: var(--hue);
+  --color-tint: var(--tint);
+  --color-on-hue: var(--on-hue);
   --text-title: var(--title-size);
-  --text-title--line-height: 1.15;
-  --text-title--letter-spacing: -0.01em;
-  --text-title--font-weight: 640;
+  --text-title--line-height: 1.1;
+  --text-title--letter-spacing: -0.018em;
+  --text-title--font-weight: 660;
   --text-section: 1.125rem;
   --text-section--line-height: 1.4;
   --text-section--font-weight: 620;
@@ -154,7 +234,8 @@
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* Sheets, cards and dialogs. */
+  --radius-xl: calc(var(--radius) - 2px);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -356,25 +437,109 @@
     stroke-width: 1.75;
   }
 }
+/* A sessional, cut open. The words stay on the plain side. */
+@utility hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--hue) 28%, transparent) 0 1.2px,
+    transparent 1.2px 7px
+  );
+}
+@utility hatch-end {
+  background-image:
+    linear-gradient(105deg, var(--tint) 45%, transparent 92%),
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--hue) 30%, transparent) 0 1.2px,
+      transparent 1.2px 7px
+    );
+}
+
 @layer components {
   .workspace-bar {
     height: var(--bar-height);
     padding-top: env(safe-area-inset-top, 0px);
   }
-  /* The semester machine: a blueprint, the one panel with its own colour. */
-  .blueprint {
-    --page: #12414c;
-    --sheet: #12414c;
+  /* A part of a page. Nothing inside it is a box again, so a sheet in a sheet
+     and a sheet in a dialog are only their content. */
+  .sheet {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background: var(--sheet);
+    padding: 1rem;
+  }
+  @media (min-width: 40rem) {
+    .sheet {
+      padding: 1.125rem 1.25rem 1.25rem;
+    }
+  }
+  :is(.sheet, [role="dialog"]) .sheet {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    padding: 0;
+  }
+  /* How wide a page gets. Full screen pages, such as the calendar, have none. */
+  .page-width {
+    margin-inline: auto;
+    max-width: 78.125rem;
+  }
+  /* The main column of a page, and a narrow one beside it for what goes with it. */
+  .rail {
+    display: grid;
+    gap: 1.125rem;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 72rem) {
+    .rail {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+  }
+  .rail > *,
+  .stack > * {
+    min-width: 0;
+  }
+  .stack {
+    display: grid;
+    gap: 1.125rem;
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The bench: a dark drawing table for the one thing its page is about. The
+     same in light and dark, with pale lines and brass. */
+  .bench {
+    --page: #123f49;
+    --sheet: #1b4f5a;
     --ink: #f1f8f8;
-    --muted-foreground: #b5d0d4;
-    --line: #2f5f6a;
+    --muted-foreground: #b0ccd0;
+    --line: #2f6671;
     --dash: #8fb4ba;
+    --action: #ecbf68;
+    --on-action: #11292d;
+    --selected: #194f5b;
     --steel: #2c5a65;
     --earned: #e0ad4f;
     --earned-soft: #e0ad4f;
-    --ring: #f1f8f8;
-    background: var(--page);
+    --danger: #ffb0bc;
+    --grid-line: #1a4b56;
+    position: relative;
+    border-radius: var(--radius-xl);
+    background:
+      linear-gradient(var(--grid-line) 1px, transparent 1px) 0 -1px / 22px 22px,
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) -1px 0 /
+        22px 22px,
+      var(--page);
     color: var(--ink);
+  }
+  /* Squared paper in the hue of a course, behind its part. */
+  .course-paper {
+    --grid: color-mix(in srgb, var(--hue) 14%, transparent);
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 -1px / 20px 20px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) -1px 0 / 20px
+        20px,
+      var(--tint);
   }
   /* A strip of drawing paper: a faint grid, and three arcs of a compass. */
   .drawing-paper {
@@ -419,17 +584,30 @@
     text-underline-offset: 0.2em;
   }
 }
-/* The top bar shows the pages of a place or the tools of its page. Without tools
-   for this student there is nothing to switch to. Outside the layers, because
-   it has to win from the utilities. */
+/* Wide screens have the pages, Chat and the bell in the sidebar, so the bar is
+   only there for the tools of a page. Smaller ones have all of it here. */
+@media (min-width: 64rem) {
+  .page-bar:not(
+    :has(.bar-tools > :not(.page-toolbar), .page-toolbar :is(button, a, input))
+  ) {
+    display: none;
+  }
+}
+/* On phones and tablets the bar shows the name of the page or its tools. Without
+   tools for this student there is nothing to switch to. Outside the layers,
+   because it has to win from the utilities. */
 .workspace-bar {
   &:not(:has(.page-toolbar :is(button, a, input))) .bar-switch,
   &:not(:has(.page-toolbar :is(button, a, input)))
     .bar-tools:has(.page-toolbar),
-  &[data-side="pages"] .bar-tools:has(.page-toolbar),
-  &[data-side="tools"]:has(.page-toolbar :is(button, a, input)) .bar-pages,
   .bar-unread {
     display: none;
+  }
+  @media (max-width: 63.99rem) {
+    &[data-side="pages"] .bar-tools:has(.page-toolbar),
+    &[data-side="tools"]:has(.page-toolbar :is(button, a, input)) .bar-pages {
+      display: none;
+    }
   }
   @media (max-width: 39.99rem) {
     &[data-side="tools"]:has(.page-toolbar :is(button, a, input)) {

@@ -2,10 +2,13 @@ import {
   BookOpen,
   CalendarDays,
   House,
+  MessageSquare,
   Target,
   Users,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
+import { openToGuests } from "@/lib/guest-rules";
 
 export type Tab = {
   label: string;
@@ -14,11 +17,8 @@ export type Tab = {
   /** Who sees it: people who run a series, look after its content, or the
    * administrator. */
   only?: "managers" | "content" | "admin";
-  /**
-   * What a page is for, in a few words. A page with this waits under More, so
-   * that a place starts with the two pages students use most.
-   */
-  more?: string;
+  /** What a page is for, in a few words, where its name doesn't say it. */
+  about?: string;
 };
 export type Place = {
   label: string;
@@ -42,24 +42,19 @@ export const places: Place[] = [
       { label: "Theories", href: "/dashboard/theories" },
       { label: "Sessionals", href: "/dashboard/sessionals" },
       {
-        label: "Payments and prices",
-        href: "/dashboard/course-access/manage",
-        only: "admin",
-      },
-      {
         label: "All semesters",
         href: "/dashboard/semesters",
-        more: "Your results and your CGPA",
+        about: "Your results and your CGPA",
       },
       {
         label: "Report cover",
         href: "/dashboard/report-cover",
-        more: "The first page of a lab report",
+        about: "The first page of a lab report",
       },
       {
         label: "Course access",
         href: "/dashboard/course-access",
-        more: "Unlock a course, or a full semester",
+        about: "Unlock a course, or a full semester",
       },
     ],
     keep: ["series", "level"],
@@ -74,17 +69,17 @@ export const places: Place[] = [
       {
         label: "Championship",
         href: "/dashboard/championship",
-        more: "One test for your series, each Friday",
+        about: "One test for your series, each Friday",
       },
       {
         label: "Leagues",
         href: "/dashboard/leagues",
-        more: "This week’s XP, beside your series",
+        about: "This week’s XP, beside your series",
       },
       {
         label: "Stats",
         href: "/dashboard/pomodoro/stats",
-        more: "Where your focus time went",
+        about: "Where your focus time went",
       },
     ],
   },
@@ -98,20 +93,20 @@ export const places: Place[] = [
         label: "Timetable",
         href: ROUTINE,
         board: "classes",
-        more: "A normal week, without the changes",
+        about: "A normal week, without the changes",
       },
       { label: "Class tests", href: ROUTINE, board: "test" },
       {
         label: "Lab finals",
         href: ROUTINE,
         board: "lab-finals",
-        more: "The dates of both groups",
+        about: "The dates of both groups",
       },
       {
         label: "Semester exams",
         href: ROUTINE,
         board: "final",
-        more: "The dates, and the days left",
+        about: "The dates, and the days left",
       },
     ],
     keep: ["series", "semester"],
@@ -126,66 +121,108 @@ export const places: Place[] = [
       {
         label: "Teachers",
         href: "/dashboard/family/teachers",
-        more: "Who teaches here, and how to reach them",
+        about: "Who teaches here, and how to reach them",
       },
       {
         label: "Staff",
         href: "/dashboard/family/staff",
-        more: "The office and the labs",
+        about: "The office and the labs",
       },
       {
         label: "Alumni",
         href: "/dashboard/family/alumni",
-        more: "Where graduates work, on a map",
+        about: "Where graduates work, on a map",
       },
       {
         label: "Memories",
         href: "/dashboard/family/memories",
-        more: "The photos of your series",
+        about: "The photos of your series",
       },
       {
         label: "Storage",
         href: "/dashboard/family/storage",
-        more: "Room for your photos on the Wall",
+        about: "Room for your photos on the Wall",
       },
       {
         label: "Donate",
         href: "/dashboard/donate",
-        more: "What the app costs, and how to help",
+        about: "What the app costs, and how to help",
       },
     ],
   },
 ];
 
-/** Opened from the student's own picture, so it isn't in the list of places. */
-export const profilePlace: Place = {
-  label: "Profile",
-  href: "/dashboard/profile",
+/**
+ * What runs the app, for those who may. It stands below the five places, and
+ * behind the student's picture on phones.
+ */
+export const managePlace: Place = {
+  label: "Manage",
+  href: "/dashboard/admin/semesters",
+  icon: Wrench,
   tabs: [
-    { label: "My profile", href: "/dashboard/profile" },
     {
       label: "Semesters",
       href: "/dashboard/admin/semesters",
+      about: "Dates, courses and their teachers",
       only: "managers",
     },
-    { label: "Users", href: "/dashboard/admin/roll-access", only: "managers" },
-    { label: "Questions", href: "/dashboard/admin/questions", only: "content" },
+    {
+      label: "Users",
+      href: "/dashboard/admin/roll-access",
+      about: "New students, and who runs a series",
+      only: "managers",
+    },
+    {
+      label: "Questions",
+      href: "/dashboard/admin/questions",
+      about: "The question bank and its reports",
+      only: "content",
+    },
     {
       label: "Course teachers",
       href: "/dashboard/admin/teachers",
+      about: "Names, initials and RUET profiles",
       only: "managers",
+    },
+    {
+      label: "Payments",
+      href: "/dashboard/course-access/manage",
+      about: "Who paid, and every price",
+      only: "admin",
     },
   ],
 };
 
-// Reached from the top bar instead of the main menu.
-export const chat: Place = { label: "Chat", href: "/dashboard/chat", tabs: [] };
+/** Opened from the student's own picture, so it isn't in the list of places. */
+export const profilePlace: Place = {
+  label: "Profile",
+  href: "/dashboard/profile",
+  tabs: [],
+};
+
+// Below the places in the sidebar, and in the top bar on phones.
+export const chat: Place = {
+  label: "Chat",
+  href: "/dashboard/chat",
+  icon: MessageSquare,
+  tabs: [],
+};
+
+/** Which pages a student may open besides the usual ones. */
+export type Can = Record<NonNullable<Tab["only"]>, boolean>;
+
+/** The pages of a place that this student may open. */
+export const openTabs = (place: Place, can: Can, guest = false) =>
+  place.tabs.filter(
+    ({ only, href }) => (!only || can[only]) && (!guest || openToGuests(href)),
+  );
 
 /** The place and tab for an address such as "/dashboard/theories?level=2-2". */
 export function locate(address: string) {
   const [pathname, query = ""] = address.split("?");
   const params = new URLSearchParams(query);
-  for (const place of [...places, profilePlace, chat]) {
+  for (const place of [...places, managePlace, profilePlace, chat]) {
     const here = place.tabs.filter((tab) => tab.href === pathname);
     // A page with several boards opens the first one for an unknown name.
     const tab =
@@ -193,29 +230,6 @@ export function locate(address: string) {
     if (tab || place.href === pathname) return { place, tab, params };
   }
   return { place: undefined, tab: undefined, params };
-}
-
-// Read by the layout, so the bar is right on first paint.
-export const OPENED_COOKIE = "opened-pages";
-export const readOpened = (saved: string | undefined) =>
-  saved ? saved.split(".") : [];
-export const writeOpened = (opened: string[]) =>
-  encodeURIComponent(opened.join("."));
-
-/**
- * The page last opened from the More of each place, with this one. It stays in
- * the bar, so what a student uses often is one press away.
- */
-export function withOpened(
-  opened: string[],
-  place: Place | undefined,
-  tab: Tab | undefined,
-) {
-  if (!place || !tab?.more || opened.includes(tab.label)) return opened;
-  const others = opened.filter(
-    (label) => !place.tabs.some((other) => other.label === label),
-  );
-  return [...others, tab.label];
 }
 
 /** A tab's address, with the filters its place keeps. */

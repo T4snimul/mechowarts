@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import Agenda from "./agenda";
 import { utcMilliseconds } from "@/lib/schedule/dates";
@@ -58,12 +64,15 @@ it("marks what is on now and what comes next, and moves on with the clock", () =
 
 it("shows the next teaching day once today is over", () => {
   vi.setSystemTime(at("12:00"));
-  const { container } = agenda(at("12:00"));
-  // What is over folds away, and opens again.
-  const over = container.querySelector("details")!;
-  expect(over.open).toBe(false);
-  expect(over.querySelector("summary")!.textContent).toBe("All 2 are done");
-  expect(over.querySelectorAll("a")).toHaveLength(2);
+  agenda(at("12:00"));
+  // What is over folds away on phones, and opens again.
+  const over = screen.getByRole("button", { name: "All 2 are done" });
+  const first = () =>
+    screen.getByRole("link", { name: /ME 1/ }).closest("li")!.className;
+  expect(over.getAttribute("aria-expanded")).toBe("false");
+  expect(first()).toContain("max-@3xl:hidden");
+  fireEvent.click(over);
+  expect(first()).not.toContain("max-@3xl:hidden");
   expect(screen.getByRole("heading").textContent).toContain("in 2 days");
   expect(screen.getByRole("link", { name: /ME 3/ }).getAttribute("href")).toBe(
     "/calendar?week=2026-12-26&view=day",

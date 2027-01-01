@@ -5,7 +5,7 @@ import { startTransition, type ComponentProps } from "react";
 import { userEvent } from "@testing-library/user-event";
 import Toolbar, { ToolbarActions } from "@/components/shared/toolbar";
 import DashboardShell from "./dashboard-shell";
-import { places } from "./places";
+import { managePlace, places } from "./places";
 
 vi.mock("@/lib/notifications/actions", () => ({
   savePushSubscription: vi.fn(),
@@ -93,22 +93,30 @@ const rollStudent = {
 const menus = () => screen.getAllByRole("navigation", { name: "Main menu" });
 const tabs = () =>
   within(screen.getByRole("navigation", { name: "Calendar pages" }));
+/** What the gear at the foot of the sidebar opens. */
+const openGear = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(
+    within(menus()[0]).getByRole("button", { name: "Your stats and settings" }),
+  );
+  return within(screen.getByRole("dialog"));
+};
+const everything = { managers: true, content: true, admin: true };
 
 it("offers the same five places on large and small screens", () => {
   render(shell());
   expect(menus()).toHaveLength(2);
   for (const menu of menus()) {
-    expect(
-      within(menu)
-        .getAllByRole("link")
-        .map((link) => link.textContent)
-        .slice(0, 5),
-    ).toEqual(["Today", "Courses", "Practice", "Calendar", "Family"]);
-    expect(
-      within(menu)
-        .getByRole("link", { name: "Calendar" })
-        .getAttribute("aria-current"),
-    ).toBe("page");
+    const main = within(menu)
+      .getAllByRole("link")
+      .filter((link) => !link.closest('[aria-label="Calendar pages"]'));
+    expect(main.map((link) => link.textContent).slice(0, 5)).toEqual([
+      "Today",
+      "Courses",
+      "Practice",
+      "Calendar",
+      "Family",
+    ]);
+    expect(main[3].getAttribute("aria-current")).toBeTruthy();
   }
 });
 
@@ -120,7 +128,7 @@ it("opens your profile from the sidebar's foot and the phone's top bar", async (
   expect(own.getAttribute("aria-current")).toBe("page");
   const bar = within(screen.getByRole("banner"));
   const you = bar.getByRole("button", { name: "Your profile and stats" });
-  expect(you.className).toContain("lg:hidden");
+  expect(you.closest(".bar-account")!.className).toContain("lg:hidden");
   await userEvent.setup().click(you);
   const link = within(screen.getByRole("dialog")).getByRole("link");
   expect(link.getAttribute("href")).toBe("/dashboard/profile");
@@ -134,13 +142,14 @@ it("opens your profile from the sidebar's foot and the phone's top bar", async (
   expect(within(menus()[0]).getByText(email)).toBeTruthy();
 });
 
-it("signs out from the sidebar's foot and behind your picture on phones", async () => {
+it("signs out from the gear in the sidebar and behind your picture on phones", async () => {
   const user = userEvent.setup();
   render(shell({ profile: rollStudent }));
   await user.click(
-    within(menus()[0]).getByRole("button", { name: "Sign out" }),
+    (await openGear(user)).getByRole("button", { name: "Sign out" }),
   );
   expect(leave.roll).toHaveBeenCalledTimes(1);
+  await user.keyboard("{Escape}");
   await user.click(
     screen.getByRole("button", { name: "Your profile and stats" }),
   );
@@ -155,17 +164,17 @@ it("signs out from the sidebar's foot and behind your picture on phones", async 
   const email = "2408001@student.ruet.ac.bd";
   render(shell({ profile: { ...rollStudent, roll: undefined, email } }));
   await user.click(
-    within(menus()[0]).getByRole("button", { name: "Sign out" }),
+    (await openGear(user)).getByRole("button", { name: "Sign out" }),
   );
   expect(leave.google).toHaveBeenCalledWith({ redirectUrl: "/sign-in" });
   cleanup();
   render(shell({ profile: rollStudent, guest: true }));
   expect(
-    within(menus()[0]).queryByRole("button", { name: "Sign out" }),
+    (await openGear(user)).queryByRole("button", { name: "Sign out" }),
   ).toBeNull();
 });
 
-it("keeps your numbers in the sidebar, and behind your picture on phones", async () => {
+it("keeps your numbers under your name, with all of them behind the gear", async () => {
   const user = userEvent.setup();
   const stats = {
     level: 7,
@@ -183,45 +192,41 @@ it("keeps your numbers in the sidebar, and behind your picture on phones", async
     act(async () => {
       render(shell({ profile: rollStudent, ...props }));
     });
-  const rows = (list: HTMLElement) =>
-    within(list)
+  const own = () =>
+    within(menus()[0]).getByRole("link", { name: /^Profile/ }).textContent;
+  const rows = (panel: ReturnType<typeof within>) =>
+    within(panel.getByRole("list", { name: "Your stats" }))
       .getAllByRole("link")
       .map((link) => [link.textContent, link.getAttribute("href")]);
-  const side = () =>
-    within(menus()[0]).getByRole("list", { name: "Your stats" });
 
   await draw({ stats: Promise.resolve(stats) });
   // One number until they choose more.
-  expect(rows(side())).toEqual([["Level 72,360 XP", "/dashboard/profile"]]);
+  expect(own()).toContain("Level 7");
   cleanup();
 
   await draw({
     stats: Promise.resolve(stats),
     defaultStats: ["level", "league", "cgpa", "focus"],
   });
+  // There is room for two.
+  expect(own()).toContain("Level 7, Steel");
+  expect(own()).not.toContain("CGPA");
   const all = [
     ["Level 72,360 XP", "/dashboard/profile"],
     ["League3rd in Steel", "/dashboard/leagues"],
     ["CGPA3.62", "/dashboard/semesters"],
     ["Focus this week3 h 20 min", "/dashboard/pomodoro/stats"],
   ];
-  expect(rows(side())).toEqual(all);
+  expect(rows(await openGear(user))).toEqual(all);
+  await user.keyboard("{Escape}");
   const you = screen.getByRole("button", { name: "Your profile and stats" });
   expect(you.textContent).toContain("Level 7");
   await user.click(you);
-  const panel = within(screen.getByRole("dialog"));
-  expect(rows(panel.getByRole("list", { name: "Your stats" }))).toEqual(all);
+  expect(rows(within(screen.getByRole("dialog")))).toEqual(all);
   await user.keyboard("{Escape}");
-  // A narrow sidebar has no room for them, and keeps the switches.
+  // The gear stays when the sidebar is narrow.
   await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
-  const narrow = within(menus()[0]);
-  expect(narrow.queryByRole("list", { name: "Your stats" })).toBeNull();
-  expect(
-    narrow.queryByRole("button", { name: "Choose your stats" }),
-  ).toBeNull();
-  expect(narrow.getByRole("switch", { name: "Dark mode" })).toBeTruthy();
-  await user.click(screen.getByRole("button", { name: "Expand sidebar" }));
-  expect(rows(side())).toEqual(all);
+  expect(rows(await openGear(user))).toEqual(all);
   cleanup();
 
   const fresh = { ...stats, tier: 1, place: undefined, cgpa: undefined };
@@ -229,14 +234,12 @@ it("keeps your numbers in the sidebar, and behind your picture on phones", async
     stats: Promise.resolve(fresh),
     defaultStats: ["league", "cgpa"],
   });
-  expect(rows(side()).map(([text]) => text)).toEqual(
-    expect.arrayContaining(["LeagueAluminium", "CGPANo results yet"]),
-  );
+  expect(own()).toContain("Aluminium, No results yet");
   cleanup();
 
-  // The menu is there without them.
+  // The menu is there without them, with the roll instead.
   await draw({ stats: Promise.resolve(null) });
-  expect(screen.queryByRole("list", { name: "Your stats" })).toBeNull();
+  expect(own()).toContain("2408001");
   expect(within(menus()[0]).getByRole("link", { name: "Family" })).toBeTruthy();
 });
 
@@ -257,15 +260,15 @@ it("lets a student choose which numbers stay in view", async () => {
   await act(async () => {
     render(shell({ profile: rollStudent, stats, defaultStats: ["level"] }));
   });
-  const side = within(menus()[0]);
+  const you = screen.getByRole("button", { name: "Your profile and stats" });
+  expect(you.textContent).toContain("Level 7");
+  const side = await openGear(user);
   const kept = vi.spyOn(document, "cookie", "set");
   const shown = () =>
     within(side.getByRole("list", { name: "Your stats" }))
       .getAllByRole("link")
       .map((link) => link.textContent);
   expect(shown()).toEqual(["Level 72,360 XP"]);
-  const you = screen.getByRole("button", { name: "Your profile and stats" });
-  expect(you.textContent).toContain("Level 7");
 
   await user.click(side.getByRole("button", { name: "Choose your stats" }));
   const box = (name: string) => screen.getByRole("checkbox", { name });
@@ -288,16 +291,17 @@ it("lets a student choose which numbers stay in view", async () => {
 it("keeps dark mode and editing controls within reach of every page", async () => {
   const user = userEvent.setup();
   render(shell({ profile: rollStudent }));
-  const side = () => within(menus()[0]);
-  await user.click(side().getByRole("switch", { name: "Dark mode" }));
+  const plain = await openGear(user);
+  await user.click(plain.getByRole("switch", { name: "Dark mode" }));
   expect(setTheme).toHaveBeenCalledWith("dark");
   // Students without an editing role have no switch.
-  expect(side().queryByRole("switch", { name: "Editing controls" })).toBeNull();
+  expect(plain.queryByRole("switch", { name: "Editing controls" })).toBeNull();
   cleanup();
 
   const toggleEditing = vi.fn(async () => {});
   render(shell({ profile: rollStudent, editing: false, toggleEditing }));
-  const admin = side().getByRole("switch", { name: "Editing controls" });
+  const gear = await openGear(user);
+  const admin = gear.getByRole("switch", { name: "Editing controls" });
   expect(admin.getAttribute("aria-checked")).toBe("false");
   expect(admin.textContent).toBe("");
   expect(admin.querySelector("svg.lucide-shield")).toBeTruthy();
@@ -307,6 +311,8 @@ it("keeps dark mode and editing controls within reach of every page", async () =
   );
   await user.click(admin);
   expect(toggleEditing).toHaveBeenCalledTimes(1);
+  await user.keyboard("{Escape}");
+  await user.keyboard("{Escape}");
   // Phones have them behind the student's picture.
   await user.click(
     screen.getByRole("button", { name: "Your profile and stats" }),
@@ -316,82 +322,38 @@ it("keeps dark mode and editing controls within reach of every page", async () =
   expect(panel.getByRole("switch", { name: "Editing controls" })).toBeTruthy();
 });
 
-it("puts chat and notifications in the bar of every page", () => {
+it("has chat and notifications in the sidebar and in the bar of phones", async () => {
+  const user = userEvent.setup();
   for (const path of ["/dashboard", "/dashboard/theories", "/dashboard/chat"]) {
     route.path = path;
     render(shell());
-    const bar = within(screen.getByRole("banner"));
-    expect(bar.getByRole("link", { name: "Chat" })).toBeTruthy();
-    expect(bar.getByRole("button", { name: "Notifications" })).toBeTruthy();
+    for (const part of [menus()[0], screen.getByRole("banner")]) {
+      expect(within(part).getByRole("link", { name: "Chat" })).toBeTruthy();
+      const bell = within(part).getByRole("button", { name: "Notifications" });
+      await user.click(bell);
+      expect(
+        within(screen.getByRole("dialog")).getByText("Alerts on this device"),
+      ).toBeTruthy();
+      await user.keyboard("{Escape}");
+    }
     cleanup();
   }
 });
 
 const names = (links: HTMLElement[]) => links.map((link) => link.textContent);
 
-it("starts a place with its two main pages, and says what the others are for", async () => {
-  const user = userEvent.setup();
-  for (const place of places) {
+it("lists every page of the open place in the sidebar, and no others", () => {
+  for (const place of [...places, managePlace]) {
     if (!place.tabs.length) continue;
-    route.path = place.href;
-    render(shell());
-    const bar = within(
-      screen.getByRole("navigation", { name: place.label + " pages" }),
-    );
-    expect(names(bar.getAllByRole("link"))).toEqual(
-      place.tabs
-        .filter(({ more, only }) => !more && !only)
-        .map(({ label }) => label),
-    );
-    expect(bar.getAllByRole("link")).toHaveLength(2);
-    await user.click(
-      bar.getByRole("button", { name: "More in " + place.label }),
-    );
-    // Together they are every page, so nothing is out of reach.
-    expect(
-      names(within(screen.getByRole("dialog")).getAllByRole("link")),
-    ).toEqual(
-      // One of them is only for the administrator.
-      place.tabs.flatMap(({ label, more, only }) =>
-        more && !only ? [label + more] : [],
-      ),
-    );
+    route.path = place.tabs[0].href;
+    render(shell({ can: everything }));
+    const list = within(menus()[0]).getAllByRole("navigation");
+    expect(list).toHaveLength(1);
+    const links = within(list[0]).getAllByRole("link");
+    expect(names(links)).toEqual(place.tabs.map(({ label }) => label));
+    expect(links[0].getAttribute("aria-current")).toBe("page");
     cleanup();
   }
-});
-
-it("shows the administrator the payments beside the courses", () => {
-  route.path = "/dashboard/theories";
-  render(shell({ can: { managers: true, content: true, admin: true } }));
-  const bar = within(screen.getByRole("navigation", { name: "Courses pages" }));
-  expect(names(bar.getAllByRole("link"))).toEqual([
-    "Theories",
-    "Sessionals",
-    "Payments and prices",
-  ]);
-});
-
-it("keeps the page last opened from More in the bar, on this device", () => {
-  const kept = vi.spyOn(document, "cookie", "set");
-  route.path = "/dashboard/leagues";
-  const { rerender } = render(
-    shell({ defaultOpened: ["Championship", "Staff"] }),
-  );
-  const bar = () =>
-    names(
-      within(
-        screen.getByRole("navigation", { name: "Practice pages" }),
-      ).getAllByRole("link"),
-    );
-  expect(bar()).toEqual(["Focus timer", "Question bank", "Leagues"]);
-  // Those of other places stay as they were.
-  expect(kept.mock.lastCall?.[0]).toMatch(/^opened-pages=Staff\.Leagues;/);
-  route.path = "/dashboard/pomodoro";
-  rerender(shell({ defaultOpened: ["Championship", "Staff"] }));
-  expect(bar()).toEqual(["Focus timer", "Question bank", "Leagues"]);
-  expect(
-    screen.getByRole("link", { name: "Leagues" }).getAttribute("aria-current"),
-  ).toBeNull();
 });
 
 it("switches between routine boards without loading a page", async () => {
@@ -400,8 +362,7 @@ it("switches between routine boards without loading a page", async () => {
   const push = vi.spyOn(window.history, "pushState");
   render(shell());
   const user = userEvent.setup();
-  await user.click(tabs().getByRole("button", { name: "More in Calendar" }));
-  await user.click(screen.getByRole("link", { name: /^Lab finals/ }));
+  await user.click(tabs().getByRole("link", { name: "Lab finals" }));
   expect(push).toHaveBeenCalledWith(
     null,
     "",
@@ -423,7 +384,7 @@ it.each(["Courses", "Practice", "Family", /^Profile/])(
     const target = side.getByRole("link", { name });
     await userEvent.setup().click(target);
     try {
-      expect(target.getAttribute("aria-current")).toBe("page");
+      expect(target.getAttribute("aria-current")).toBeTruthy();
       expect(screen.getByRole("status", { name: "Loading page" })).toBeTruthy();
     } finally {
       await act(async () => {
@@ -503,11 +464,11 @@ it("keeps the pages of a place in a menu under its name on phones", async () => 
       .getByRole("link", { name: "Class tests" })
       .getAttribute("aria-current"),
   ).toBe("page");
-  // The main pages come first, and all of them are there.
+  // All of them are there, and say what they are for.
   expect(menu.getAllByRole("link").map((link) => link.textContent)).toEqual([
     "Calendar",
+    "TimetableA normal week, without the changes",
     "Class tests",
-    expect.stringMatching(/^Timetable/),
     expect.stringMatching(/^Lab finals/),
     expect.stringMatching(/^Semester exams/),
   ]);
@@ -515,39 +476,30 @@ it("keeps the pages of a place in a menu under its name on phones", async () => 
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-it("shows the admin pages only to people who can manage something", () => {
-  route.path = "/dashboard/profile";
+it("shows Manage only to people who can manage something", async () => {
+  const user = userEvent.setup();
+  const manage = () =>
+    within(menus()[0]).queryByRole("link", { name: "Manage" });
   render(shell({ profile: rollStudent }));
-  const bar = () => within(screen.getByRole("banner"));
-  expect(bar().getByText("Profile")).toBeTruthy();
-  expect(bar().queryByRole("navigation")).toBeNull();
-  expect(bar().queryByRole("button", { name: /Profile pages/ })).toBeNull();
-  const tabs = () =>
-    within(bar().getByRole("navigation", { name: "Profile pages" }))
-      .getAllByRole("link")
-      .map((link) => link.textContent);
-  cleanup();
-  render(
-    shell({
-      profile: rollStudent,
-      can: { managers: true, content: true, admin: false },
-    }),
+  expect(manage()).toBeNull();
+  await user.click(
+    screen.getByRole("button", { name: "Your profile and stats" }),
   );
-  expect(tabs()).toEqual([
-    "My profile",
-    "Semesters",
-    "Users",
-    "Questions",
-    "Course teachers",
-  ]);
+  expect(screen.queryByRole("link", { name: "Manage" })).toBeNull();
   cleanup();
-  render(
-    shell({
-      profile: rollStudent,
-      can: { managers: false, content: true, admin: false },
-    }),
+  // It opens the first page somebody may see.
+  const can = { managers: false, content: true, admin: false };
+  render(shell({ profile: rollStudent, can }));
+  expect(manage()!.getAttribute("href")).toBe("/dashboard/admin/questions");
+  // Phones have it behind the picture.
+  await user.click(
+    screen.getByRole("button", { name: "Your profile and stats" }),
   );
-  expect(tabs()).toEqual(["My profile", "Questions"]);
+  expect(
+    within(screen.getByRole("dialog"))
+      .getByRole("link", { name: "Manage" })
+      .getAttribute("href"),
+  ).toBe("/dashboard/admin/questions");
 });
 
 it("fills the screen on the calendar and pads ordinary pages", () => {

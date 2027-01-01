@@ -104,7 +104,7 @@ export function FoldHeader({
   return (
     <div
       className={cn(
-        "group/fold relative isolate flex min-h-11 items-center justify-between gap-x-4",
+        "group/fold relative isolate -my-1 flex min-h-11 items-center justify-between gap-x-4",
         phones && "lg:min-h-8",
         className,
       )}
@@ -192,7 +192,7 @@ export default function FoldSection({
       id={anchor}
       aria-labelledby={foldTitleId(name)}
       data-guide={guide}
-      className="min-w-0 scroll-mt-4"
+      className="sheet min-w-0 scroll-mt-4"
     >
       <FoldHeader {...header} />
       <div id={id} className={cn("pt-2", className, hide)}>

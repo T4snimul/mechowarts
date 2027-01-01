@@ -29,7 +29,7 @@ export default async function Page() {
     .from(teachers)
     .orderBy(asc(teachers.name));
   return (
-    <div className="mx-auto max-w-[70rem]">
+    <div className="page-width">
       <TeacherDirectory directory={directory} canEdit={access.isAdmin} />
     </div>
   );

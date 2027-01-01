@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
-import FoldSection from "@/components/shared/fold";
+import Block from "@/components/shared/block";
+import CoursePart from "@/components/shared/course-part";
+import Tag from "@/components/shared/tag";
 import WarmLink from "@/components/shared/warm-link";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,12 +19,14 @@ import type { SubmittedMark } from "@/lib/schedule/types";
 import { markSubmittedAction } from "@/lib/submissions/mark-action";
 import { useNow } from "@/lib/use-now";
 
-/** More than this fold away, so the classes stay in sight. */
+/** A deadline this close stands out. */
+const CLOSE = 24 * 60 * 60_000;
+/** More than this fold away. */
 const SHOWN = 3;
 
 /**
- * What the student still has to hand in: what is over first, the last deadline
- * on top, then the next ones.
+ * What the student still has to hand in: the next ones, then what is over in one
+ * line, which opens with the last deadline on top.
  */
 export default function ToSubmit({
   items,
@@ -45,7 +49,7 @@ export default function ToSubmit({
   const over = all.filter(({ at }) => at <= now).toReversed();
 
   const list = (some: typeof all) => (
-    <ul className="border-line divide-line @container divide-y border-y">
+    <ul className="divide-line @container divide-y">
       {some.map(({ item, at }) => {
         const soon = startsIn(now, { date: item.date, startMs: at, endMs: at });
         return (
@@ -53,17 +57,24 @@ export default function ToSubmit({
             key={item.id}
             className="flex flex-col gap-2 py-3 @md:flex-row @md:items-center @md:gap-4"
           >
-            <WarmLink cold href={item.href!} className="group min-w-0 flex-1">
-              <span className="text-ink block text-base font-semibold group-hover:underline group-hover:underline-offset-4">
-                {item.title}
+            <WarmLink
+              cold
+              href={item.href!}
+              className="group flex min-w-0 flex-1 items-center gap-3"
+            >
+              <CoursePart code={item.code} lab={item.due === "Lab report"} />
+              <span className="min-w-0 flex-1">
+                <span className="text-ink block text-base font-semibold group-hover:underline group-hover:underline-offset-4">
+                  {item.title}
+                </span>
+                <span className="text-muted-foreground block text-sm tabular-nums">
+                  {item.code} · {item.due} · {soon ? "Due" : "Was due"}{" "}
+                  {formatDateLabel(item.date)}, {formatTime12(item.time)}
+                </span>
               </span>
-              <span className="text-muted-foreground block text-sm tabular-nums">
-                {item.code} · {item.due} · {soon ? "Due" : "Was due"}{" "}
-                {formatDateLabel(item.date)}, {formatTime12(item.time)}
-                {soon && (
-                  <span className="text-ink font-semibold"> · {soon}</span>
-                )}
-              </span>
+              {soon && (
+                <Tag tone={at - now < CLOSE ? "test" : "plain"}>{soon}</Tag>
+              )}
             </WarmLink>
             {item.mark && (
               <MarkSubmitted
@@ -77,44 +88,41 @@ export default function ToSubmit({
       })}
     </ul>
   );
-  const group = (some: typeof all) => (
-    <>
-      {list(some.slice(0, SHOWN))}
-      {some.length > SHOWN && (
-        <details className="group/more">
-          <summary className="text-muted-foreground hover:text-ink flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-base [&::-webkit-details-marker]:hidden">
-            {some.length - SHOWN} more
-            <ChevronDown
-              aria-hidden
-              className="size-5 transition-transform group-open/more:rotate-180"
-            />
-          </summary>
-          {list(some.slice(SHOWN))}
-        </details>
-      )}
-    </>
+  const more = (some: typeof all, label: string) => (
+    <details className="group/more border-line border-t">
+      <summary className="text-muted-foreground hover:text-ink flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 text-base [&::-webkit-details-marker]:hidden">
+        {label}
+        <ChevronDown
+          aria-hidden
+          className="size-5 shrink-0 transition-transform group-open/more:rotate-180"
+        />
+      </summary>
+      {list(some)}
+    </details>
   );
   return (
-    <FoldSection
-      name="today-submissions"
-      title="Submissions"
-      note={all.length + " to submit"}
+    <Block
+      title="Hand in next"
+      aside={ahead.length > 0 && ahead.length}
+      guide="hand-in"
     >
-      {over.length > 0 && (
+      {ahead.length > 0 ? (
         <>
-          <h3 className="text-ink mb-2 text-base font-semibold">
-            Deadline is over
-          </h3>
-          {group(over)}
-          {ahead.length > 0 && (
-            <h3 className="text-ink mt-5 mb-2 text-base font-semibold">
-              Due next
-            </h3>
-          )}
+          {list(ahead.slice(0, SHOWN))}
+          {ahead.length > SHOWN &&
+            more(ahead.slice(SHOWN), ahead.length - SHOWN + " more")}
         </>
+      ) : (
+        <p className="text-muted-foreground pb-3">Nothing new to hand in.</p>
       )}
-      {ahead.length > 0 && group(ahead)}
-    </FoldSection>
+      {over.length > 0 &&
+        more(
+          over,
+          over.length === 1
+            ? "1 is past its deadline"
+            : over.length + " are past their deadline",
+        )}
+    </Block>
   );
 }
 

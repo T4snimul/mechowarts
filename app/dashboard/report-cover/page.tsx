@@ -83,7 +83,7 @@ export default async function ReportCoverPage() {
   const roll = access?.studentId.slice(8) ?? "";
   if (!access || !session?.profile || !/^\d{7}$/.test(roll))
     return (
-      <div className="mx-auto max-w-[70rem]">
+      <div className="page-width">
         <EmptyNote level="h1" title="Covers are for students">
           Sign in with your student account to make one.
         </EmptyNote>
@@ -93,7 +93,7 @@ export default async function ReportCoverPage() {
     (semester) => semester.state === "active",
   );
   return (
-    <div className="mx-auto flex max-w-[70rem] flex-col gap-8">
+    <div className="page-width flex flex-col gap-8">
       <PageHeader
         title="Make a report cover"
         detail="Your course, teachers and dates are filled in. Add the experiment and download it."

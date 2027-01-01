@@ -27,7 +27,18 @@ export type TodayPlan = {
   link: Action | null;
   /** When this message goes out of date, in milliseconds. */
   until: number;
+  /** The next class test, while a class is the message. */
+  test?: NextTest;
 };
+
+/** The next class test and how ready this student is for it. */
+export type NextTest = Pick<
+  TodayPlan,
+  "detail" | "progress" | "nextTopic" | "button" | "link"
+> & { code: string; course: string; when: string };
+
+/** A class this close is the message, also when a class test comes up. */
+const CLASS_IS_NEAR = 60 * 60_000;
 
 export const LONGEST_BUTTON_TOPIC = 36;
 /** "Definition" or "Linearity" could be about anything. */
@@ -102,11 +113,40 @@ export function planToday({
     };
 
   const [test] = upcomingTests(data, now);
-  if (test)
+  const near = nextItem(agenda, null, [], today, now);
+  if (test) {
+    const planned = planTest(
+      test,
+      learned,
+      today,
+      now,
+      learnAt,
+      asked,
+      questions,
+    );
+    const classAt = near && near.start - CLASS_IS_NEAR;
+    if (!near || classAt! > now || test.start <= now)
+      return {
+        ...plan,
+        ...planned,
+        until: Math.min(planned.until, classAt ?? planned.until),
+      };
     return {
       ...plan,
-      ...planTest(test, learned, today, now, learnAt, asked, questions),
+      ...planClass(near, submissions, lesson, now),
+      until: Math.min(midnight, near.start <= now ? near.end : near.start),
+      test: {
+        ...plan,
+        ...planned,
+        code: test.course.code,
+        course: test.course.title,
+        when:
+          formatDayPhrase(today, test.date) +
+          (test.time ? " at " + formatTime12(test.time) : "") +
+          (test.room ? ", " + test.room : ""),
+      },
     };
+  }
 
   const study = lesson ? { button: lesson, link: focus } : { button: focus };
   const upcoming = nextItem(agenda, next, submissions, today, now);
@@ -143,6 +183,38 @@ export function planToday({
       .join(" "),
     ...study,
     until: Math.min(midnight, live ? end : start),
+  };
+}
+
+/** A class that is on or starts within the hour. */
+function planClass(
+  { item, date, start }: NonNullable<ReturnType<typeof nextItem>>,
+  submissions: Assessment[],
+  lesson: Action | undefined,
+  now: number,
+) {
+  const live = start <= now;
+  const what = item.kind === "Class" ? "class" : item.kind.toLowerCase();
+  const due = submissions.find(
+    (one) =>
+      one.code === item.code && one.date === date && one.time >= item.time,
+  );
+  const open = item.course ?? item.href;
+  return {
+    title: live
+      ? `Your ${what} is on now`
+      : `Your ${what} starts at ${formatTime12(item.time)}`,
+    detail: [
+      item.title + (item.room ? " in " + item.room : "") + ".",
+      live && item.end && "It ends at " + formatTime12(item.end) + ".",
+      due && `Bring ${due.title}. It is due at ${formatTime12(due.time)}.`,
+    ]
+      .filter(Boolean)
+      .join(" "),
+    button: open
+      ? { label: item.course ? "Open the course" : "Open it", href: open }
+      : null,
+    link: lesson ?? null,
   };
 }
 

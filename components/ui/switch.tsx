@@ -19,7 +19,7 @@ function Switch({
     >
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
-        className="bg-background pointer-events-none block size-5 rounded-full transition-transform data-checked:translate-x-4.5 data-unchecked:translate-x-0.5"
+        className="bg-sheet pointer-events-none block size-5 rounded-full transition-transform data-checked:translate-x-4.5 data-unchecked:translate-x-0.5"
       />
     </SwitchPrimitive.Root>
   );

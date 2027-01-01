@@ -63,7 +63,7 @@ export default async function ChampionshipPage({
   if (series === access.ownSeries || otherSeries(access).includes(series))
     await settleDue(series);
   return (
-    <div className="mx-auto flex max-w-[70rem] flex-col gap-8">
+    <div className="page-width flex flex-col gap-8">
       {params.day ? (
         <OneFriday access={access} day={params.day} series={series} />
       ) : (

@@ -46,7 +46,7 @@ export default async function DonatePage() {
   const next = nextUpgrade(data.votes, paid);
   const people = data.donors.length + data.unnamed;
   return (
-    <div className="mx-auto flex max-w-[70rem] flex-col gap-10">
+    <div className="page-width flex flex-col gap-10">
       <div className="flex flex-col gap-4">
         <PageHeader
           title={headline(data, next)}

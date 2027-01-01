@@ -25,13 +25,7 @@ import DashboardSidebar, { TabBar } from "./dashboard-sidebar";
 import { loadCourses } from "./go-to-courses";
 import GuestBar from "./guest-bar";
 import type { StatsPromise } from "./own-stats";
-import {
-  locate,
-  OPENED_COOKIE,
-  withOpened,
-  writeOpened,
-  type Tab,
-} from "./places";
+import { locate, type Can } from "./places";
 import { remember, SIDEBAR_COOKIE } from "./sidebar-cookie";
 import {
   readStats,
@@ -49,8 +43,6 @@ const FULL_SCREEN = [
   "/dashboard/schedule/exam-schedule",
   "/dashboard/chat",
 ];
-
-const NONE: string[] = [];
 
 // Most visits never open it, so its code waits until somebody reaches for it.
 const loadGoTo = () => import("./go-to");
@@ -82,12 +74,11 @@ export default function DashboardShell({
   toggleEditing,
   guest = false,
   defaultCollapsed = false,
-  defaultOpened = NONE,
 }: Readonly<{
   children: ReactNode;
   profile: StudentProfile | null;
   /** Which pages this student may open besides the usual ones. */
-  can: Record<NonNullable<Tab["only"]>, boolean>;
+  can: Can;
   /** Their own numbers, which stay in view on every page. */
   stats?: StatsPromise;
   /** Which of them this student chose on this device. */
@@ -100,8 +91,6 @@ export default function DashboardShell({
   /** The guest copy: made-up people, and only some of the pages. */
   guest?: boolean;
   defaultCollapsed?: boolean;
-  /** The pages last opened from More on this device. */
-  defaultOpened?: string[];
 }>) {
   const pathname = usePathname();
   const query = useSearchParams().toString();
@@ -123,12 +112,8 @@ export default function DashboardShell({
     remember(SIDEBAR_COOKIE, collapsed ? "0" : "1");
   }, [collapsed]);
 
-  const [opened, setOpened] = useState(defaultOpened);
-  const nowOpened = withOpened(opened, place, tab);
-  if (nowOpened !== opened) setOpened(nowOpened);
-  useEffect(() => {
-    if (opened !== defaultOpened) remember(OPENED_COOKIE, writeOpened(opened));
-  }, [opened, defaultOpened]);
+  // The bell lives in the top bar, and shows itself here on wide screens too.
+  const [bell, setBell] = useState<HTMLElement | null>(null);
 
   // Nothing until it is opened for the first time.
   const [finding, setFinding] = useState<boolean>();
@@ -178,7 +163,11 @@ export default function DashboardShell({
         Skip to content
       </a>
       <Sidebar
-        current={place?.label}
+        place={place}
+        tab={tab}
+        params={params}
+        can={can}
+        bellRef={setBell}
         onNavigate={onNavigate}
         profile={profile}
         stats={stats}
@@ -195,13 +184,14 @@ export default function DashboardShell({
           <DashboardHeader
             place={place}
             tab={tab}
-            opened={opened}
+            bell={bell}
             params={params}
             can={can}
             guest={guest}
             profile={profile}
             stats={stats}
             quick={quick}
+            narrow={collapsed}
             navigating={navigating}
             onNavigate={onNavigate}
             onGoTo={openGoTo}

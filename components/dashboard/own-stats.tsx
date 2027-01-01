@@ -123,6 +123,41 @@ function Lines({ stats, chosen, onNavigate, guest }: Props) {
   );
 }
 
+/** The first two numbers a student chose, in the one line below their name. */
+export function StatLine({
+  stats,
+  chosen,
+  otherwise,
+}: Pick<Props, "stats" | "chosen"> & { otherwise?: string }) {
+  return (
+    <Suspense fallback={otherwise}>
+      <Brief stats={stats} chosen={chosen} otherwise={otherwise} />
+    </Suspense>
+  );
+}
+
+function Brief({
+  stats,
+  chosen,
+  otherwise,
+}: Pick<Props, "stats" | "chosen"> & { otherwise?: string }) {
+  const own = use(stats);
+  if (!own || !chosen.length) return otherwise;
+  const short: Record<StatKey, string> = {
+    level: "Level " + own.level,
+    league: tierName(own.tier),
+    week: own.weekXp.toLocaleString("en-US") + " XP this week",
+    cgpa:
+      own.cgpa === undefined ? "No results yet" : "CGPA " + showGpa(own.cgpa),
+    today: duration(own.focusToday) + " today",
+    focus: duration(own.focusMinutes) + " this week",
+  };
+  return chosen
+    .slice(0, 2)
+    .map((key) => short[key])
+    .join(", ");
+}
+
 /** The level on a student's picture, where there is no room for the rest. */
 export function LevelBadge({ stats }: { stats: StatsPromise }) {
   return (

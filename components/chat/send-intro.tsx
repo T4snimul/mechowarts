@@ -26,7 +26,7 @@ export default function SendIntro({
     >
       <p
         lang="bn"
-        className="bg-card rounded-2xl rounded-br-sm border px-4 py-3 text-base wrap-anywhere whitespace-pre-wrap"
+        className="bg-card rounded-xl rounded-br-sm border px-4 py-3 text-base wrap-anywhere whitespace-pre-wrap"
       >
         {text}
       </p>

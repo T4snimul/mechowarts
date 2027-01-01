@@ -117,7 +117,7 @@ export default async function QuestionsPage({
   if (!access) return null;
   const running = params.test ? null : await runningMock(access);
   return (
-    <div className="mx-auto flex max-w-[70rem] flex-col gap-8">
+    <div className="page-width flex flex-col gap-8">
       {running && <RunningTest key={running.id} {...running} />}
       {params.test ? (
         <Test access={access} id={params.test} />

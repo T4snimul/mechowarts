@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
 import DashboardShell from "@/components/dashboard/dashboard-shell";
-import { OPENED_COOKIE, readOpened } from "@/components/dashboard/places";
 import { SIDEBAR_COOKIE } from "@/components/dashboard/sidebar-cookie";
 import { readStats, STATS_COOKIE } from "@/components/dashboard/stat-choice";
 import FocusClock from "@/components/focus/focus-clock";
@@ -94,7 +93,6 @@ export default async function DashboardLayout({
       toggleEditing={toggleDashboardEdit}
       guest={guestMode()}
       defaultCollapsed={jar.get(SIDEBAR_COOKIE)?.value === "1"}
-      defaultOpened={readOpened(jar.get(OPENED_COOKIE)?.value)}
     >
       {!guestMode() && <Presence />}
       {access && <SendWaiting roll={access.studentId.slice(8)} />}

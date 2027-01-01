@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 
 export default function DashboardNotFound() {
   return (
-    <div className="mx-auto max-w-[70rem]">
+    <div className="page-width">
       <EmptyNote
         level="h1"
         title="Page not found"

@@ -104,6 +104,29 @@ function plan(
 }
 
 describe("Today with a class test ahead", () => {
+  it("puts a class of the next hour first, with the test beside it", () => {
+    // The class is on Saturday from 8:50 to 10:30.
+    const before = plan(data(), learn(3), saturday, "07:30");
+    expect(before.title).toBe("Next: EEE 2297 class test on Monday");
+    expect(before.test).toBeUndefined();
+    // The page looks again once the class is near.
+    expect(before.until).toBe(at(saturday, "07:50"));
+
+    const near = plan(data(), learn(3), saturday, "08:00");
+    expect(near.title).toBe("Your class starts at 8:50 AM");
+    expect(near.detail).toBe("Signals and Linear Systems in Room 301.");
+    expect(near.until).toBe(at(saturday, "08:50"));
+    expect(near.test).toMatchObject({
+      code: "EEE 2297",
+      progress: { done: 3, total: 6 },
+      when: "on Monday at 9:40 AM, Room 301",
+    });
+    expect(plan(data(), learn(3), saturday, "09:00").title).toBe(
+      "Your class is on now",
+    );
+    expect(plan(data(), learn(3), saturday, "11:00").test).toBeUndefined();
+  });
+
   it("says how many topics are ready and how many to do today", () => {
     expect(plan(data(), learn(3))).toMatchObject({
       title: "Next: EEE 2297 class test on Monday",

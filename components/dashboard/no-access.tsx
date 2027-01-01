@@ -15,7 +15,7 @@ export default function NoAccess({
   link?: string;
 }) {
   return (
-    <div className="mx-auto max-w-[70rem]">
+    <div className="page-width">
       <EmptyNote
         level="h1"
         title={title}

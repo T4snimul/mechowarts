@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
 import {
   locate,
+  managePlace,
+  openTabs,
   places,
-  readOpened,
+  profilePlace,
   tabHref,
-  withOpened,
-  writeOpened,
 } from "./places";
 
 it.each([
@@ -15,7 +15,7 @@ it.each([
   ["/dashboard/semesters", "Courses", "All semesters"],
   ["/dashboard/report-cover", "Courses", "Report cover"],
   ["/dashboard/course-access?semester=1-2", "Courses", "Course access"],
-  ["/dashboard/course-access/manage", "Courses", "Payments and prices"],
+  ["/dashboard/course-access/manage", "Manage", "Payments"],
   ["/dashboard/leagues?view=department", "Practice", "Leagues"],
   ["/dashboard/championship?day=2027-01-01", "Practice", "Championship"],
   ["/dashboard/pomodoro/stats", "Practice", "Stats"],
@@ -26,9 +26,9 @@ it.each([
   ["/dashboard/family/wall?show=blood", "Family", "Wall"],
   ["/dashboard/family/storage", "Family", "Storage"],
   ["/dashboard/chat", "Chat", undefined],
-  ["/dashboard/profile", "Profile", "My profile"],
-  ["/dashboard/admin/roll-access", "Profile", "Users"],
-  ["/dashboard/admin/questions?course=x", "Profile", "Questions"],
+  ["/dashboard/profile", "Profile", undefined],
+  ["/dashboard/admin/roll-access", "Manage", "Users"],
+  ["/dashboard/admin/questions?course=x", "Manage", "Questions"],
   ["/dashboard/unknown", undefined, undefined],
 ])("finds %s in the menu", (address, place, tab) => {
   const found = locate(address);
@@ -49,22 +49,17 @@ it("keeps the chosen semester between tabs and drops everything else", () => {
   );
 });
 
-it("keeps one page of each place, the one opened last from its More", () => {
-  const open = (opened: string[], address: string) => {
-    const { place, tab } = locate(address);
-    return withOpened(opened, place, tab);
-  };
-  const first = open([], "/dashboard/semesters");
-  expect(first).toEqual(["All semesters"]);
-  const second = open(first, "/dashboard/leagues");
-  expect(second).toEqual(["All semesters", "Leagues"]);
-  expect(open(second, "/dashboard/report-cover")).toEqual([
-    "Leagues",
-    "Report cover",
-  ]);
-  // Main pages change nothing, and neither does the same page again.
-  expect(open(second, "/dashboard/questions")).toBe(second);
-  expect(open(second, "/dashboard/leagues")).toBe(second);
-  expect(readOpened(decodeURIComponent(writeOpened(second)))).toEqual(second);
-  expect(readOpened(undefined)).toEqual([]);
+it("only shows the pages for running the app to those who may", () => {
+  const shown = (managers: boolean, content: boolean, admin: boolean) =>
+    openTabs(managePlace, { managers, content, admin }).map(
+      ({ label }) => label,
+    );
+  expect(shown(false, false, false)).toEqual([]);
+  expect(shown(false, true, false)).toEqual(["Questions"]);
+  expect(shown(true, true, true)).toHaveLength(5);
+});
+
+it("keeps every place short enough for the sidebar", () => {
+  for (const { tabs } of [...places, managePlace, profilePlace])
+    expect(tabs.length).toBeLessThanOrEqual(8);
 });

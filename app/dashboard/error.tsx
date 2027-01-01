@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 export default function DashboardError({ reset }: { reset: () => void }) {
   return (
-    <div role="alert" className="mx-auto max-w-[70rem]">
+    <div role="alert" className="page-width">
       <EmptyNote
         level="h1"
         title="This page did not load"

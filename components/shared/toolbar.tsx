@@ -51,7 +51,7 @@ export function TopBarToolsSlot({ hidden }: { hidden?: boolean }) {
     <div
       ref={slot?.[1]}
       hidden={hidden}
-      className="bar-tools flex shrink-0 items-center empty:hidden has-[.page-toolbar]:min-w-0 has-[.page-toolbar]:flex-1"
+      className="bar-tools flex shrink-0 items-center empty:hidden has-[.page-toolbar]:min-w-0 has-[.page-toolbar]:flex-1 lg:min-w-0 lg:flex-1"
     />
   );
 }

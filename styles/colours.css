@@ -3,6 +3,7 @@
    brass keep their meaning, so they are never offered. */
 
 :root:has([data-colours="blue"]) {
+  --page: #eff3f9;
   --ink: #192636;
   --muted-foreground: #586575;
   --line: #d5dbe3;
@@ -13,7 +14,8 @@
 }
 
 .dark:has([data-colours="blue"]) {
-  --page: #131b25;
+  --page: #0f161f;
+  --sheet: #17212e;
   --ink: #eaeff6;
   --muted-foreground: #a3afc0;
   --line: #303d4e;
@@ -25,6 +27,7 @@
 }
 
 :root:has([data-colours="violet"]) {
+  --page: #f3f1f9;
   --ink: #262134;
   --muted-foreground: #646074;
   --line: #dbd9e2;
@@ -35,7 +38,8 @@
 }
 
 .dark:has([data-colours="violet"]) {
-  --page: #1b1824;
+  --page: #15121d;
+  --sheet: #211d2c;
   --ink: #efedf6;
   --muted-foreground: #afabbf;
   --line: #3d384c;
@@ -47,6 +51,7 @@
 }
 
 :root:has([data-colours="plum"]) {
+  --page: #f8f1f5;
   --ink: #311e2a;
   --muted-foreground: #705d69;
   --line: #e1d8dd;
@@ -57,7 +62,8 @@
 }
 
 .dark:has([data-colours="plum"]) {
-  --page: #22161e;
+  --page: #1b1118;
+  --sheet: #291b24;
   --ink: #f4ecf1;
   --muted-foreground: #bba8b4;
   --line: #483541;
@@ -69,6 +75,7 @@
 }
 
 :root:has([data-colours="green"]) {
+  --page: #f0f5f0;
   --ink: #1a291a;
   --muted-foreground: #596859;
   --line: #d6ddd6;
@@ -79,7 +86,8 @@
 }
 
 .dark:has([data-colours="green"]) {
-  --page: #141d14;
+  --page: #0f170f;
+  --sheet: #192519;
   --ink: #eaf1ea;
   --muted-foreground: #a4b3a3;
   --line: #314131;
@@ -91,6 +99,7 @@
 }
 
 :root:has([data-colours="graphite"]) {
+  --page: #f2f3f4;
   --ink: #222529;
   --muted-foreground: #606468;
   --line: #d9dbdd;
@@ -101,7 +110,8 @@
 }
 
 .dark:has([data-colours="graphite"]) {
-  --page: #181b1d;
+  --page: #131517;
+  --sheet: #1e2124;
   --ink: #edeff1;
   --muted-foreground: #abaeb3;
   --line: #383c40;

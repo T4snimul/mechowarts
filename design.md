@@ -1,7 +1,7 @@
 ---
 name: mechowarts-assembly
-source: chosen direction, spec 0002
-character: "Your semester is a machine you put together. Engineering drawing conventions show progress: dashed is still to do, brass is earned, teal is what to tap. Everything else stays plain."
+source: chosen direction, spec 0002, redrawn as a workbench in January 2027
+character: "Your semester is a machine you put together. You build it on a workbench: white sheets on a light table, one dark bench for what the page is about, and a part in its own hue for every course. Dashed is still to do, brass is earned, teal is what to tap."
 reference: "docs/specs/0002-design-system/reference.png"
 tokens: "styles/theme.css"
 ---
@@ -10,6 +10,8 @@ tokens: "styles/theme.css"
 
 Each semester is one machine and each course is a part of it. Finishing topics fits the parts. The style comes from assembly drawings, which every student here learns to read in first year.
 
+The app is the workbench it is built on. White sheets lie on a light table. One dark bench holds what the page is about. Each course is a part with its own hue, so a student finds it before reading.
+
 It must feel grown up and be quick to use. When the idea and clarity disagree, clarity wins.
 
 ## Five rules
@@ -17,18 +19,34 @@ It must feel grown up and be quick to use. When the idea and clarity disagree, c
 1. **One message per screen.** The title says what matters most now. One sentence explains it. One filled button acts on it.
 2. **Plain facts first.** Say "3 of 6 topics are ready" before showing any drawing.
 3. **One number per message.** Never show the same progress as a score, a rate and a bar together. A bar and its sentence are enough.
-4. **Colour has a job.** Teal means tap here. Brass means earned. Red means a problem. Nothing else uses them.
+4. **Colour has a job.** Teal means tap here. Brass means earned. Red means a problem. The hue of a course says which course it is. Nothing else uses colour.
 5. **Progress never gets in the way.** It cannot block, delay or hide a class time, a mark or a file.
+6. **Now, next, later.** What is over becomes one line at the end. It never stands above what comes next.
 
-Do not add mascots, coins, confetti or "boss" wording. A student's own level and XP stay in view in the menu of every page, with the league, CGPA and focus time if they choose them. Apart from that, XP, levels, leagues and badges live in Practice and Profile, never on Today or a course page. The badges somebody shares also show on Students. XP may also show where it is earned: inside an open lesson, and while a student adds semester results. The course pages themselves stay free of it. In a page, show one of them at a time, as a plain sentence and at most one bar.
+## Every new feature
+
+This file is for what is built later as much as for what is here. Before a new page, part of a page or dialog is done, it has to pass this list:
+
+1. Its title says the news, and one filled button acts on it.
+2. It is built from the shared parts: `PageHeader`, `Bench`, `Block` or `FoldSection`, `CoursePart`, `Tag`, `TitleBlock`, and the components below. Only add a new one when none of them fits, and describe it here in the same change.
+3. It has a bench only when it is about one object, and never two.
+4. A course shows its part and hue wherever it is named in a list, a card or a grid, with its code or name beside it.
+5. Colours are tokens. It looks right in light, in dark, and with the colours of a donor.
+6. It works at 320px, by keyboard, and with reduced motion, and has its empty, loading and error states.
+7. A new page is a line in `places.ts` with an `about`, and has a guide in `guides.ts`.
+8. When it needs to break a rule, change the rule here first, and say why.
+
+`pnpm lint` and `design.test.ts` check what a machine can check.
+
+Do not add mascots, coins, confetti or "boss" wording. A student's own level and XP stay in view in the menu of every page, or the league, CGPA and focus time if they choose those. Apart from that, XP, levels, leagues and badges live in Practice and Profile, never on Today or a course page. The badges somebody shares also show on Students. XP may also show where it is earned: inside an open lesson, and while a student adds semester results. The course pages themselves stay free of it. In a page, show one of them at a time, as a plain sentence and at most one bar.
 
 ## Keeping it calm
 
 Students said there was too much at once. Everything stays, but only what most of them need stands in front. The rest is one press away, behind a word that says what it is.
 
 - **In front:** the one thing to do, and at most two other buttons beside it.
-- **Behind one press:** what is needed now and then. Pages wait under More, a student's own lists under Yours, and ways to sort or filter behind Options.
-- **Folded:** what is over, or what another page already says, such as classes that are done and the parts of the machine.
+- **Behind one press:** what is needed now and then. A student's own lists are under Yours, ways to sort or filter behind Options, and their numbers and settings behind the gear.
+- **Folded:** what is over, or what another page already says, such as old deadlines and the list of parts of the machine.
 - **Never gone:** a feature may move, but it keeps its address and its name, and the place it moved to says what it is for.
 - Before adding something to a page, say which of these it is. If it belongs in front, something else has to step back.
 
@@ -36,7 +54,8 @@ Students said there was too much at once. Everything stays, but only what most o
 
 | Token         | Light     | Dark      | Use                                  |
 | ------------- | --------- | --------- | ------------------------------------ |
-| `page`        | `#ffffff` | `#0f1d20` | The one background of the whole app  |
+| `page`        | `#eef4f2` | `#0c181b` | The table: the background of the app |
+| `sheet`       | `#ffffff` | `#14262a` | Sheets, menus, dialogs and inputs    |
 | `ink`         | `#11292d` | `#e8f1f0` | Text and drawing lines               |
 | `muted`       | `#52686c` | `#9db3b5` | Secondary text                       |
 | `line`        | `#d3dddd` | `#294045` | Dividers                             |
@@ -44,16 +63,19 @@ Students said there was too much at once. Everything stays, but only what most o
 | `action`      | `#0b6e66` | `#6bd3c5` | Buttons, links, selected items       |
 | `on-action`   | `#ffffff` | `#06201e` | Text on an action fill               |
 | `selected`    | `#dff0ee` | `#1f383b` | Background of the selected menu item |
-| `earned`      | `#b27a1e` | `#d9a950` | Finished topics, days and parts      |
+| `earned`      | `#a9721a` | `#d9a950` | Finished topics, days and parts      |
 | `earned-soft` | `#f0d9a8` | `#d9a950` | Finished parts in the drawing        |
 | `steel`       | `#dbe5e8` | `#2b4146` | Neutral parts in the drawing         |
 | `danger`      | `#ae1134` | `#ff98a8` | Errors and destructive actions       |
+| `danger-soft` | `#fbe4e8` | `#43232b` | Behind a short word in red           |
+| `hue`, `tint` | see below | see below | Which course it is                   |
 
-- **Stay flat.** The page, sidebar, bars, tables, cards, menus and dialogs share one background. `sheet` and `card` in code are other names for it. Separate things with space or a thin line, never with a second shade.
-- Only four things have a fill: what is selected or scheduled (`selected`), a test or exam (`warning-surface`), the semester machine, and the strip of drawing paper on a profile card. A faint grey is allowed for hover and loading.
-- The semester machine is the one coloured panel, drawn like a blueprint: `#12414c` in both light and dark, with pale lines and brass parts. Its colours live in the `.blueprint` class. Do not use them elsewhere.
+- **Sheets on a table.** The page and the sidebar are the table. What belongs together lies on one white sheet (`Block`, `FoldSection`, or the class `sheet`), with a thin line and no shadow. Inside a sheet, separate things with space or a thin line, never with another box or shade. A sheet inside a sheet or a dialog loses its frame by itself.
+- On a sheet only these have a fill: what is selected (`selected`), a test, an exam or a deadline that is close (`warning-surface`), something from a course (`tint`), and the strip of drawing paper on a profile card. A faint grey is allowed for hover, loading and neutral tags.
+- **The bench.** `Bench` is a dark drawing table, the same in light and dark. It holds the one object its page is about: the machine, the timer, the map, a countdown, the cover of a report. One on a page at most, and none when there is no such object. A list, a form or a table is never on it. Inside, the same tokens change by themselves, so a filled button is brass and text is pale. Never write its colours yourself.
+- **Hues of courses.** `lib/courses/look.ts` gives every course a part and one of eight hues, and no two subjects of a semester share a hue. A sessional has the part and hue of its theory, hatched like something cut open. Put `hueOf(code)` on an element and use `text-hue`, `bg-tint` and `border-hue` inside it, `hatch` and `hatch-end` for a sessional, and `course-paper` behind a large part. The code or the name always stands beside it. A new course needs a line in that file, or a test fails.
 - In code, `muted` is named `muted-foreground`, because shadcn uses `muted` for a surface.
-- **Colours of donors:** `styles/colours.css` has five more sets that a donor can choose. Each turns the hue of the usual tokens and keeps their lightness. So use the tokens, never a hex value, and never say "teal" in the app. Only a lesson may, because its drawings stay teal. There is no red or brass set, because those two have a meaning.
+- **Colours of donors:** `styles/colours.css` has five more sets that a donor can choose. Each turns the hue of the usual tokens and keeps their lightness. So use the tokens, never a hex value, and never say "teal" in the app. The hues of courses stay the same. Only a lesson may, because its drawings stay teal. There is no red or brass set, because those two have a meaning.
 - Text needs a contrast of at least 4.5 to 1. Icons, outlines and fills need 3 to 1.
 - `earned` is a fill, never a text colour. It does not reach 4.5 to 1 in light mode.
 - Never rely on colour alone. Pair it with a tick, a label, or the solid and dashed difference.
@@ -64,7 +86,7 @@ One family: **Anek Latin**, with **Anek Bangla** for Bangla text so both match i
 
 | Role      | Size                    | Weight |
 | --------- | ----------------------- | ------ |
-| Title     | 32px, 26px on phones    | 640    |
+| Title     | 36px, 28px on phones    | 660    |
 | Section   | 18px                    | 620    |
 | Body      | 16px                    | 400    |
 | Secondary | 14px, the smallest size | 400    |
@@ -76,54 +98,65 @@ One family: **Anek Latin**, with **Anek Bangla** for Bangla text so both match i
 ## Space and shape
 
 - Space comes from 4, 8, 12, 16, 24 and 32px.
-- Page padding is 18px on phones and 30px on desktop. Page content is at most 1120px wide. Pages of people and accounts may use 1440px, and the calendar uses everything.
-- Buttons and inputs have 8px corners. The machine panel has 4px corners. Cards and dialogs have 12px corners. Filters and the timer's choices are pills.
-- Use a grid of cards for people, teachers and courses you manage. A card is a thin line with no fill and no shadow. Its line is dashed while something is missing, such as an approval or a teacher.
-- Use a list with thin dividers for everything else. Never put a box inside a box.
+- Page padding is 18px on phones and 30px on desktop. Page content is at most 1250px wide (`page-width`). Pages of people and accounts may use 1440px, and the calendar uses everything. Sheets are 18px apart (`stack`).
+- Buttons and inputs have 8px corners. Sheets, benches, cards and dialogs have 6px corners. Tags and parts have 4px or 8px corners. Filters and the timer's choices are pills.
+- Use a grid of cards for people, teachers and courses you manage. A card is a sheet of its own on the table, or a thin line inside a sheet. It has no shadow. Its line is dashed while something is missing, such as an approval or a teacher.
+- Use a list with thin dividers inside one sheet for everything else, and a table when things are compared. Never put a box inside a box.
 - Only floating things (menus and dialogs) have a shadow.
 
 ## Menu
 
-Five places, with the same names everywhere. A sidebar on desktop and a bar at the bottom on phones, which never holds more than five. The open place has a `selected` background in both.
+Five places, with the same names everywhere. A sidebar on desktop and a bar at the bottom on phones, which never holds more than five. The open place is marked in both, and the sidebar lists its pages under its name.
 
 | Place    | What it holds                                                                                      |
 | -------- | -------------------------------------------------------------------------------------------------- |
-| Today    | The next thing to do, submissions, classes today, what to learn next, the machine, focus days      |
+| Today    | The next thing to do and the machine, classes today, submissions, what to learn next, focus days   |
 | Courses  | Theories, Sessionals, Report cover and All semesters, with a page for each course, lesson and note |
 | Practice | The focus timer, the question bank, the weekly championship, leagues and stats                     |
 | Calendar | The class routine and all exams                                                                    |
 | Family   | The Wall, students, teachers, staff, alumni on their map, the albums of Memories, storage, Donate  |
 
-Profile is not in the list, because your own picture opens it. It holds your details and settings, and the admin pages for people who run a series. Content managers get only Questions there. On desktop your picture, name and email or roll number are at the foot of the sidebar, below your stats and the quick switches, with the way to sign out beside them. On phones your picture is at the right end of the top bar with your level on it, and a tap shows the rest, the way to Profile and Sign out.
+**Manage** is a sixth place, below the five, only for those who run a series, its content or the app: Semesters, Users, Questions, Course teachers and Payments. Each person sees only the pages they may open. Phones have it behind the student's picture. Every page for running the app goes there, never into Profile or beside the pages of students.
 
-- **Your stats** are only your level until you choose more with the sliders beside it, such as league, CGPA and focus time. The choice stays on the device. The list is `components/dashboard/stat-choice.ts`, and only holds what is loaded anyway.
-- **Quick switches** are dark mode for everyone and admin editing for the administrator. They are on every page, and look `selected` while they are on.
+Chat and the notifications follow in the sidebar. At its foot are your picture, your name and two numbers, which open Profile, and a gear. On phones Chat, the bell and your picture with your level are at the right end of the top bar, and the picture opens the same as the gear.
 
-- The top bar is the same on every page: the pages of the open place on the left, then Chat and notifications. On the pages of people in Family, the search and filters are there too, and phones fold them into one search button.
-- There is never a second bar. On a full width page, such as the calendar and the exam tables, the tools of the page take the place of its pages in the top bar. One icon without a border, at the left end, switches between the two. The exam tables show their name beside it, because their tab is out of sight. The tools come first, and it stays as the student left it. On phones Chat, notifications and the picture step aside for the tools, with a dot on the icon when something is unread. Without tools there is no icon.
+- **The gear** holds your stats, the quick switches and Sign out. It looks `selected` while admin editing is on.
+- **Your stats** are only your level until you choose more with the sliders, such as league, CGPA and focus time. The first two stand under your name. The choice stays on the device. The list is `components/dashboard/stat-choice.ts`, and only holds what is loaded anyway.
+- **Quick switches** are dark mode for everyone and admin editing for the administrator.
+- **Top bar:** phones and tablets always have it, with the name of the open page on the left. On desktop it only appears when a page puts tools in it: the search and filters of people in Family, or the `Toolbar` of a full width page.
+- There is never a second bar. On a phone the tools of a full width page take the place of its name. One icon without a border, at the left end, switches between the two, with a dot when something is unread. The tools come first, and it stays as the student left it.
 - **Go to** jumps to a page or a course of the running semester by its name. It is a quiet row above the places in the sidebar, and behind the student's picture on phones. Ctrl K opens it anywhere, but never over a running test or another dialog. It finds only what is in `places.ts` and the student's courses. What is inside a page has the search of that page.
-- When the sidebar is collapsed, the logo opens it again. The stats are hidden until then, and the quick switches stay.
-- On desktop the two main pages of a place are tabs, and the others are under More, each with a line that says what it is for. The one that was opened last stays beside the main pages on this device. On phones the bar shows the name of the open page, and tapping it opens a menu with all of them, the main ones first. There is no third level of menu.
-- A page waits under More when it has a `more` line in `places.ts`. Every new page starts there. The admin pages of Profile are all tabs, because only a few people see them.
-- Moving between tabs keeps the chosen series and semester.
+- When the sidebar is collapsed, the logo opens it again. Until then the pages of a place are only on its own pages and in Go to.
+- Nothing waits under More. Every page of a place is in the sidebar, and on phones in the menu that the name of the open page opens, each with a line that says what it is for. There is no third level of menu. Put the page students use most first.
+- A place has at most eight pages. Before a ninth, make it a part of a page that is there.
+- Moving between the pages of a place keeps the chosen series and semester.
 - Dark mode, page guides, admin editing, the Google account and signing out are the settings on the Profile page. What a setting does is explained there.
-- The list of places and tabs lives in `components/dashboard/places.ts`.
+- The list of places and their pages lives in `components/dashboard/places.ts`.
 - Hide tools that are not finished. Do not link to a "Coming soon" page.
 - A place has one name in the menu, title, buttons and messages.
 
 ## Page layout
 
-- Order: date or back link, title, one sentence, progress, main button, content.
+- Order: date or back link, title, one sentence, main button, then the sheets. Two to four facts about the page, such as the week or the number of students, stand beside the title in a `TitleBlock`, the corner of an engineering drawing. Pass them to `PageHeader` as `facts`.
+- **The title says the news:** "Your lab starts at 10:50 AM", not "Today". When there is no news, it says what the page is for.
+- **Main and side.** What the page is for stands in the wide column. What goes with it, such as your own numbers or a filter, stands in a column of 320px beside it (`rail`). Under 1152px it goes below.
 - Leave out a title that only repeats the open tab, as on the Family pages. Keep it for screen readers.
-- **Long pages fold.** When a page is longer than the screen, each part of it folds into its title with `FoldSection`, at every size. All of them are open at first, and what was folded stays folded on the device. A folded part says how much is in it. `FoldAll` closes many alike at once, such as the series on the Students page. Give each fold a `name` of its own, never fold the title, the main button or the search, and show what a search finds without its folds. A list of a few rows needs none.
+- **Short before folded.** First leave out what another page says. `Block` is a sheet that is always open. Only a part that is long and not always needed is a `FoldSection`. What was folded stays folded on the device, and it says how much is in it. `FoldAll` closes many alike at once. Give each fold a `name` of its own, never fold the title, the main button or the search, and show what a search finds without its folds.
 - Use one scroll area per page. On phones, the main button may stick above the tab bar.
-- On desktop, use at most two columns. On phones, use one.
+- On desktop, use at most two columns of sheets. On phones, use one.
 - Put rare actions in one "More" menu instead of a row of icons.
 - When something can be a grid or a list, the grid is what opens. The list is one button away.
 - Full width pages such as the calendar have one `Toolbar`, which shows in the top bar. It is one row at every size and never wraps, so what has no room folds: first Today, into the dialog that the date opens, then the semester and the view, into Filters, and the words of buttons. Publish stands in the line that says nobody sees it yet, with `NoteActions`. Other pages put their tools beside the title with `PageHeader`.
 
 ## Components
 
+- **Bench:** `Bench`, described under Colour.
+- **Block:** `Block`, a white sheet with a title and something small beside it, such as a link or a count.
+- **Course part:** `CoursePart`, the drawing of a course on its tint. In a list it is 44px, on a card larger on `course-paper`. `CourseTag` is the code on its tint, where there is no room for the drawing.
+- **Tag:** `Tag`, one or two words about the thing beside it. Plain for a fact, `on` for what is open, `test` for a test or a close deadline, `danger` for what is late. It is never a button.
+- **Title block:** two to four facts in one dark frame, each with a label of one or two words.
+- **Day line:** `DayLine`, the classes of a day as wide as they are long, in the hues of their courses, with a red line for now. Phones have them below each other.
+- **Lesson card:** `LessonCard`, a lesson with the part of its course on squared paper.
 - **Button:** one filled button per screen. Others are outlined or plain text. At least 44px tall on phones and 40px on desktop. The label says what happens, such as "Practise convolution".
 - **Progress track:** one segment per topic. Finished is solid `earned`. Unfinished is an empty dashed outline. Use a plain bar above 12 topics. Always write the count beside it.
 - **Topic row:** a square mark, the name, and one line of detail. Finished shows brass with a tick. Unfinished is dashed. The next topic has a teal name.
@@ -155,14 +188,14 @@ Profile is not in the list, because your own picture opens it. It holds your det
   - **Materials** has three parts: the slides by teacher and chapter, the books, and the notes of students. Each folds into one line with its count, and all start closed. A link to a slide opens the slides, the way back from a note opens the notes, and what was just added opens its part. The chapters of the slides start closed only when there are many. Every student can add a note, so that button is always there. A note says whose it is and what it costs, and opens on its own with a way back to the course. Its owner finds the payments to check there.
   - **Submissions** is what to hand in, the next deadline on top, each with its PDFs. Deadlines that are over fold into one line. Only whoever runs the series can add one. Each has the student's own status, submitted or not, with one button.
   - **Syllabus** is one list by chapter. Topics stand on the left with their mark, and the lessons and slides to learn them from on the right. Phones put them below, stepped in. Only the chapter with the next lesson is open.
-- **Machine sheet:** the drawing on top and a numbered parts list below. Each row has the part, course, bar and count, and opens the course. A part is a dashed outline until its first topic or lab is done, then fills with brass from the bottom up. Theories are parts of the machine and fill with topics learned. Sessionals are what stands around it and fill with labs attended. Pointing at a part in the list or the drawing fades the others. The list is closed at first, and its button names the part that is pointed at. Once it is open, the drawing stays in view while it scrolls. If a semester has no drawing, show only the parts list.
-- **Focus days:** seven squares for the last seven days. There is no penalty or warning for a missed day. On wide screens they sit beside the plan at the top of Today, and on phones they come before the machine.
+- **Machine sheet:** the bench of Today, with the plan on the left and the drawing on the right. A numbered parts list opens below them. Each row has the part, course, bar and count, and opens the course. A part is a dashed outline until its first topic or lab is done, then fills with brass from the bottom up. Theories are parts of the machine and fill with topics learned. Sessionals are what stands around it and fill with labs attended. Pointing at a part in the list or the drawing fades the others. The list is closed at first, and its button names the part that is pointed at. If a semester has no drawing yet, the parts of its courses stand there, each with its bar.
+- **Focus days:** seven squares for the last seven days. There is no penalty or warning for a missed day. They stand in the side column of Today.
 - **League table:** place, picture, name with one short line, and this week's XP. The student's own row has the `selected` background. A small heading marks who is moving up, staying or moving down. List only students who earned XP this week, so nobody is shown with a zero.
-- **Today:** the plan, then submissions, then classes, then what to learn next, and last the machine. What is urgent comes first. The bar of topics is left out once all of them are ready. Every part below the plan folds into its title, and the focus days only do so on phones.
-- **Submissions on Today:** everything the student has not marked as submitted. Those whose deadline is over come first under their own small title, the last one on top. Then come the next ones, each with how far off it is. After three of each, the rest fold into one line. A row opens the Submissions of its course, and its button marks it as submitted, which takes it away. Undo is on the page of the course. Without any, the section is not there. A deadline is never among the classes.
-- **Class in the calendar:** four things in plain ink: title, code, room and teacher. A lab adds its half, and a class test its amber fill, "CT", topics and marks. Changed and cancelled stand out. Credits, pictures and attendance are in the opened class. An opened class test has its syllabus and marks, and one button to the page of its course. Whoever edits gets the form instead, with the way to the course under its title. A semester exam opens its course. The tick is only on the classes of today, and an absence always shows.
+- **Today:** the plan and the machine on the bench, then the classes of today, then what to hand in and what to learn. Beside those are the next class test and the focus days. A class that is on or starts within the hour is the plan. Otherwise it is the next class test, and then the side column has none. The bar of topics is left out once all of them are ready.
+- **Submissions on Today:** the next deadlines, each with the part of its course and how far off it is. After three, the rest fold into one line. Those whose deadline is over are one line at the end, which opens with the last one on top. A row opens the Submissions of its course, and its button marks it as submitted, which takes it away. Undo is on the page of the course. Without any, the sheet is not there. A deadline is never among the classes.
+- **Class in the calendar:** the tint and hue of its course, hatched when it is a lab, with four things in plain ink: title, code, room and teacher. A lab adds its half, and a class test "CT", topics and marks on the amber fill. Changed and cancelled stand out. Credits, pictures and attendance are in the opened class. An opened class test has its syllabus and marks, and one button to the page of its course. Whoever edits gets the form instead, with the way to the course under its title. A semester exam opens its course. The tick is only on the classes of today, and an absence always shows. A red line shows now.
 - **Deadline in the calendar:** due in a class of its course, it is a chip on that class with its kind, in ink as "CT" is, and only an outline with a tick once the student submitted it. The class then keeps one line for its title. Every other one stands above the periods, with the exams, and its line is dashed, because it is still to do. Opened, both show what to hand in, its PDFs and the student's own status. A week with a deadline on Thursday or Friday shows its weekend by itself.
-- **Class row:** time, course name, code and room, then the teachers. It opens the page of the course, and a class test the course with that test on top. "Open calendar" above the list leads to the calendar. On Today, classes that are over fold into one line once there are two of them.
+- **Class row:** time, course name, code and room, then the teachers. It opens the page of the course, and a class test the course with that test on top. "Open calendar" above the list leads to the calendar. On a phone, the classes of Today that are over fold into one line once there are two of them.
 - **Question bank:** the course, Start practising and Take a test, then its views: Topics, Semester finals, Class tests and Yours. Topics stand under the chapters of the syllabus, which fold into one line each, and only the chapter that was practised last is open. Each kind of exam lists its years, and one row on top has all of them together. Search is one button that grows. The lessons are one link to the page of the course. That this is a beta stands with the solutions. Yours holds what to try again, saved questions, tests, challenges and reported mistakes, and each of those is a page with a way back.
 - **Question list:** one row for each question, with its formulas drawn, its topic and the years it was asked. Answers are never in the list. A row opens a side panel, where seeing the answer is its own step.
 - **Question to practise:** where it was asked in one quiet line, the question at reading size, then one button. The solution opens below it, never beside it. Drawings sit on white in both themes, and open on their own to zoom in. Reading them all, only those of semester finals or class tests, only the quick or the written ones, and other topics are behind Options, which says when some questions are left out.

@@ -35,7 +35,7 @@ export default async function FocusStatsPage() {
   });
   const longest = Math.max(...days.map((day) => day.minutes));
   return (
-    <div className="mx-auto flex max-w-[70rem] flex-col gap-10">
+    <div className="page-width flex flex-col gap-10">
       <PageHeader
         eyebrow={formatWeekRange(stats.week)}
         title={

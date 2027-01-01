@@ -48,7 +48,7 @@ export default function ReadList({
 
   return (
     <div>
-      <div className="bg-background border-line sticky -top-6 z-10 -mx-4.5 flex items-center justify-between gap-4 border-b px-4.5 py-3 lg:mx-0 lg:px-0">
+      <div className="bg-page border-line sticky -top-6 z-10 -mx-4.5 flex items-center justify-between gap-4 border-b px-4.5 py-3 lg:mx-0 lg:px-0">
         <p className="text-muted-foreground text-base tabular-nums">
           {total === 1
             ? "1 question"

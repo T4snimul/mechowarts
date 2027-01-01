@@ -1,4 +1,4 @@
-import FoldSection from "@/components/shared/fold";
+import Block from "@/components/shared/block";
 import { formatDateLabel } from "@/lib/schedule/dates";
 
 const GOAL = 4;
@@ -11,18 +11,17 @@ export default function FocusDays({
 }) {
   const count = days.filter((day) => day.done).length;
   return (
-    <FoldSection
-      name="today-focus"
-      phones
+    <Block
       title={
         count < GOAL
           ? `${count} of ${GOAL} focus days`
           : `${count} focus days, goal met`
       }
-      className="grid gap-3 pt-0"
     >
       {/* Stats and Leagues count from Saturday instead. */}
-      <p className="text-muted-foreground text-sm">In the last seven days</p>
+      <p className="text-muted-foreground -mt-2 mb-3 text-sm">
+        In the last seven days
+      </p>
       <ol className="grid grid-cols-7 gap-1.5 text-center text-sm">
         {days.map(({ date, done }) => {
           const [weekday, rest] = formatDateLabel(date).split(", ");
@@ -46,6 +45,6 @@ export default function FocusDays({
           );
         })}
       </ol>
-    </FoldSection>
+    </Block>
   );
 }

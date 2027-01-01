@@ -81,7 +81,7 @@ export default async function ManageCourseAccess({
   const { waiting, messages, number, heardAt } = work;
   const { rows, arrived } = payments;
   return (
-    <div className="mx-auto grid max-w-[70rem] gap-10 *:min-w-0">
+    <div className="page-width grid gap-10 *:min-w-0">
       <PageHeader
         title={
           waiting.length

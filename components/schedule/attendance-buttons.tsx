@@ -125,7 +125,7 @@ export default function AttendanceButtons({
               <span
                 className={cn(
                   buttonVariants({ variant, size: "icon-xs" }),
-                  "bg-background group-focus-visible/mark:ring-primary group-focus-visible/mark:ring-2",
+                  "bg-sheet group-focus-visible/mark:ring-primary group-focus-visible/mark:ring-2",
                   present
                     ? "border-border group-hover/mark:border-input"
                     : "border-destructive",

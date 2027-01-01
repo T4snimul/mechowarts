@@ -8,7 +8,7 @@ const eslintConfig = defineConfig([
   // Keep pages on the design system (see design.md).
   {
     files: ["app/**/*.tsx", "components/**/*.tsx"],
-    ignores: ["components/landing/**"],
+    ignores: ["components/landing/**", "components/story/**"],
     rules: {
       "no-restricted-syntax": [
         "error",
@@ -24,6 +24,18 @@ const eslintConfig = defineConfig([
         {
           selector: "Literal[value=/(^|\\s)uppercase(\\s|$)/]",
           message: "Labels use sentence case.",
+        },
+        {
+          selector:
+            "Literal[value=/(^|[\\s:])(bg|text|border|fill|stroke|outline|ring|from|to|via|decoration)-(\\[#|(gray|slate|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d)/]",
+          message:
+            "Use a token of styles/theme.css, such as bg-sheet or text-action. See Colour in design.md.",
+        },
+        {
+          selector:
+            "Literal[value=/(^|\\s)(bg-background|max-w-\\[70rem\\]|rounded-2xl|rounded-3xl)(\\s|$)/]",
+          message:
+            "Use bg-page or bg-sheet, page-width, and rounded-xl. See design.md.",
         },
       ],
     },

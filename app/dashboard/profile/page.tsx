@@ -79,7 +79,7 @@ export default async function ProfilePage() {
   const usual = placeOf(roll);
   return (
     // On phones the settings come last, so the details are reached first.
-    <div className="mx-auto grid max-w-[70rem] gap-x-16 gap-y-8 lg:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+    <div className="page-width grid gap-x-16 gap-y-8 lg:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
       <div className="grid gap-8">
         <header className="flex flex-col items-center gap-4 text-center lg:items-start lg:text-left">
           <PersonAvatar

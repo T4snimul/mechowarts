@@ -1,7 +1,8 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { ArrowLeft, Bell, ChevronRight, Undo2 } from "lucide-react";
 import ResultEntry from "@/components/schedule/result-entry";
 import { Button } from "@/components/ui/button";
@@ -14,21 +15,28 @@ import {
 } from "@/components/ui/dialog";
 import {
   Popover,
+  PopoverAnchor,
   PopoverContent,
   PopoverTitle,
-  PopoverTrigger,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Note } from "@/lib/notifications/feed";
+import { cn } from "@/lib/utils";
 import NotificationItem from "./notification-item";
 import NotificationSettings from "./notification-settings";
 import { useNotifications } from "./use-notifications";
 import { usePushSettings } from "./use-push-settings";
 
-export default function NotificationMenu(props: {
+type Props = {
   onNavigate: (href: string) => void;
-}) {
+  /** Where the sidebar of wide screens has room for the same bell. */
+  side?: HTMLElement | null;
+  /** The sidebar is narrow, so the bell there has no words. */
+  narrow?: boolean;
+};
+
+export default function NotificationMenu(props: Props) {
   const [client] = useState(() => new QueryClient());
   return (
     <QueryClientProvider client={client}>
@@ -37,8 +45,13 @@ export default function NotificationMenu(props: {
   );
 }
 
-function Menu({ onNavigate }: { onNavigate: (href: string) => void }) {
+function Menu({ onNavigate, side, narrow }: Props) {
   const [open, setOpen] = useState(false);
+  const inBar = useRef<HTMLButtonElement>(null);
+  const inSide = useRef<HTMLButtonElement>(null);
+  // Only one of the two is on screen. The list opens beside that one.
+  const from = useRef<HTMLButtonElement>(null);
+  const [beside, setBeside] = useState(false);
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [marksFor, setMarksFor] = useState<Note | null>(null);
@@ -72,6 +85,9 @@ function Menu({ onNavigate }: { onNavigate: (href: string) => void }) {
   const listed = unreadOnly ? unread : notes;
 
   function toggle(next: boolean) {
+    const wide = !!inSide.current?.getClientRects().length;
+    from.current = wide ? inSide.current : inBar.current;
+    setBeside(wide);
     setOpen(next);
     setCleared([]);
     if (!next) return;
@@ -79,34 +95,78 @@ function Menu({ onNavigate }: { onNavigate: (href: string) => void }) {
     void refetch();
   }
 
+  const count = unread.length > 9 ? "9+" : unread.length;
+  const bell = {
+    title: "Notifications",
+    "aria-label":
+      "Notifications" + (unread.length ? `, ${unread.length} unread` : ""),
+    "aria-haspopup": "dialog",
+    "aria-expanded": open,
+    onClick: () => toggle(!open),
+  } as const;
+
   return (
     <>
       <Popover open={open} onOpenChange={toggle}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            className="text-muted-foreground relative"
-            title="Notifications"
-            aria-label={
-              "Notifications" +
-              (unread.length ? `, ${unread.length} unread` : "")
-            }
-          >
-            <Bell className="size-5" aria-hidden />
-            {!!unread.length && (
-              <span
-                aria-hidden
-                data-unread
-                className="bg-action text-on-action ring-sheet absolute top-0.5 right-0.5 grid h-5 min-w-5 place-items-center rounded-full px-1 text-sm leading-none font-semibold tabular-nums ring-2"
-              >
-                {unread.length > 9 ? "9+" : unread.length}
-              </span>
-            )}
-          </Button>
-        </PopoverTrigger>
+        <PopoverAnchor virtualRef={from as RefObject<HTMLButtonElement>} />
+        {side &&
+          createPortal(
+            <button
+              ref={inSide}
+              type="button"
+              {...bell}
+              className={cn(
+                "hover:bg-muted relative flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-base",
+                narrow && "justify-center px-0",
+                open && "bg-muted",
+              )}
+            >
+              <Bell className="size-5 shrink-0" aria-hidden />
+              {!narrow && <span className="flex-1">Notifications</span>}
+              {!!unread.length && (
+                <span
+                  aria-hidden
+                  className={cn(
+                    "bg-action text-on-action grid h-5 min-w-5 place-items-center rounded-full px-1 text-sm leading-none font-semibold tabular-nums",
+                    narrow && "absolute top-1 right-1.5",
+                  )}
+                >
+                  {count}
+                </span>
+              )}
+            </button>,
+            side,
+          )}
+        <Button
+          ref={inBar}
+          variant="ghost"
+          size="icon-lg"
+          className="text-muted-foreground relative"
+          {...bell}
+        >
+          <Bell className="size-5" aria-hidden />
+          {!!unread.length && (
+            <span
+              aria-hidden
+              data-unread
+              className="bg-action text-on-action ring-sheet absolute top-0.5 right-0.5 grid h-5 min-w-5 place-items-center rounded-full px-1 text-sm leading-none font-semibold tabular-nums ring-2"
+            >
+              {count}
+            </span>
+          )}
+        </Button>
         <PopoverContent
-          align="end"
+          side={beside ? "right" : "bottom"}
+          align={beside ? "start" : "end"}
+          // The bells close it themselves.
+          onInteractOutside={(event) => {
+            if (from.current?.contains(event.target as Node))
+              event.preventDefault();
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            from.current?.focus();
+          }}
           sideOffset={8}
           collisionPadding={8}
           aria-label="Notifications"

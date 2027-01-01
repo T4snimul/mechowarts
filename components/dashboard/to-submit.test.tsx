@@ -43,7 +43,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("shows how far off each deadline is, and puts it first once it is over", () => {
+it("shows how far off each deadline is, and folds it away once it is over", () => {
   render(
     <ToSubmit
       items={[item("Sizing", "2026-12-24"), item("Gears", "2026-12-25")]}
@@ -54,12 +54,13 @@ it("shows how far off each deadline is, and puts it first once it is over", () =
   expect(first.textContent).toContain("MTE 2205 · Assignment · Due");
   expect(first.textContent).toContain("In 1 h");
   expect(second.textContent).toContain("Tomorrow");
-  expect(screen.queryByText("Deadline is over")).toBeNull();
+  expect(screen.queryByText(/past/)).toBeNull();
 
   act(() => void vi.advanceTimersByTime(61 * 60_000));
-  expect(titles()).toEqual(["Sizing", "Gears"]);
-  expect(screen.getByText("Deadline is over")).toBeTruthy();
-  expect(screen.getAllByRole("link")[0].textContent).toContain("Was due");
+  expect(titles()).toEqual(["Gears", "Sizing"]);
+  const over = screen.getByText("1 is past its deadline").closest("details")!;
+  expect(over.open).toBe(false);
+  expect(over.querySelector("a")!.textContent).toContain("Was due");
 });
 
 it("starts with the last deadline among those that are over", () => {

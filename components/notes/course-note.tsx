@@ -81,5 +81,5 @@ export default async function CourseNote({
 }
 
 const Page = ({ children }: { children: React.ReactNode }) => (
-  <div className="mx-auto flex max-w-[70rem] flex-col gap-8">{children}</div>
+  <div className="page-width flex flex-col gap-8">{children}</div>
 );

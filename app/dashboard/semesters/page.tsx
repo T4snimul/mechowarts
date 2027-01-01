@@ -24,7 +24,7 @@ export default async function SemestersPage() {
   const cgpa = rows.at(-1)?.cgpa;
   const missing = finished.filter((level) => !grades.has(level)).length;
   return (
-    <div className="mx-auto flex max-w-[70rem] flex-col gap-8">
+    <div className="page-width flex flex-col gap-8">
       <PageHeader
         title={
           cgpa === undefined

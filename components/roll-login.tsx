@@ -263,7 +263,7 @@ export default function LoginForm({
                   <span
                     key={n}
                     className={
-                      "bg-background grid h-12 place-items-center border text-lg font-medium tabular-nums " +
+                      "bg-sheet grid h-12 place-items-center border text-lg font-medium tabular-nums " +
                       ([0, 2, 4].includes(i) ? "rounded-l-md " : "-ml-px ") +
                       ([1, 3, 6].includes(i) ? "rounded-r-md " : "") +
                       (active === i

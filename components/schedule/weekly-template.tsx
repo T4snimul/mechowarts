@@ -147,7 +147,7 @@ export default function WeeklyTemplate({
       <ActionError error={edit.error ?? action.error} />
       {list ? (
         <div className="min-h-0 flex-1 overflow-y-auto px-4.5 py-6 lg:px-7.5">
-          <div className="mx-auto flex max-w-[70rem] flex-col gap-8">
+          <div className="page-width flex flex-col gap-8">
             {SCHOOL_DAYS.map((day) => {
               const classes = entries
                 .filter((entry) => entry.day === day)

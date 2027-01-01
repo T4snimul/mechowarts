@@ -194,7 +194,7 @@ async function watchSchedule(
   semester: { id: string; state: SemesterState },
   access: ScheduleAccess,
 ) {
-  if (semester.state !== "active") return async () => {};
+  if (semester.state !== "active") return async () => undefined;
   const before = await loadSemesterDataFromTx(tx, semester.id);
   return async () =>
     tellSemester(
@@ -1203,7 +1203,7 @@ export async function deleteCourseAction(input: {
   return runAction(async (access) => {
     requireEditor(access, input.seriesCode);
     const db = getScheduleDb();
-    await db.transaction(async (tx) => {
+    const notify = await db.transaction(async (tx) => {
       await lockSeries(tx, input.seriesCode);
       const semester = await getSemesterForEdit(
         tx,
@@ -1287,10 +1287,12 @@ export async function deleteCourseAction(input: {
         .where(eq(teacherAssignments.courseId, course.id));
       const files = await submissionKeys(tx, [course.id]);
       await tx.delete(courses).where(eq(courses.id, course.id));
-      await tell();
+      const notify = await tell();
       await bumpSemesterVersion(tx, input.semesterId);
       await deleteFiles(files);
+      return notify;
     });
+    notify?.();
     return undefined;
   });
 }
@@ -1608,30 +1610,33 @@ export async function saveScheduleAction(input: {
       throw new ActionError(
         `You can save ${MOST_EDITS} changes at once. Undo some of them first.`,
       );
-    const version = await getScheduleDb().transaction(async (tx) => {
-      await lockSeries(tx, input.seriesCode);
-      const semester = await getSemesterForEdit(
-        tx,
-        input.semesterId,
-        input.seriesCode,
-        input.expectedVersion,
-      );
-      const loaded = await loadSemesterDataFromTx(tx, semester.id);
-      const before = edits.some(({ type }) => type === "saveTest")
-        ? await withSlides(tx, loaded)
-        : loaded;
-      const after = edits.reduce(applyEdit, before);
-      if (isSameSchedule(before, after)) return semester.version;
-      await writeDraft(tx, before, after);
-      if (semester.state === "active")
-        await tellSemester(
+    const { version, notify } = await getScheduleDb().transaction(
+      async (tx) => {
+        await lockSeries(tx, input.seriesCode);
+        const semester = await getSemesterForEdit(
+          tx,
+          input.semesterId,
+          input.seriesCode,
+          input.expectedVersion,
+        );
+        const loaded = await loadSemesterDataFromTx(tx, semester.id);
+        const before = edits.some(({ type }) => type === "saveTest")
+          ? await withSlides(tx, loaded)
+          : loaded;
+        const after = edits.reduce(applyEdit, before);
+        if (isSameSchedule(before, after))
+          return { version: semester.version, notify: undefined };
+        await writeDraft(tx, before, after);
+        const notify = await tellSemester(
           tx,
           before,
           after,
           access.studentId.slice("student:".length),
         );
-      return semester.version + 1;
-    });
+        return { version: semester.version + 1, notify };
+      },
+    );
+    notify?.();
     return { version };
   });
 }

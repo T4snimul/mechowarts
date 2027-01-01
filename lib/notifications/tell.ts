@@ -15,6 +15,7 @@ import type { getScheduleDb } from "@/db";
 import { bellNews, notificationStates } from "@/db/schema";
 import { todayInDhaka } from "@/lib/schedule/dates";
 import type { SemesterData } from "@/lib/schedule/types";
+import { queuePush } from "./deliver";
 import { KEEP_DAYS } from "./feed";
 import {
   knownState,
@@ -28,13 +29,13 @@ type Tx = Parameters<
   Parameters<ReturnType<typeof getScheduleDb>["transaction"]>[0]
 >[0];
 
-/** A change that is put right this soon was a slip, and nobody has seen it. */
+/** Combine quick corrections in the bell. A device may already have seen the first push. */
 const SLIP_MS = 60_000;
 const DAY_MS = 86_400_000;
 
 /**
  * Writes down what a saved change means for the students of a semester. Call it
- * in the transaction of the change, with the semester before and after it.
+ * in the transaction of the change, then run the returned function after commit.
  */
 export async function tellSemester(
   tx: Tx,
@@ -45,6 +46,7 @@ export async function tellSemester(
 ) {
   const today = todayInDhaka();
   const semesterId = after.semester.id;
+  const alerts: NonNullable<ReturnType<typeof newsRow>>[] = [];
   const shown = and(
     eq(bellNews.semesterId, semesterId),
     gt(bellNews.createdAt, new Date(Date.now() - KEEP_DAYS.schedule * DAY_MS)),
@@ -71,6 +73,8 @@ export async function tellSemester(
       : knownState(change, last?.was ?? null, age < DAY_MS);
     const row = newsRow(change, base, today);
     if (!row) continue;
+    // Even a quick undo must replace the original alert on the device.
+    alerts.push(row);
     if (slip) {
       await tx.delete(bellNews).where(eq(bellNews.id, last.id));
       if (told.length === 1 && same(base, change.now)) continue;
@@ -85,6 +89,21 @@ export async function tellSemester(
       .values({ roll: by, key: "news:" + id })
       .onConflictDoNothing();
   }
+  return () => {
+    for (const { subject, title, body, href, labGroup } of alerts) {
+      queuePush(
+        { kind: "class", seriesCode: after.semester.seriesCode, labGroup },
+        {
+          kind: "schedule",
+          title,
+          body,
+          url: href,
+          tag: `schedule:${semesterId}:${subject}`,
+        },
+        { excludeRoll: by },
+      );
+    }
+  };
 }
 
 /**

@@ -1,4 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { queuePush } from "./deliver";
+import { tellSemester } from "./tell";
+
+vi.mock("server-only", () => ({}));
+vi.mock("./deliver", () => ({ queuePush: vi.fn() }));
 import type {
   CalendarChangeView,
   ClassTestView,
@@ -134,6 +139,46 @@ const says = (before: object, after: object) =>
 describe("a class", () => {
   const changed = (...calendarChanges: CalendarChangeView[]) => ({
     calendarChanges,
+  });
+
+  it("queues the moved class for other students only after commit", async () => {
+    const tx = {
+      update: () => ({
+        set: () => ({ where: () => ({ returning: async () => [] }) }),
+      }),
+      insert: () => ({
+        values: () => ({
+          returning: async () => [{ id: "notice" }],
+          onConflictDoNothing: async () => {},
+        }),
+      }),
+    };
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(today));
+    try {
+      const notify = await tellSemester(
+        tx as unknown as Parameters<typeof tellSemester>[0],
+        semester(),
+        semester(changed(moved)),
+        "2408001",
+      );
+      expect(queuePush).not.toHaveBeenCalled();
+      notify();
+      const [{ title, body, href }] = news({}, changed(moved));
+      expect(queuePush).toHaveBeenCalledExactlyOnceWith(
+        { kind: "class", seriesCode: "24", labGroup: null },
+        {
+          kind: "schedule",
+          title,
+          body,
+          url: href,
+          tag: "schedule:semester:class:mon:2026-12-26",
+        },
+        { excludeRoll: "2408001" },
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("says where it went, and to look until both days are over", () => {

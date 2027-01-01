@@ -3,6 +3,7 @@ import "server-only";
 import { after } from "next/server";
 import { and, eq, inArray, like, ne, sql } from "drizzle-orm";
 import { getScheduleDb } from "@/db";
+import { groupOf, type Half } from "@/lib/schedule/groups";
 import { chatMembers, pushSubscriptions, studentPlacements } from "@/db/schema";
 import type { PushNotificationPayload } from "./model";
 import {
@@ -18,7 +19,7 @@ export type PushAudience =
   /** Everyone whose roll is of the series, as in its chat. */
   | { kind: "series"; seriesCode: string }
   /** Everyone who studies with it, so also those who were added again. */
-  | { kind: "class"; seriesCode: string }
+  | { kind: "class"; seriesCode: string; labGroup?: Half | null }
   | { kind: "group"; groupId: string };
 
 const subscriptionFields = {
@@ -59,9 +60,13 @@ async function findSubscriptions(
           : seriesMatch,
       );
   }
-  if (audience.kind === "class")
-    return db
-      .select(subscriptionFields)
+  if (audience.kind === "class") {
+    const devices = await db
+      .select({
+        ...subscriptionFields,
+        roll: pushSubscriptions.roll,
+        labGroup: studentPlacements.labGroup,
+      })
       .from(pushSubscriptions)
       .leftJoin(
         studentPlacements,
@@ -70,6 +75,13 @@ async function findSubscriptions(
       .where(
         sql`coalesce(${studentPlacements.seriesCode}, left(${pushSubscriptions.roll}, 2)) = ${audience.seriesCode}`,
       );
+    return devices.filter(
+      ({ roll, labGroup }) =>
+        roll !== excludeRoll &&
+        (!audience.labGroup ||
+          (labGroup ?? groupOf(roll)) === audience.labGroup),
+    );
+  }
   const groupMatch = eq(chatMembers.groupId, audience.groupId);
   return db
     .select(subscriptionFields)

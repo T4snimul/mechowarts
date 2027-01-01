@@ -18,7 +18,7 @@ The page of a course has a Submissions tab with what students hand in, such as a
   One that is due during a class of its own course is a chip on that class, such as "Assignment", as "CT" is on a class test. In Google the name of the class ends with "+ Assignment". Every other one stands above the periods, and is an event of its own in Google.
 - **AC-6**: When a PDF can't be saved, the submission stays, and only the PDFs that failed are sent again.
 - **AC-7**: Deleting a submission, its course or a draft semester deletes its PDFs. An archived semester can be read and not changed.
-- **AC-8**: Opened in the calendar, a deadline shows what to hand in, with its details and PDFs, and the student's own status: submitted or not. Each student sets it for themselves, there, on Today or on the page of the course, and nobody else sees it. What is submitted leaves Today.
+- **AC-8**: Opened in the calendar, a deadline shows what to hand in, with its details and PDFs, and the student's own status: To Do, To Submit (finished but not handed in), or Submitted. Each student sets it for themselves, there, on Today or on the page of the course, and nobody else sees it. What is submitted leaves Today.
 - **AC-9**: Once a lab is over, its course has a lab report, "Exp 1 Report" for the first lab, due when the next lab of the same half starts. Representatives and administrators can edit or remove automatic reports before the lab ends. Saving an edit makes the report visible immediately. Restoring a removed report uses the current timetable and normal release time, without previous edits or PDFs.
 - **AC-10**: Editors can manage submissions from a calendar entry or standalone deadline. A class shows work due during it and the report for that lab. New work defaults to the selected date and time. Save or discard pending timetable changes first.
 
@@ -38,12 +38,12 @@ The page of a course has a Submissions tab with what students hand in, such as a
 
 ## Data
 
-| Table                           | Main fields                                                                | Rules                                                                               |
-| ------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `submissions`                   | `course_id`, `kind`, `title`, `details`, `due_date`, `due_time`, `version` | Deleted with its course                                                             |
-| `submissions`, for a lab report | `lab` (as in attendance), `lab_group`, `at_next_lab`, `removed`            | `at_next_lab`: the deadline follows the next lab. `removed`: the report was deleted |
-| `private_submissions`           | `user_id`, `course_id`, `item` (the submission, or the lab of a report)    | A row means submitted. Deleted with its course                                      |
-| `submission_files`              | `submission_id`, `name`, `bytes`                                           | Deleted with its submission. File: `submissions/<id>`                               |
+| Table                           | Main fields                                                                          | Rules                                                                                                  |
+| ------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `submissions`                   | `course_id`, `kind`, `title`, `details`, `due_date`, `due_time`, `version`           | Deleted with its course                                                                                |
+| `submissions`, for a lab report | `lab` (as in attendance), `lab_group`, `at_next_lab`, `removed`                      | `at_next_lab`: the deadline follows the next lab. `removed`: the report was deleted                    |
+| `private_submissions`           | `user_id`, `course_id`, `item` (the submission, or the lab of a report), `submitted` | No row means To Do. `submitted` is false for To Submit and true for Submitted. Deleted with its course |
+| `submission_files`              | `submission_id`, `name`, `bytes`                                                     | Deleted with its submission. File: `submissions/<id>`                                                  |
 
 All PDFs together may use 1 GB, so that with albums (5 GB) and notes (3 GB) they stay inside the 10 GB that are free.
 

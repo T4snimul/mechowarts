@@ -168,14 +168,14 @@ function DueChip({
     <span
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-sm border px-1.5 text-sm leading-tight font-semibold",
-        mark?.submitted
+        mark?.status === "submitted"
           ? "border-current"
           : over
             ? "bg-steel text-ink border-transparent"
             : "bg-ink text-sheet border-transparent",
       )}
     >
-      {mark?.submitted && (
+      {mark?.status === "submitted" && (
         <Check aria-label="Submitted:" role="img" className="size-3.5" />
       )}
       {kind}
@@ -207,7 +207,9 @@ function DeadlineEntry({
         <span>
           {deadline.code}, {formatTime12(deadline.time)}
         </span>
-        {(!short || deadline.mark?.submitted) && <DueChip due={deadline} />}
+        {(!short || deadline.mark?.status === "submitted") && (
+          <DueChip due={deadline} />
+        )}
       </span>
     </button>
   );

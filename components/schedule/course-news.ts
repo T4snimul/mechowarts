@@ -120,7 +120,7 @@ export function labMarks(
 
 /** The report to hand in next, or how many are late. */
 export function reportNews(list: Submission[], now: Date) {
-  const open = list.filter(({ mark }) => mark && !mark.submitted);
+  const open = list.filter(({ mark }) => mark && mark.status !== "submitted");
   const ahead = open.filter(
     ({ dueDate, dueTime }) => utcMilliseconds(dueDate, dueTime) > now.getTime(),
   );

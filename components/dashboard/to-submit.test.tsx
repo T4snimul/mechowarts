@@ -1,12 +1,7 @@
 // @vitest-environment jsdom
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { choose } from "@/test/choose";
 import ToSubmit from "./to-submit";
 import { utcMilliseconds } from "@/lib/schedule/dates";
 
@@ -28,7 +23,7 @@ const item = (id: string, date: string, time = "10:00") => ({
   room: "",
   teachers: [],
   href: "/courses/" + id,
-  mark: { semesterId: "s", courseId: "c", item: id, submitted: false },
+  mark: { semesterId: "s", courseId: "c", item: id, status: "todo" as const },
 });
 const titles = () =>
   screen.getAllByRole("link").map((e) => e.getAttribute("href")!.slice(9));
@@ -88,17 +83,31 @@ it("folds what is after the first three", () => {
   expect(more.querySelectorAll("a")).toHaveLength(2);
 });
 
+it("keeps finished work visible until handed in and lets it return to To Do", async () => {
+  const sizing = item("Sizing", "2026-12-24");
+  render(<ToSubmit items={[sizing]} serverNow={now} />);
+  vi.useRealTimers();
+  const status = screen.getByRole("combobox");
+  expect(status.textContent).toBe("To Do");
+  await choose(status, "To Submit");
+  expect(save).toHaveBeenCalledWith({ ...sizing.mark, status: "ready" });
+  expect(status.textContent).toBe("To Submit");
+  expect(titles()).toEqual(["Sizing"]);
+  await choose(status, "To Do");
+  expect(save).toHaveBeenLastCalledWith(sizing.mark);
+  expect(status.textContent).toBe("To Do");
+});
+
 it("takes one away once it is submitted, and shows it again after an undo", async () => {
   const sizing = item("Sizing", "2026-12-24");
   const both = [sizing, item("Gears", "2026-12-25")];
   const { rerender } = render(<ToSubmit items={both} serverNow={now} />);
-  await act(
-    async () =>
-      void fireEvent.click(
-        screen.getByRole("button", { name: "Mark Sizing as submitted" }),
-      ),
+  vi.useRealTimers();
+  await choose(
+    screen.getByRole("combobox", { name: "Status for MTE 2205 Sizing" }),
+    "Submitted",
   );
-  expect(save).toHaveBeenCalledWith({ ...sizing.mark, submitted: true });
+  expect(save).toHaveBeenCalledWith({ ...sizing.mark, status: "submitted" });
   expect(refresh).toHaveBeenCalledTimes(1);
   // Before the page is loaded again, and after.
   expect(titles()).toEqual(["Gears"]);
@@ -112,11 +121,10 @@ it("takes one away once it is submitted, and shows it again after an undo", asyn
 it("says so when it could not be saved", async () => {
   save.mockResolvedValue({ ok: false, error: "This semester is not open." });
   render(<ToSubmit items={[item("Sizing", "2026-12-24")]} serverNow={now} />);
-  await act(
-    async () =>
-      void fireEvent.click(
-        screen.getByRole("button", { name: "Mark Sizing as submitted" }),
-      ),
+  vi.useRealTimers();
+  await choose(
+    screen.getByRole("combobox", { name: "Status for MTE 2205 Sizing" }),
+    "Submitted",
   );
   expect(screen.getByRole("alert").textContent).toBe(
     "This semester is not open.",

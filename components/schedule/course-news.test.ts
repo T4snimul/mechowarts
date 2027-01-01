@@ -22,7 +22,7 @@ describe("reportNews", () => {
       title,
       dueDate,
       dueTime: "17:00",
-      mark: { submitted },
+      mark: { status: submitted ? "submitted" : "todo" },
     }) as unknown as Submission;
   const now = new Date("2027-01-04T06:00:00Z");
 

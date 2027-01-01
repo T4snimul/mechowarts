@@ -174,7 +174,7 @@ export interface SubmittedMark {
   semesterId: string;
   courseId: string;
   item: string;
-  submitted: boolean;
+  status: "todo" | "ready" | "submitted";
 }
 /** Something to hand in, as everyone sees it. */
 export interface Submission extends Omit<
@@ -231,6 +231,7 @@ export interface SemesterData {
   submissions?: SavedSubmission[];
   /** What this student handed in: the `item` of each. */
   submitted?: string[];
+  readyToSubmit?: string[];
   results: PrivateResultView[];
 }
 

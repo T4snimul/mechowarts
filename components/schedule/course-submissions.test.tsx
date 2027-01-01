@@ -343,31 +343,29 @@ it("lets an editor restore a removed default alongside future reports", async ()
 });
 
 it("lets a student say that they handed it in", async () => {
-  const user = userEvent.setup();
   const mark = {
     semesterId: "semester",
     courseId: "course",
     item: "one",
-    submitted: false,
+    status: "ready" as const,
   };
   vi.mocked(markSubmittedAction).mockResolvedValueOnce({ ok: true });
   render(show([{ ...one, mark }]));
-  expect(screen.getByRole("status").textContent).toBe("Not submitted yet");
-  await user.click(
-    screen.getByRole("button", { name: "Mark Motor sizing as submitted" }),
-  );
+  const status = screen.getByRole("combobox", {
+    name: "Status for Motor sizing",
+  });
+  expect(status.textContent).toBe("To Submit");
+  await choose(status, "Submitted");
   expect(markSubmittedAction).toHaveBeenCalledWith({
     ...mark,
-    submitted: true,
+    status: "submitted",
   });
-  expect(screen.getByRole("status").textContent).toBe("You submitted it");
-  // The mark goes back when it could not be saved.
+  expect(status.textContent).toBe("Submitted");
   vi.mocked(markSubmittedAction).mockResolvedValueOnce({
     ok: false,
     error: "This semester is not open.",
   });
-  await user.click(
-    screen.getByRole("button", { name: "Mark Motor sizing as not submitted" }),
-  );
+  await choose(status, "To Do");
   expect((await screen.findByRole("alert")).textContent).toMatch(/not open/);
+  expect(status.textContent).toBe("Submitted");
 });

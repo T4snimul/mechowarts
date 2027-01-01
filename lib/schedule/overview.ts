@@ -134,7 +134,7 @@ export function assessments(
     : [];
   for (const s of work) {
     const its = course(s.courseId);
-    if (!its || s.mark?.submitted) continue;
+    if (!its || s.mark?.status === "submitted") continue;
     const due = submissionKinds[s.kind];
     list.push({
       id: "submission:" + s.key,

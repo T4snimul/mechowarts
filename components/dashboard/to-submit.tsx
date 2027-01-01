@@ -1,13 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import Block from "@/components/shared/block";
 import CoursePart from "@/components/shared/course-part";
 import Tag from "@/components/shared/tag";
 import WarmLink from "@/components/shared/warm-link";
-import { Button } from "@/components/ui/button";
+import { SubmissionStatus } from "@/components/schedule/submission-details";
 import {
   formatDateLabel,
   formatTime12,
@@ -15,8 +14,6 @@ import {
   utcMilliseconds,
 } from "@/lib/schedule/dates";
 import type { Assessment } from "@/lib/schedule/overview";
-import type { SubmittedMark } from "@/lib/schedule/types";
-import { markSubmittedAction } from "@/lib/submissions/mark-action";
 import { useNow } from "@/lib/use-now";
 
 /** A deadline this close stands out. */
@@ -77,10 +74,10 @@ export default function ToSubmit({
               )}
             </WarmLink>
             {item.mark && (
-              <MarkSubmitted
-                title={item.title}
+              <SubmissionStatus
+                title={`${item.code} ${item.title}`}
                 mark={item.mark}
-                onSaved={() => setGone((before) => [...before, item.id])}
+                onSubmitted={() => setGone((before) => [...before, item.id])}
               />
             )}
           </li>
@@ -123,51 +120,5 @@ export default function ToSubmit({
             : over.length + " are past their deadline",
         )}
     </Block>
-  );
-}
-
-/** Undoing it is on the page of the course, which also lists what is submitted. */
-function MarkSubmitted({
-  title,
-  mark,
-  onSaved,
-}: {
-  title: string;
-  mark: SubmittedMark;
-  onSaved: () => void;
-}) {
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  async function save() {
-    setError("");
-    setPending(true);
-    const result = await markSubmittedAction({
-      ...mark,
-      submitted: true,
-    }).catch(() => ({ ok: false, error: undefined }));
-    setPending(false);
-    if (!result.ok)
-      return setError(result.error ?? "Could not save this. Try again.");
-    onSaved();
-    router.refresh();
-  }
-  return (
-    <div className="flex flex-col items-start gap-1 @md:items-end">
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={pending}
-        aria-label={`Mark ${title} as submitted`}
-        onClick={() => void save()}
-      >
-        Mark as submitted
-      </Button>
-      {error && (
-        <p role="alert" className="text-danger text-sm">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }

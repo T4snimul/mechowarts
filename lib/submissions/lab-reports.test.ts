@@ -261,14 +261,18 @@ it("puts what is due in a class of the same course on that class", () => {
     dueDate: "2026-12-20",
     dueTime: "10:50",
   });
-  const source = data({ submissions: [task], submitted: [LAB] });
+  const source = data({
+    submissions: [task],
+    submitted: [LAB],
+    readyToSubmit: ["task"],
+  });
   const on = (change: Partial<CalendarShown> = {}) =>
     calendarGrid(source, { ...shown, ...change }).grid.deadlines.map(
-      ({ title, on, mark }) => [title, on, mark?.submitted],
+      ({ title, on, mark }) => [title, on, mark?.status],
     );
   expect(on()).toEqual([
-    ["Exp 1 Report", ["weekly:a:2026-12-19"], true],
-    ["Task", ["weekly:t:2026-12-20"], false],
+    ["Exp 1 Report", ["weekly:a:2026-12-19"], "submitted"],
+    ["Task", ["weekly:t:2026-12-20"], "ready"],
   ]);
   // The other half reports too, and its status is not this student's.
   expect(on({ group: null })).toContainEqual([
@@ -279,16 +283,16 @@ it("puts what is due in a class of the same course on that class", () => {
   // Without its class, it stands above the periods.
   const { filters } = shown;
   expect(on({ filters: { ...filters, kind: "due" } })).toEqual([
-    ["Exp 1 Report", [], true],
-    ["Task", [], false],
+    ["Exp 1 Report", [], "submitted"],
+    ["Task", [], "ready"],
   ]);
   expect(on({ filters: { ...filters, kind: "lab" } })).toEqual([
-    ["Exp 1 Report", ["weekly:a:2026-12-19"], true],
+    ["Exp 1 Report", ["weekly:a:2026-12-19"], "submitted"],
   ]);
   // In the class of another course it is not a part of that class.
   task.dueDate = "2026-12-19";
   task.dueTime = "08:00";
-  expect(on()).toContainEqual(["Task", [], false]);
+  expect(on()).toContainEqual(["Task", [], "ready"]);
 });
 
 it("leaves what is handed in out of Today", () => {

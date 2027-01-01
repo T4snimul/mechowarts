@@ -57,7 +57,12 @@ const deadline = (
   time: "08:00",
   on,
   href: "/course",
-  mark: { semesterId: "s", courseId: "course", item: title, submitted },
+  mark: {
+    semesterId: "s",
+    courseId: "course",
+    item: title,
+    status: submitted ? "submitted" : "todo",
+  },
 });
 const grid = (props: Partial<Parameters<typeof RoutineGrid>[0]>) => (
   <RoutineGrid
@@ -84,7 +89,7 @@ it("marks a class with what is due in it, and shows it when opened", async () =>
   expect(opened.getByText("Assignment · Due 8:00 AM")).toBeTruthy();
   expect(opened.getByText("On paper.")).toBeTruthy();
   expect(opened.getByRole("link", { name: /Task.pdf/ })).toBeTruthy();
-  expect(opened.getByRole("status").textContent).toBe("Not submitted yet");
+  expect(opened.getByRole("combobox").textContent).toBe("To Do");
   await user.click(opened.getByRole("button", { name: "Edit entry" }));
   expect(onEdit).toHaveBeenCalled();
 });
@@ -95,7 +100,7 @@ it("opens what is due outside a class from above the periods", async () => {
   expect(screen.getByRole("img", { name: "Submitted:" })).toBeTruthy();
   await user.click(screen.getByRole("button", { name: /Task 2/ }));
   const opened = within(screen.getByRole("dialog"));
-  expect(opened.getByRole("status").textContent).toBe("You submitted it");
+  expect(opened.getByRole("combobox").textContent).toBe("Submitted");
   expect(
     opened.getByRole("link", { name: "Open the course" }).getAttribute("href"),
   ).toBe("/course");

@@ -13,7 +13,7 @@ const schema = z.object({
   semesterId: z.uuid(),
   courseId: z.uuid(),
   item: z.string().min(1).max(120),
-  submitted: z.boolean(),
+  status: z.enum(["todo", "ready", "submitted"]),
 });
 
 /** Keeps what a student says about their own work. Nobody else sees it. */
@@ -25,7 +25,7 @@ export async function markSubmittedAction(
   const parsed = schema.safeParse(input);
   if (!access.ownSeriesConfigured || !parsed.success)
     return { ok: false, error: "This is unavailable for this account." };
-  const { semesterId, courseId, item, submitted } = parsed.data;
+  const { semesterId, courseId, item, status } = parsed.data;
   const semester = (await getSemesterOptions(access.ownSeries, false)).find(
     ({ id, state }) => id === semesterId && state === "active",
   );
@@ -43,9 +43,20 @@ export async function markSubmittedAction(
     };
   const row = { userId: access.studentId, courseId, item };
   const db = getScheduleDb();
-  if (submitted)
-    await db.insert(privateSubmissions).values(row).onConflictDoNothing();
-  else
+  if (status !== "todo") {
+    const submitted = status === "submitted";
+    await db
+      .insert(privateSubmissions)
+      .values({ ...row, submitted })
+      .onConflictDoUpdate({
+        target: [
+          privateSubmissions.userId,
+          privateSubmissions.courseId,
+          privateSubmissions.item,
+        ],
+        set: { submitted },
+      });
+  } else
     await db
       .delete(privateSubmissions)
       .where(

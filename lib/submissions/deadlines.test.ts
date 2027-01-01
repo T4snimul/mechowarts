@@ -77,7 +77,7 @@ it("puts a deadline in the calendar, with a way to its course", () => {
         semesterId: "semester",
         courseId: "theory",
         item: "s1",
-        submitted: false,
+        status: "todo",
       },
       on: [],
       href: HREF + "&series=24&level=2-2",

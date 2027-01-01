@@ -649,7 +649,7 @@ export const attendance = pgTable(
   ],
 );
 
-/** What a student says they handed in. No row means not yet. */
+/** Private progress. No row means To Do. Existing rows represent submitted work. */
 export const privateSubmissions = pgTable(
   "private_submissions",
   {
@@ -659,6 +659,7 @@ export const privateSubmissions = pgTable(
       .references(() => courses.id, { onDelete: "cascade" }),
     /** The id of a submission, or the lab that a report is about. */
     item: text("item").notNull(),
+    submitted: boolean("submitted").notNull().default(true),
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.courseId, table.item] }),

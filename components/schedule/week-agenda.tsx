@@ -150,7 +150,7 @@ export default function WeekAgenda({
             </strong>
             <span className="text-muted-foreground block text-sm font-normal">
               {deadline.code}, {deadline.kind.toLowerCase()}
-              {deadline.mark?.submitted ? ", submitted" : " due"}
+              {deadline.mark?.status === "submitted" ? ", submitted" : " due"}
             </span>
           </button>
         ),

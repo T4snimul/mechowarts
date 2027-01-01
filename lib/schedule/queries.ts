@@ -413,7 +413,10 @@ export async function loadSemesterData(
       : [],
     routineOnly && resultsUserId
       ? db
-          .select({ item: privateSubmissions.item })
+          .select({
+            item: privateSubmissions.item,
+            submitted: privateSubmissions.submitted,
+          })
           .from(privateSubmissions)
           .where(
             and(
@@ -603,7 +606,12 @@ export async function loadSemesterData(
       removed: row.removed,
       version: row.version,
     })),
-    submitted: submittedRows.map(({ item }) => item),
+    submitted: submittedRows
+      .filter((row) => row.submitted)
+      .map(({ item }) => item),
+    readyToSubmit: submittedRows
+      .filter((row) => !row.submitted)
+      .map(({ item }) => item),
     attendance: attendanceRows,
     results: resultRows.map((row) => ({
       classTestId: row.classTestId,

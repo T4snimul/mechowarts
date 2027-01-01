@@ -212,7 +212,7 @@ export function submissionsOf(
   const marks = own && data.semester.state === "active" ? own : null;
   return list
     .filter(({ labGroup }) => groupsOverlap(group, labGroup))
-    .map((row) => {
+    .map<Submission>((row) => {
       if (!marks || !groupsOverlap(marks, row.labGroup)) return row;
       const item = row.lab ?? row.id!;
       return {
@@ -221,7 +221,11 @@ export function submissionsOf(
           semesterId: data.semester.id,
           courseId: row.courseId,
           item,
-          submitted: !!data.submitted?.includes(item),
+          status: data.submitted?.includes(item)
+            ? "submitted"
+            : data.readyToSubmit?.includes(item)
+              ? "ready"
+              : "todo",
         },
       };
     })

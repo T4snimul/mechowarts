@@ -2,8 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, FileText } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { FileText } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { Submission, SubmittedMark } from "@/lib/schedule/types";
 import { markSubmittedAction } from "@/lib/submissions/mark-action";
 import { fileSize, submissionFileHref } from "@/lib/submissions/words";
@@ -41,67 +47,73 @@ export default function SubmissionDetails({
           ))}
         </ul>
       )}
-      {mark && <MyStatus title={title} mark={mark} />}
+      {mark && <SubmissionStatus title={title} mark={mark} />}
     </>
   );
 }
 
-/** Only the student sees it, and only they change it. */
-function MyStatus({ title, mark }: { title: string; mark: SubmittedMark }) {
+const labels = {
+  todo: "To Do",
+  ready: "To Submit",
+  submitted: "Submitted",
+} as const;
+
+export function SubmissionStatus({
+  title,
+  mark,
+  onSubmitted,
+}: {
+  title: string;
+  mark: SubmittedMark;
+  onSubmitted?: () => void;
+}) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
-  /** Shows at once, and gives way once the refreshed page agrees. */
-  const [draft, setDraft] = useState<boolean>();
   const [error, setError] = useState("");
-  if (draft !== undefined && !pending && draft === mark.submitted)
+  const [draft, setDraft] = useState<SubmittedMark["status"]>();
+  if (draft !== undefined && !pending && draft === mark.status)
     setDraft(undefined);
-  const submitted = draft ?? mark.submitted;
 
-  async function toggle() {
-    const next = !submitted;
-    setError("");
+  async function save(status: string) {
+    if (status !== "todo" && status !== "ready" && status !== "submitted")
+      return;
+    const previous = draft;
+    setDraft(status);
     setPending(true);
-    setDraft(next);
-    const result = await markSubmittedAction({
-      ...mark,
-      submitted: next,
-    }).catch(() => ({ ok: false, error: undefined }));
-    if (result.ok) router.refresh();
-    else {
-      setDraft(undefined);
-      setError(result.error ?? "Could not save this. Try again.");
-    }
+    setError("");
+    const result = await markSubmittedAction({ ...mark, status }).catch(() => ({
+      ok: false,
+      error: undefined,
+    }));
     setPending(false);
+    if (!result.ok) {
+      setDraft(previous);
+      setError(result.error ?? "Could not save this. Try again.");
+      return;
+    }
+    if (status === "submitted") onSubmitted?.();
+    router.refresh();
   }
-
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base">
-      <p
-        role="status"
-        className={
-          submitted
-            ? "flex items-center gap-1.5 font-semibold"
-            : "text-muted-foreground"
-        }
-      >
-        {submitted && <Check aria-hidden className="text-action size-4" />}
-        {submitted ? "You submitted it" : "Not submitted yet"}
-      </p>
-      <Button
-        variant={submitted ? "ghost" : "outline"}
-        size="sm"
+    <div className="flex flex-col items-start gap-1">
+      <Select
+        value={draft ?? mark.status}
+        onValueChange={save}
         disabled={pending}
-        aria-label={
-          submitted
-            ? `Mark ${title} as not submitted`
-            : `Mark ${title} as submitted`
-        }
-        onClick={() => void toggle()}
       >
-        {submitted ? "Undo" : "Mark as submitted"}
-      </Button>
+        <SelectTrigger aria-label={`Status for ${title}`} className="w-36">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent position="popper">
+          {Object.entries(labels).map(([value, label]) => (
+            <SelectItem key={value} value={value}>
+              {label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       {error && (
-        <p role="alert" className="text-danger w-full text-sm">
+        <p role="alert" className="text-danger text-sm">
           {error}
         </p>
       )}

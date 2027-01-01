@@ -1,0 +1,1 @@
+ALTER TABLE "private_submissions" ADD COLUMN "submitted" boolean DEFAULT true NOT NULL;

@@ -40,22 +40,24 @@ export default async function RollAccessPage() {
     users.find((user) => user.google && isAdminRoll(user.roll))?.roll ?? null;
   return (
     <div className="stack mx-auto max-w-[90rem]">
-      <PageHeader
-        title={
-          pending
-            ? pending +
-              (pending === 1 ? " student is" : " students are") +
-              " waiting"
-            : "Users"
-        }
-        detail={
-          pending
-            ? "Check each name and roll against the student ID first."
-            : access.isAdmin
-              ? "Approve accounts, choose representatives, and set the semester of a student who took a re-add."
-              : "Approve the accounts of your series."
-        }
-      />
+      <div className={pending ? undefined : "max-lg:sr-only"}>
+        <PageHeader
+          title={
+            pending
+              ? pending +
+                (pending === 1 ? " student is" : " students are") +
+                " waiting"
+              : "Users"
+          }
+          detail={
+            pending
+              ? "Check each name and roll against the student ID first."
+              : access.isAdmin
+                ? "Approve accounts, choose representatives, and set the semester of a student who took a re-add."
+                : "Approve the accounts of your series."
+          }
+        />
+      </div>
       <Users
         users={users}
         roles={roles}

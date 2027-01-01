@@ -52,7 +52,7 @@ it("has a guide of up to three steps for every page in the menu", () => {
 
 it("names the guide and picks a hint from the address", () => {
   expect(guideName("/dashboard")).toBe("Today");
-  expect(guideName("/dashboard/theories")).toBe("Theories");
+  expect(guideName("/dashboard/theories")).toBe("All courses");
   expect(guideName("/dashboard/theories?course=EEE+2297")).toBe("Course");
   const course = "/dashboard/theories?course=EEE+2297";
   expect(guideName(course + "&tab=materials")).toBe("Materials");

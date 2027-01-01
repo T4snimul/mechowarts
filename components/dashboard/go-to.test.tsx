@@ -240,7 +240,7 @@ it("only offers guests what is open to them, and asks for no courses", async () 
   await user.keyboard("{Control>}k{/Control}");
   await dialog();
   const found = options().join();
-  expect(found).toContain("Theories");
+  expect(found).toContain("All courses");
   for (const closed of ["Chat", "Students", "Question bank", "Profile"])
     expect(found).not.toContain(closed);
   expect(asked).not.toHaveBeenCalled();

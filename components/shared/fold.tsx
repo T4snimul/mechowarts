@@ -148,11 +148,14 @@ export function FoldHeader({
 /** A part of a page that folds into its title, and stays so on this device. */
 export default function FoldSection({
   id: anchor,
+  unframed,
   guide,
   className,
   children,
   ...header
 }: Header & {
+  /** The children already have their own sheets. */
+  unframed?: boolean;
   /** Where a link to this part leads. */
   id?: string;
   /** The name a page guide finds it by. */
@@ -192,7 +195,7 @@ export default function FoldSection({
       id={anchor}
       aria-labelledby={foldTitleId(name)}
       data-guide={guide}
-      className="sheet min-w-0 scroll-mt-4"
+      className={cn("min-w-0 scroll-mt-4", !unframed && "sheet")}
     >
       <FoldHeader {...header} />
       <div id={id} className={cn("pt-2", className, hide)}>

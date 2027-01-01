@@ -108,13 +108,13 @@ One family: **Anek Latin**, with **Anek Bangla** for Bangla text so both match i
 
 Five places, with the same names everywhere. A sidebar on desktop and a bar at the bottom on phones, which never holds more than five. The open place is marked in both, and the sidebar lists its pages under its name.
 
-| Place    | What it holds                                                                                      |
-| -------- | -------------------------------------------------------------------------------------------------- |
-| Today    | The next thing to do and the machine, classes today, submissions, what to learn next, focus days   |
-| Courses  | Theories, Sessionals, Report cover and All semesters, with a page for each course, lesson and note |
-| Practice | The focus timer, the question bank, the weekly championship, leagues and stats                     |
-| Calendar | The class routine and all exams                                                                    |
-| Family   | The Wall, students, teachers, staff, alumni on their map, the albums of Memories, storage, Donate  |
+| Place    | What it holds                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------- |
+| Today    | The next thing to do and the machine, classes today, submissions, what to learn next, focus days  |
+| Courses  | All courses, Report cover and All semesters, with a page for each course, lesson and note         |
+| Practice | The focus timer, the question bank, the weekly championship, leagues and stats                    |
+| Calendar | The class routine and all exams                                                                   |
+| Family   | The Wall, students, teachers, staff, alumni on their map, the albums of Memories, storage, Donate |
 
 **Manage** is a sixth place, below the five, only for those who run a series, its content or the app: Semesters, Users, Questions, Course teachers and Payments. Each person sees only the pages they may open. Phones have it behind the student's picture. Every page for running the app goes there, never into Profile or beside the pages of students.
 
@@ -145,7 +145,7 @@ Chat and the notifications follow in the sidebar. At its foot are your picture, 
 - Order: date or back link, title, one sentence, main button, then the sheets. Two to four facts about the page, such as the week or the number of students, stand beside the title in a `TitleBlock`, the corner of an engineering drawing. Pass them to `PageHeader` as `facts`.
 - **The title says the news:** "Your lab starts at 10:50 AM", not "Today". When there is no news, it says what the page is for.
 - **Main and side.** What the page is for stands in the wide column. What goes with it, such as your own numbers or a filter, stands in a column of 320px beside it (`rail`). Under 1152px it goes below.
-- Every page shows its title, also the pages of Family. Only the calendar keeps it for screen readers, because its week is the title.
+- Every page shows its title, also the pages of Family. The calendar keeps it for screen readers because its week is the title. On phones and tablets, Users also keeps its heading for screen readers when the top bar already says Users. A waiting count still leads the page.
 - **Short before folded.** First leave out what another page says. `Block` is a sheet that is always open. Only a part that is long and not always needed is a `FoldSection`. What was folded stays folded on the device, and it says how much is in it. `FoldAll` closes many alike at once. Give each fold a `name` of its own, never fold the title, the main button or the search, and show what a search finds without its folds.
 - Use one scroll area per page. On phones, the main button may stick above the tab bar.
 - On desktop, use at most two columns of sheets. On phones, use one.
@@ -163,7 +163,7 @@ Chat and the notifications follow in the sidebar. At its foot are your picture, 
 - **Day line:** `DayLine`, the classes of a day as wide as they are long, in the hues of their courses, with a red line for now. Phones have them below each other.
 - **Lesson card:** `LessonCard`, a lesson with the part of its course on squared paper.
 - **Button:** one filled button per screen. Others are outlined or plain text. At least 44px tall on phones and 40px on desktop. The label says what happens, such as "Practise convolution".
-- **Progress track:** one segment per topic. Finished is solid `earned`. Unfinished is an empty dashed outline. Use a plain bar above 12 topics. Always write the count beside it. The large card on Theories has segments up to 30. A sessional has one mark for each lab: attended is brass, missed has a red outline, the next one is marked, and later ones are dashed.
+- **Progress track:** one segment per topic. Finished is solid `earned`. Unfinished is an empty dashed outline. Use a plain bar above 12 topics. Always write the count beside it. The large theory card on All courses has segments up to 30. A sessional has one mark for each lab: attended is brass, missed has a red outline, the next one is marked, and later ones are dashed.
 - **Topic row:** a square mark, the name, and one line of detail. Finished shows brass with a tick. Unfinished is dashed. The next topic has a teal name.
 - **Teacher:** wherever a teacher is named, show their picture in a small circle before the name. Use `TeacherNames`, or `teacherOptions` inside a `Choice`. It is the full name, and only a narrow grid shows the letters of the timetable, such as "FRB". Without a picture the circle shows a person or their initials. The classes in the calendar and the timetable are the exception: only the name fits, and the picture is in the opened class.
 - **Profile:** `ProfileCard`, the details of a person, the same on Students, Teachers, Staff and Alumni. On top is a strip of drawing paper (`drawing-paper`) with the picture over its edge. Below are the name and one line, such as a rank or a roll number, then the buttons, the details with an icon each, and badges with their names. Give it at most two buttons, both outlined: Message, then Challenge for a classmate or `FriendButton` for a student of another series. Whoever asks to be friends gets Accept and Decline instead. Students is a table with the open profile beside it on wide screens. Teachers starts with the student's own, as small cards with their courses, then everybody in rows. Staff are rows that start with what they can help with. Elsewhere, and on phones, a press opens the profile in a side panel. The red drop of the blood group is the only red that is not a problem.

@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   KeyRound,
@@ -39,10 +39,12 @@ import { placeOf } from "@/lib/schedule/groups";
 import { counted } from "@/lib/schedule/names";
 import type { Placement, RoleAssignment } from "@/lib/schedule/types";
 import type { RegisteredUser } from "@/lib/student-directory";
+import { cn } from "@/lib/utils";
 import { genderNames } from "@/lib/gender";
 import RollReview, { DeleteAccount } from "./roll-review";
 import StudentGender from "./student-gender";
 import Waiting from "./waiting";
+import { useWide } from "../use-wide";
 
 const seriesFold = (code: string) => "users-" + code;
 
@@ -90,6 +92,24 @@ export default function Users({
   const [opened, setOpened] = useState("");
   const accounts = useRef<HTMLDivElement>(null);
   const pending = users.filter(isWaiting);
+  const [section, setSection] = useState("");
+  const sections = [
+    ...(pending.length ? [{ value: "waiting", label: "Waiting" }] : []),
+    { value: "accounts", label: "Accounts" },
+    ...(admin ? [{ value: "series", label: "Series" }] : []),
+  ];
+  const active = sections.find(({ value }) => value === section) ?? sections[0];
+
+  // Alumni links directly to the graduation controls.
+  useEffect(() => {
+    const follow = () => {
+      if (window.location.hash === "#series") setSection("series");
+    };
+    follow();
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, []);
+
   const known = users.filter((user) => !isWaiting(user));
   const words = search.trim().toLowerCase();
   const found = known.filter((user) =>
@@ -102,13 +122,11 @@ export default function Users({
   // Who looks for somebody sees them at once, not behind a folded series.
   const folds = codes.length > 1 && !words && !series;
   const cards = (some: RegisteredUser[]) => (
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
-      {some.map((user) => (
-        <li key={user.roll} className="min-w-0">
-          {renderUser(user)}
-        </li>
-      ))}
-    </ul>
+    <AccountList
+      key={series + ":" + words}
+      users={some}
+      renderUser={renderUser}
+    />
   );
   const rolesOf = (roll: string) => [
     ...new Set(
@@ -124,27 +142,55 @@ export default function Users({
           Some Google accounts could not be loaded. Refresh to try again.
         </p>
       )}
+      {sections.length > 1 && (
+        <div className="lg:hidden">
+          <FilterPills
+            label="Manage users"
+            options={sections}
+            value={active.value}
+            onChange={setSection}
+          />
+        </div>
+      )}
       {!!pending.length && (
-        <Waiting users={pending} me={me} rolesOf={rolesOf} />
+        <div
+          className={active.value !== "waiting" ? "max-lg:hidden" : undefined}
+        >
+          <Waiting users={pending} me={me} rolesOf={rolesOf} />
+        </div>
       )}
       {admin && (
-        <AdminPanel
-          series={seriesCodes}
-          empty={empty}
-          graduated={graduated}
-          roles={roles}
-          users={users}
-          onOpen={(code) => {
-            setSearch("");
-            setSeries(code);
-            accounts.current?.scrollIntoView({ block: "start" });
-            accounts.current?.focus({ preventScroll: true });
-          }}
-        />
+        <div
+          className={active.value !== "series" ? "max-lg:hidden" : undefined}
+        >
+          <AdminPanel
+            series={seriesCodes}
+            empty={empty}
+            graduated={graduated}
+            roles={roles}
+            users={users}
+            onOpen={(code) => {
+              setSearch("");
+              setSeries(code);
+              setSection("accounts");
+              requestAnimationFrame(() => {
+                accounts.current?.scrollIntoView({ block: "start" });
+                accounts.current?.focus({ preventScroll: true });
+              });
+            }}
+          />
+        </div>
       )}
-      <div ref={accounts} tabIndex={-1} className="scroll-mt-4 outline-none">
+      <div
+        ref={accounts}
+        tabIndex={-1}
+        className={cn(
+          "scroll-mt-4 outline-none",
+          active.value !== "accounts" && "max-lg:hidden",
+        )}
+      >
         <Block
-          title="Everyone with an account"
+          title={counted(rows.length, "account")}
           aside={folds && <FoldAll names={codes.map(seriesFold)} />}
         >
           <div className="grid grid-cols-1 gap-4">
@@ -365,4 +411,32 @@ export default function Users({
       </PersonCard>
     );
   }
+}
+
+function AccountList({
+  users,
+  renderUser,
+}: {
+  users: RegisteredUser[];
+  renderUser: (user: RegisteredUser) => React.ReactNode;
+}) {
+  const wide = useWide();
+  const [limit, setLimit] = useState(6);
+  const visible = wide ? users : users.slice(0, limit);
+  return (
+    <div className="grid gap-3">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
+        {visible.map((user) => (
+          <li key={user.roll} className="min-w-0">
+            {renderUser(user)}
+          </li>
+        ))}
+      </ul>
+      {visible.length < users.length && (
+        <Button variant="outline" onClick={() => setLimit(limit + 6)}>
+          Show more ({users.length - limit} left)
+        </Button>
+      )}
+    </div>
+  );
 }

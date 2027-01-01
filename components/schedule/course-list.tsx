@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
-import { ArrowRight, Play } from "lucide-react";
+import { ArrowRight, FileText, Play } from "lucide-react";
 import Link from "next/link";
 import CoursePart, { CourseTag, hueOf } from "@/components/shared/course-part";
+import FoldSection from "@/components/shared/fold";
+import { counted } from "@/lib/schedule/names";
 import ProgressTrack from "@/components/shared/progress-track";
 import Tag from "@/components/shared/tag";
 import { Button } from "@/components/ui/button";
@@ -53,11 +55,7 @@ function CourseLink({ title, href }: Pick<CourseLine, "title" | "href">) {
 }
 
 const Tools = ({ children }: { children?: ReactNode }) =>
-  children && (
-    <div className="relative z-10 -my-1.5 -mr-2 ml-auto shrink-0">
-      {children}
-    </div>
-  );
+  children && <div className="relative z-10 ml-auto shrink-0">{children}</div>;
 
 /** The theories as cards, with the one to work on first in the large one. */
 export function TheoryCards({
@@ -75,9 +73,15 @@ export function TheoryCards({
   courses: TheoryLine[];
 }) {
   return (
-    <div className="stack @container">
+    <FoldSection
+      unframed
+      name="courses-theory"
+      title="Theory"
+      note={counted(courses.length + (lead ? 1 : 0), "course")}
+      className="stack @container pt-4"
+    >
       {lead && <Lead {...lead} />}
-      <ul className="grid gap-[1.125rem] @2xl:grid-cols-2">
+      <ul className="grid gap-[1.125rem] empty:hidden @2xl:grid-cols-2">
         {courses.map((course) => (
           <li
             key={course.code}
@@ -86,9 +90,9 @@ export function TheoryCards({
             <div className="flex items-start gap-4">
               <CoursePart code={course.code} size="lg" />
               <div className="min-w-0 flex-1">
-                <h2 className="text-section leading-snug wrap-anywhere">
+                <h3 className="text-section leading-snug wrap-anywhere">
                   <CourseLink {...course} />
-                </h2>
+                </h3>
                 <p className="text-muted-foreground mt-0.5 text-sm tabular-nums">
                   {course.facts}
                 </p>
@@ -132,7 +136,7 @@ export function TheoryCards({
           </li>
         ))}
       </ul>
-    </div>
+    </FoldSection>
   );
 }
 
@@ -162,9 +166,9 @@ function Lead({
           <Tools>{course.tools}</Tools>
         </div>
         <div>
-          <h2 className="text-ink text-xl leading-snug font-semibold wrap-anywhere sm:text-2xl">
+          <h3 className="text-ink text-xl leading-snug font-semibold wrap-anywhere sm:text-2xl">
             <CourseLink {...course} />
-          </h2>
+          </h3>
           <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm tabular-nums">
             {/* The code stands above already. */}
             {course.facts.replace(code + " · ", "")}
@@ -173,7 +177,7 @@ function Lead({
         </div>
         {count && <ProgressTrack {...count} plain={count.total > MOST_PARTS} />}
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <p className="min-w-0 text-base tabular-nums">
+          <p className="min-w-0 flex-[1_1_16rem] text-base wrap-anywhere tabular-nums">
             {count ? count.text + "." : course.note} {ready}
             {course.lesson && (
               <span className="text-muted-foreground block text-sm">
@@ -181,7 +185,10 @@ function Lead({
               </span>
             )}
           </p>
-          <Button asChild className="relative z-10 max-sm:w-full">
+          <Button
+            asChild
+            className="relative z-10 max-w-full whitespace-normal @max-2xl:w-full"
+          >
             <Link href={button.href}>
               {button.href.includes("&lesson=") && <Play aria-hidden />}
               {button.label}
@@ -201,7 +208,60 @@ const marks: Record<LabMark, string> = {
 };
 
 /** The sessionals, each with one mark for every lab and what comes next. */
-export function LabRows({ courses }: { courses: LabLine[] }) {
+export function LabSection({
+  courses,
+  next,
+  summary,
+  lesson,
+}: {
+  courses: LabLine[];
+  next?: string;
+  summary?: string;
+  lesson?: string;
+}) {
+  return (
+    <FoldSection
+      unframed
+      id="sessionals"
+      name="courses-sessionals"
+      title="Sessionals"
+      note={counted(courses.length, "course")}
+      className="stack @container pt-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        {(next || summary) && (
+          <div className="min-w-0 flex-[1_1_18rem]">
+            {next && <p className="mt-1 wrap-anywhere">{next}</p>}
+            {summary && (
+              <p className="text-muted-foreground mt-1 text-sm tabular-nums">
+                {summary}
+              </p>
+            )}
+          </div>
+        )}
+        <div className="grid w-full gap-2 @sm:flex @sm:w-auto">
+          <Button asChild variant="outline">
+            <Link href="/dashboard/report-cover">
+              <FileText aria-hidden />
+              Make a report cover
+            </Link>
+          </Button>
+          {lesson && (
+            <Button asChild variant="outline">
+              <Link href={lesson}>
+                <Play aria-hidden />
+                Watch the next lesson
+              </Link>
+            </Button>
+          )}
+        </div>
+      </div>
+      <LabRows courses={courses} />
+    </FoldSection>
+  );
+}
+
+function LabRows({ courses }: { courses: LabLine[] }) {
   return (
     <ul className="stack @container">
       {courses.map((course) => (
@@ -218,9 +278,9 @@ export function LabRows({ courses }: { courses: LabLine[] }) {
             />
             <div className="grid min-w-0 flex-1 gap-2">
               <div>
-                <h2 className="text-section leading-snug wrap-anywhere">
+                <h3 className="text-section leading-snug wrap-anywhere">
                   <CourseLink {...course} />
-                </h2>
+                </h3>
                 <p className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm tabular-nums">
                   {course.facts}
                   <TeacherNames teachers={course.teachers} empty="" />
@@ -231,7 +291,7 @@ export function LabRows({ courses }: { courses: LabLine[] }) {
                 <p className="text-muted-foreground text-sm">{course.note}</p>
               )}
             </div>
-            {!course.when && <Tools>{course.tools}</Tools>}
+            <Tools>{course.tools}</Tools>
           </div>
           {(course.when || course.report) && (
             <div className="border-line flex min-w-0 items-center gap-3 @max-3xl:border-t @max-3xl:pt-3 @3xl:border-l @3xl:pl-6">
@@ -247,13 +307,12 @@ export function LabRows({ courses }: { courses: LabLine[] }) {
                 {course.report && (
                   <Tag
                     tone={course.report.tone}
-                    className="max-w-full whitespace-normal"
+                    className="max-w-full wrap-anywhere whitespace-normal"
                   >
                     {course.report.text}
                   </Tag>
                 )}
               </div>
-              {course.when && <Tools>{course.tools}</Tools>}
             </div>
           )}
         </li>

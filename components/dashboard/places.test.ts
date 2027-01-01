@@ -10,8 +10,9 @@ import {
 
 it.each([
   ["/dashboard", "Today", undefined],
-  ["/dashboard/theories?level=2-2", "Courses", "Theories"],
-  ["/dashboard/theories?note=1", "Courses", "Theories"],
+  ["/dashboard/theories?level=2-2", "Courses", "All courses"],
+  ["/dashboard/theories?note=1", "Courses", "All courses"],
+  ["/dashboard/sessionals?course=MTE+2206", "Courses", "All courses"],
   ["/dashboard/semesters", "Courses", "All semesters"],
   ["/dashboard/report-cover", "Courses", "Report cover"],
   ["/dashboard/course-access?semester=1-2", "Courses", "Course access"],
@@ -40,8 +41,8 @@ it("keeps the chosen semester between tabs and drops everything else", () => {
   const { place, params } = locate(
     "/dashboard/theories?series=24&level=2-2&course=MTE+2205",
   );
-  expect(tabHref(place!, place!.tabs[1], params)).toBe(
-    "/dashboard/sessionals?series=24&level=2-2",
+  expect(tabHref(place!, place!.tabs[0], params)).toBe(
+    "/dashboard/theories?series=24&level=2-2",
   );
   const calendar = places.find((item) => item.label === "Calendar")!;
   expect(tabHref(calendar, calendar.tabs[2], params)).toBe(

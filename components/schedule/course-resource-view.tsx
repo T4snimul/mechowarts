@@ -1,4 +1,4 @@
-import { ArrowLeft, FileText, Play, Timer } from "lucide-react";
+import { ArrowLeft, Timer } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -81,7 +81,7 @@ import LessonView from "@/components/lessons/lesson-view";
 import CourseNote from "@/components/notes/course-note";
 import CourseNotes from "@/components/notes/course-notes";
 import { courseEntries } from "./course-entries";
-import { LabRows, TheoryCards, type TheoryLine } from "./course-list";
+import { LabSection, TheoryCards, type TheoryLine } from "./course-list";
 import {
   classTime,
   labMarks,
@@ -252,13 +252,12 @@ export default async function CourseResourceView({
   const now = clock();
   const today = todayInDhaka(now);
   const classes = data ? ownClasses(data, access.ownGroup) : [];
-  const availableCourses = here
+  const rows = here
     ? local.map((c) => ({
         ...c,
         teachers: teachers.filter((t) => t.courseId === c.id),
       }))
     : catalog;
-  const rows = availableCourses.filter((row) => row.type === type);
   const editable =
     here &&
     here.id === semester?.id &&
@@ -269,13 +268,13 @@ export default async function CourseResourceView({
   const query =
     "?" + new URLSearchParams({ series: selectedSeries, level: selected });
   const base = basePath + query;
-  const asked = course && availableCourses.find((c) => c.code === course);
+  const asked = course && rows.find((c) => c.code === course);
   const dashboard = asked && asked.type === type ? course : undefined;
   const localIds = local
     .filter((row) => row.code === dashboard && row.type === type)
     .map((row) => row.id);
   const study = localIds.length ? openedStudy : undefined;
-  const plural = type === "lab" ? "sessionals" : "theories";
+  const list = pages.theory + query;
   const pickers = (
     <>
       <SchedulePickers
@@ -283,7 +282,7 @@ export default async function CourseResourceView({
         selectedSeries={selectedSeries}
       />
       <LevelPicker
-        base={basePath + "?series=" + selectedSeries + "&level="}
+        base={pages.theory + "?series=" + selectedSeries + "&level="}
         level={selected}
         current={current}
         state={semester?.state}
@@ -376,7 +375,9 @@ export default async function CourseResourceView({
   }
 
   function renderList() {
-    const all = rows.map((row) => counts(row, false));
+    const theories = rows.filter((row) => row.type === "theory");
+    const labs = rows.filter((row) => row.type === "lab");
+    const all = theories.map((row) => counts(row, false));
     const sum = (count: (c: ReturnType<typeof counts>) => number) =>
       all.reduce((total, c) => total + count(c), 0);
     const total = sum((c) => c.topics.length);
@@ -386,11 +387,7 @@ export default async function CourseResourceView({
     const choice =
       electives > 1 &&
       `${taken - 1} for everyone, and one of the ${electives} electives.`;
-    const name = counted(
-      taken,
-      type === "lab" ? "sessional" : "theory",
-      plural,
-    );
+    const name = counted(taken, "course");
     const learned = learnedTopics ? sum((c) => c.learned) : 0;
     const credits = rows.reduce((sum, c) => sum + Number(c.credits ?? 0), 0);
     const facts = data
@@ -402,29 +399,32 @@ export default async function CourseResourceView({
     const plain = {
       title: rows.length
         ? `${name} in ${selected}`
-        : `No ${plural} in ${selected} yet`,
+        : `No courses in ${selected} yet`,
       detail: !rows.length
         ? "Choose another semester to see its courses."
         : choice ||
-          (!here || !total || type === "lab"
+          (!here || !total
             ? ""
             : learnedTopics
-              ? `Tick a topic once you know it. There are ${total}.`
-              : `${sum((c) => c.taught)} of ${total} topics taught so far.`),
+              ? `Tick a topic once you know it. There are ${total} theory topics.`
+              : `${sum((c) => c.taught)} of ${total} theory topics taught so far.`),
     };
-    if (type === "lab") return renderLabs(plain, all);
 
-    const lines = rows.map((row, i) => theoryLine(row, all[i]));
+    const lines = theories.map((row, i) => theoryLine(row, all[i]));
     const lead = theoryLead(lines, all);
     const inTest =
       lead?.test && `${lead.course.title} has a class test ${lead.test}.`;
     return (
       <>
         <PageHeader
-          title={learned ? learnedTitle(learned, total, selected) : plain.title}
+          title={
+            learned
+              ? learnedTitle(learned, total, "the theory in " + selected)
+              : plain.title
+          }
           detail={[
             learned > 0 && !choice
-              ? `${learned} of ${total} topics in ${name}.`
+              ? `${learned} of ${total} theory topics in ${selected}.`
               : plain.detail,
             inTest,
           ]
@@ -433,12 +433,13 @@ export default async function CourseResourceView({
           actions={pickers}
           facts={facts.length ? facts : undefined}
         />
-        {!!rows.length && (
+        {theories.length > 0 && (
           <TheoryCards
             lead={lead}
             courses={lines.filter(({ code }) => code !== lead?.course.code)}
           />
         )}
+        {labs.length > 0 && renderLabs(labs)}
       </>
     );
   }
@@ -451,7 +452,7 @@ export default async function CourseResourceView({
     return {
       code: c.code,
       title: c.title,
-      href: base + "&course=" + encodeURIComponent(c.code),
+      href: pages[c.type] + query + "&course=" + encodeURIComponent(c.code),
       facts: [
         c.code,
         credits(c.credits),
@@ -583,7 +584,7 @@ export default async function CourseResourceView({
     };
   }
 
-  function renderLabs(plain: { title: string; detail: string }, all: Counts[]) {
+  function renderLabs(labs: (typeof rows)[number][]) {
     const reports = data
       ? submissionsOf(data, {
           group: viewer.ownGroup,
@@ -591,8 +592,8 @@ export default async function CourseResourceView({
           now,
         })
       : [];
-    const lines = rows.map((row, i) => {
-      const line = lineOf(row, all[i]);
+    const lines = labs.map((row) => {
+      const line = lineOf(row, counts(row, false));
       const id = "id" in row ? row.id : "";
       const next = nextClass(
         classes.filter((entry) => entry.courseId === id),
@@ -611,7 +612,6 @@ export default async function CourseResourceView({
         note: marks.length ? undefined : line.note,
         when: next && classTime(next, now),
         ahead: report.ahead,
-        late: report.late,
         report: report.next
           ? {
               text: report.next.text,
@@ -637,57 +637,23 @@ export default async function CourseResourceView({
     const lesson =
       first && steps && nextLesson(first.code, [], steps, undefined);
     return (
-      <>
-        <PageHeader
-          title={next ? labTitle(next, now) : plain.title}
-          detail={
-            first
-              ? [
-                  first.title + ".",
-                  first.report?.tone !== "danger" &&
-                    first.report &&
-                    first.report.text + ".",
-                ]
-                  .filter(Boolean)
-                  .join(" ")
-              : plain.detail
-          }
-          actions={pickers}
-          facts={
-            marks.length
-              ? [
-                  {
-                    label: "Labs",
-                    value: `${sum("attended")} of ${marks.length}`,
-                  },
-                  { label: "Missed", value: sum("missed") },
-                  {
-                    label: "Reports due",
-                    value: lines.reduce((all, line) => all + line.ahead, 0),
-                  },
-                ]
-              : undefined
-          }
-        >
-          {first && (
-            <>
-              <Button asChild>
-                <Link href="/dashboard/report-cover">
-                  <FileText aria-hidden /> Make a report cover
-                </Link>
-              </Button>
-              {lesson && (
-                <Button asChild variant="outline">
-                  <Link href={first.href + "&lesson=" + lesson.id}>
-                    <Play aria-hidden /> Watch the next lesson
-                  </Link>
-                </Button>
-              )}
-            </>
-          )}
-        </PageHeader>
-        {!!rows.length && <LabRows courses={lines} />}
-      </>
+      <LabSection
+        courses={lines}
+        next={
+          next && first ? labTitle(next, now) + " · " + first.title : undefined
+        }
+        summary={
+          marks.length
+            ? `${sum("attended")} of ${marks.length} labs attended · ${sum("missed")} missed · ${counted(
+                lines.reduce((total, line) => total + line.ahead, 0),
+                "report",
+              )} due`
+            : undefined
+        }
+        lesson={
+          first && lesson ? first.href + "&lesson=" + lesson.id : undefined
+        }
+      />
     );
   }
 
@@ -781,9 +747,9 @@ export default async function CourseResourceView({
               <PageHeader
                 eyebrow={
                   <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <Link href={base} className="section-link">
+                    <Link href={list} className="section-link">
                       <ArrowLeft aria-hidden className="size-4" />
-                      All {plural} in {selected}
+                      All courses in {selected}
                     </Link>
                     <span className="flex items-center gap-2">
                       <CoursePart
@@ -805,7 +771,7 @@ export default async function CourseResourceView({
                 {(own || editors || calendar) && (
                   <>
                     {own && (
-                      <>
+                      <div className="flex w-full flex-wrap gap-2 max-sm:*:flex-1 sm:w-auto">
                         {/* The next lesson is the main button, if there is one. */}
                         <Button
                           asChild
@@ -816,14 +782,16 @@ export default async function CourseResourceView({
                           </Link>
                         </Button>
                         {playable && <SendChallenge course={c.code} />}
-                      </>
+                      </div>
                     )}
                     {!data && calendar && (
                       <Link href={calendar} className="section-link">
                         See its classes
                       </Link>
                     )}
-                    {editors}
+                    {editors && (
+                      <div className="flex items-center gap-1">{editors}</div>
+                    )}
                   </>
                 )}
               </PageHeader>

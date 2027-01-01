@@ -441,3 +441,35 @@ it("shows the gender of a student, and lets only the administrator correct it", 
     gender: "male",
   });
 });
+
+it("moves from waiting to accounts when the last approval is gone", () => {
+  const view = render(<Users {...list} admin />);
+  const sections = within(screen.getByRole("group", { name: "Manage users" }));
+  expect(sections.getByText("Waiting").getAttribute("aria-pressed")).toBe(
+    "true",
+  );
+  view.rerender(<Users {...list} admin users={[users[0]]} />);
+  expect(sections.queryByText("Waiting")).toBeNull();
+  expect(sections.getByText("Accounts").getAttribute("aria-pressed")).toBe(
+    "true",
+  );
+});
+
+it("searches beyond the first six accounts on a narrow screen", async () => {
+  const many = Array.from({ length: 8 }, (_, i) => ({
+    ...users[0],
+    roll: "230800" + i,
+    name: "Student " + i,
+  }));
+  const user = userEvent.setup();
+  render(<Users {...list} admin users={many} />);
+  expect(screen.queryByText("Student 7")).toBeNull();
+  await user.click(screen.getByRole("button", { name: /Show more/ }));
+  expect(screen.getByText("Student 7")).toBeTruthy();
+  const search = screen.getByRole("searchbox");
+  await user.type(search, "2308007");
+  expect(screen.getByText("Student 7")).toBeTruthy();
+  expect(screen.queryByText("Student 1")).toBeNull();
+  await user.clear(search);
+  expect(screen.queryByText("Student 7")).toBeNull();
+});

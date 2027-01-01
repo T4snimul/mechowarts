@@ -39,8 +39,11 @@ export const places: Place[] = [
     href: "/dashboard/theories",
     icon: BookOpen,
     tabs: [
-      { label: "Theories", href: "/dashboard/theories" },
-      { label: "Sessionals", href: "/dashboard/sessionals" },
+      {
+        label: "All courses",
+        href: "/dashboard/theories",
+        about: "Theory and sessional courses by semester",
+      },
       {
         label: "All semesters",
         href: "/dashboard/semesters",
@@ -220,7 +223,9 @@ export const openTabs = (place: Place, can: Can, guest = false) =>
 
 /** The place and tab for an address such as "/dashboard/theories?level=2-2". */
 export function locate(address: string) {
-  const [pathname, query = ""] = address.split("?");
+  const [path, query = ""] = address.split("?");
+  const pathname =
+    path === "/dashboard/sessionals" ? "/dashboard/theories" : path;
   const params = new URLSearchParams(query);
   for (const place of [...places, managePlace, profilePlace, chat]) {
     const here = place.tabs.filter((tab) => tab.href === pathname);

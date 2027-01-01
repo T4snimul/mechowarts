@@ -34,7 +34,7 @@ export const guides: Record<string, GuideStep[]> = {
       text: "Your profile and your level. The gear has dark mode and the rest of your numbers.",
     },
   ],
-  Theories: [
+  "All courses": [
     {
       target: '[data-guide="course"]',
       title: "Open a course",
@@ -45,10 +45,8 @@ export const guides: Record<string, GuideStep[]> = {
       title: "Look at another semester",
       text: "All eight are here, from the first to the last.",
     },
-  ],
-  Sessionals: [
     {
-      target: '[data-guide="course"]',
+      target: '#sessionals [data-guide="course"]',
       title: "Open a sessional",
       text: "On Today, its part fills with each lab you attend.",
     },

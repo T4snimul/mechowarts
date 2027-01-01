@@ -23,7 +23,7 @@ export function Checkout({
   const action = useScheduleAction(code);
   const changed = code.trim().toUpperCase() !== applied;
   return (
-    <section className="border-line grid gap-5 border-t pt-5">
+    <section className="grid max-w-prose gap-5">
       <h2 className="text-section">
         Unlock {course} for {taka(price)}
       </h2>
@@ -85,7 +85,7 @@ export function SemesterCheckout({
   number: string;
 }) {
   return (
-    <section className="border-line grid gap-5 border-t pt-5">
+    <section className="grid max-w-prose gap-5">
       <h2 className="text-section">
         Unlock semester {level} for {taka(amount)}
       </h2>

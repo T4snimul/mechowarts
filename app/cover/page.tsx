@@ -1,7 +1,6 @@
 import Link from "next/link";
 import CoverMaker from "@/app/dashboard/report-cover/cover-maker";
 import Brand from "@/components/shared/brand";
-import { FoldProvider } from "@/components/shared/fold";
 import PageHeader from "@/components/shared/page-header";
 import RootFooter from "@/components/shared/root-footer";
 import { Button } from "@/components/ui/button";
@@ -17,7 +16,7 @@ export const metadata = publicPage(title, description, "/cover");
 export default function OpenCoverPage() {
   return (
     <div className="bg-page min-h-dvh">
-      <div className="page-width flex flex-col gap-8 px-[18px] py-6 sm:px-[30px]">
+      <div className="page-width flex flex-col gap-6 px-[18px] py-6 sm:px-[30px] sm:pb-12">
         <nav
           aria-label="Mechowarts"
           className="flex items-center justify-between gap-4"
@@ -30,13 +29,12 @@ export default function OpenCoverPage() {
           </Button>
         </nav>
         <main id="main" className="flex flex-col gap-8">
-          <PageHeader
-            title="Make a RUET report cover"
-            detail="For every department, free and without an account. Type a course once and it is filled in next time."
-          />
-          <FoldProvider>
-            <CoverMaker people={coverPeople} />
-          </FoldProvider>
+          <CoverMaker people={coverPeople}>
+            <PageHeader
+              title="Make a RUET report cover"
+              detail="For every department, free and without an account. Type a course once and it is filled in next time."
+            />
+          </CoverMaker>
           <p className="text-muted-foreground max-w-prose text-base">
             In Mechatronics?{" "}
             <Link
@@ -50,7 +48,9 @@ export default function OpenCoverPage() {
           </p>
         </main>
       </div>
-      <RootFooter />
+      <div className="bg-sheet border-line border-t">
+        <RootFooter />
+      </div>
     </div>
   );
 }

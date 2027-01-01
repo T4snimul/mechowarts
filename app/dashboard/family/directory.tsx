@@ -29,7 +29,8 @@ type Member = {
   name: string;
   /** Everything a search can find this person by. */
   keywords: (string | null | undefined)[];
-  card: ReactNode;
+  /** Left out when `children` show the people. */
+  card?: ReactNode;
   /** What the filters look at, by the key of the filter. */
   facets?: Record<string, string[]>;
 };

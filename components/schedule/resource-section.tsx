@@ -86,10 +86,10 @@ export function ResourceSection({
   if (fold)
     return (
       <Collapsible asChild {...fold}>
-        <section aria-label={heading}>
+        <section aria-label={heading} className="sheet sm:py-2.5">
           <div className="flex items-center gap-3">
             <h2 className="text-section min-w-0 flex-1">
-              <CollapsibleTrigger className="group/part hover:bg-muted flex min-h-14 w-full items-center gap-3 py-3 text-left lg:px-2">
+              <CollapsibleTrigger className="group/part hover:bg-muted flex min-h-12 w-full items-center gap-3 rounded-sm py-3 text-left lg:-mx-2 lg:px-2">
                 <ChevronDown
                   aria-hidden
                   className="size-4 shrink-0 -rotate-90 transition-transform group-data-[state=open]/part:rotate-0 motion-reduce:transition-none"
@@ -99,14 +99,14 @@ export function ResourceSection({
             </h2>
             {button}
           </div>
-          <CollapsibleContent className="flex flex-col gap-3 pt-2 pb-8">
+          <CollapsibleContent className="flex flex-col gap-3 pt-2 pb-2.5">
             {children}
           </CollapsibleContent>
         </section>
       </Collapsible>
     );
   return (
-    <section className="flex flex-col gap-3" aria-label={heading}>
+    <section className="sheet flex flex-col gap-3" aria-label={heading}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-section">{title}</h2>
         {button}

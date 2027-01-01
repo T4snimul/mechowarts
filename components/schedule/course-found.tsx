@@ -66,7 +66,7 @@ export default function CourseFound({
     <section
       aria-label="Search results"
       // As tall as the screen, so that the search stays in its place.
-      className="flex min-h-svh flex-col gap-8 pt-6"
+      className="stack min-h-svh pt-[1.125rem]"
     >
       <p role="status" className="text-base wrap-anywhere">
         {found.length
@@ -77,14 +77,14 @@ export default function CourseFound({
         const some = found.filter((entry) => entry.tab === tab);
         if (!some.length) return null;
         return (
-          <section key={tab} aria-label={name} className="flex flex-col gap-3">
-            <h2 className="text-section flex items-baseline gap-2">
+          <section key={tab} aria-label={name} className="sheet">
+            <h2 className="text-section mb-2 flex items-baseline gap-2">
               {name}
               <span className="text-muted-foreground text-sm font-normal tabular-nums">
                 {some.length}
               </span>
             </h2>
-            <ul className="border-line divide-line divide-y border-y">
+            <ul className="divide-line divide-y">
               {some.map((entry, i) => (
                 <li key={i}>{row(entry)}</li>
               ))}
@@ -115,7 +115,7 @@ export default function CourseFound({
           ? FileText
           : null;
     const look =
-      "hover:bg-muted flex min-h-14 items-start gap-3 py-3 text-left lg:px-2";
+      "hover:bg-muted flex min-h-14 items-start gap-3 rounded-sm py-3 text-left lg:-mx-2 lg:px-2";
     const content = (
       <>
         {Icon && (

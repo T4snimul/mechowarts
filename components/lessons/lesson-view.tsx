@@ -3,6 +3,7 @@ import { canStudy } from "@/lib/course-access/lesson";
 import { checkoutHref } from "@/lib/course-access/rules";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import CoursePart from "@/components/shared/course-part";
 import PageHeader from "@/components/shared/page-header";
 import { clock } from "@/lib/clock";
 import {
@@ -64,16 +65,27 @@ export default async function LessonView({
 
 function Top({ lesson, back, backTo, detail }: Props & { detail: string }) {
   return (
-    <div className="grid gap-4">
-      <Link href={back} className="section-link w-fit">
-        <ArrowLeft aria-hidden className="size-4" />
-        {backTo}
-      </Link>
-      <PageHeader
-        eyebrow={lesson.topics.join(" · ")}
-        title={lesson.title}
-        detail={detail}
+    <div className="flex items-start gap-5">
+      <CoursePart
+        code={lesson.course}
+        lab={/Sessional$/.test(backTo)}
+        className="size-20 max-lg:hidden"
       />
+      <div className="min-w-0 flex-1">
+        <PageHeader
+          eyebrow={
+            <span className="flex flex-wrap items-center gap-x-4">
+              <Link href={back} className="section-link">
+                <ArrowLeft aria-hidden className="size-4" />
+                {backTo}
+              </Link>
+              <span>{lesson.topics.join(" · ")}</span>
+            </span>
+          }
+          title={lesson.title}
+          detail={detail}
+        />
+      </div>
     </div>
   );
 }

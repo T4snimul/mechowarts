@@ -1,6 +1,5 @@
 import { lessonCounts } from "@/app/dashboard/questions/lessons";
 import type { ReactNode } from "react";
-import FoldChapters from "@/components/schedule/fold-chapters";
 import ListRow from "@/components/shared/list-row";
 import {
   allOf,
@@ -17,6 +16,8 @@ import {
   type CourseQuestions,
 } from "@/lib/questions/practice";
 import { counted } from "@/lib/schedule/names";
+import QuestionChapters from "./question-chapters";
+import Squares from "./squares";
 
 type Rows = CourseQuestions["rows"];
 
@@ -92,8 +93,9 @@ export function TopicList({
         progress: tried
           ? `${tried} of ${rows.length} tried`
           : many(rows.length),
+        squares: <Squares rows={rows} />,
         content: (
-          <ul className="border-line divide-line divide-y border-t">
+          <ul className="divide-line divide-y">
             {topics.map((topic) => (
               <ListRow
                 key={topic.id}
@@ -122,18 +124,17 @@ export function TopicList({
   );
   const latest = Math.max(...chapters.map(({ last }) => last));
   return (
-    <FoldChapters
+    <QuestionChapters
       key={course}
-      chapters={chapters.map(({ title, progress, content }) => ({
-        key: title,
+      chapters={chapters.map(({ title, progress, squares, content }) => ({
         title,
         progress,
+        squares,
         content,
       }))}
-      first={[chapters.findIndex(({ last }) => last === latest)]}
+      first={chapters.findIndex(({ last }) => last === latest)}
       note={note}
       beside={beside}
-      className="pl-7"
     />
   );
 }
@@ -148,7 +149,7 @@ export function PaperList({
   const papers = papersOf(rows).filter((paper) => paper.exam === exam);
   const all = pickRows(rows, [], { exam });
   return (
-    <ul className="border-line divide-line divide-y border-y">
+    <ul className="border-line divide-line divide-y border-t">
       {papers.length > 1 && (
         <ListRow
           href={questionsHref({ course, exam, n: goOn(all), from })}

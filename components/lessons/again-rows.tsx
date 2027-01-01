@@ -19,7 +19,7 @@ export default function AgainRows({
     <section
       aria-label="To go over again"
       data-guide="again"
-      className="flex flex-col gap-3"
+      className="sheet flex flex-col gap-3"
     >
       <div>
         <h2 className="text-section">To go over again</h2>
@@ -27,7 +27,7 @@ export default function AgainRows({
           The short version and two questions, so that it lasts until the exam.
         </p>
       </div>
-      <ul className="border-line divide-line divide-y border-y">
+      <ul className="border-line divide-line divide-y border-t">
         {lessons.slice(0, AGAIN).map((lesson) => (
           <LessonRow
             key={lesson.id}

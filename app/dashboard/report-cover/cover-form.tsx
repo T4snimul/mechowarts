@@ -1,18 +1,35 @@
 "use client";
 
-import { Check, Download, Plus, Printer, Share2, X } from "lucide-react";
+import {
+  Check,
+  CircleCheck,
+  Download,
+  FilePlus2,
+  Plus,
+  Printer,
+  Share2,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import {
   useEffect,
+  useId,
   useState,
   type ComponentProps,
   type ReactNode,
 } from "react";
+import Bench from "@/components/shared/bench";
+import CoursePart from "@/components/shared/course-part";
+import FilterPills from "@/components/shared/filter-pills";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import FoldSection, { foldTitleId } from "@/components/shared/fold";
-import { foldName } from "@/components/shared/fold-cookie";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -46,6 +63,8 @@ import {
   type CoverStyle,
   type CoverTeacher,
 } from "@/lib/report-cover";
+import { formatDayPhrase } from "@/lib/schedule/dates";
+import { cn } from "@/lib/utils";
 import type { CoverMakerProps } from "./cover-maker";
 import CoverPreview, { CREST } from "./cover-preview";
 
@@ -108,24 +127,62 @@ function TextField({
     </Field>
   );
 }
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  const name = foldName("cover", title);
+/** A step of the form on a sheet of its own, with its number when it has one. */
+function Group({
+  title,
+  step,
+  done,
+  aside,
+  children,
+}: {
+  title: string;
+  step?: number;
+  /** Everything it asks for is there. */
+  done?: boolean;
+  aside?: string;
+  children: ReactNode;
+}) {
+  const id = useId();
   return (
-    <FoldSection name={name} title={title}>
+    <section className="sheet @container min-w-0">
+      <div className="mb-3 flex min-h-8 items-center gap-3">
+        {step && (
+          <span
+            aria-hidden
+            className={cn(
+              "grid size-7 shrink-0 place-items-center rounded-full border-[1.5px] text-base font-semibold tabular-nums",
+              done ? "border-earned bg-earned text-sheet" : "border-ink",
+            )}
+          >
+            {done ? <Check className="size-4" strokeWidth={3} /> : step}
+          </span>
+        )}
+        <h2 id={id} className="text-section text-ink min-w-0 flex-1">
+          {title}
+        </h2>
+        {aside && (
+          <span className="text-muted-foreground text-sm">{aside}</span>
+        )}
+      </div>
       <fieldset
-        aria-labelledby={foldTitleId(name)}
-        className="grid min-w-0 gap-4"
+        aria-labelledby={id}
+        className={cn("grid min-w-0 gap-4", step && "@md:pl-10")}
       >
         {children}
       </fieldset>
-    </FoldSection>
+    </section>
   );
 }
+
+/** The form on the left and the cover on the bench beside it. */
+export const COLUMNS =
+  "grid grid-cols-[minmax(0,1fr)] items-start gap-[1.125rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,1fr)_27rem]";
 
 export default function CoverForm({
   people,
   student,
   today,
+  children,
 }: CoverMakerProps & { today: string }) {
   const kept = student?.roll ?? OPEN;
   const ownName = student?.name ?? "";
@@ -149,6 +206,9 @@ export default function CoverForm({
 
   const [picked, setPicked] = useState(courses[0]?.code ?? OTHER);
   const course = courses.find((item) => item.code === picked);
+  /** Those with a report to hand in are one press, the others are in a list. */
+  const labs = student ? courses.filter((item) => item.lab) : [];
+  const [other, setOther] = useState(!course?.lab || !labs.length);
   const [kind, setKind] = useState<CoverKind>(usualKind(picked));
   const [entries, setEntries] = useState(() => fresh(picked, kind));
   const [shown, setShown] = useState(0);
@@ -336,47 +396,93 @@ export default function CoverForm({
     }
   }
 
-  return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
-      <form
-        className="grid min-w-0 gap-10"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void make(false);
-        }}
+  const chooser = (
+    <>
+      <div className="min-w-0 max-sm:-mx-4 max-sm:overflow-clip max-sm:px-4">
+        <FilterPills
+          label="Kind"
+          value={kind}
+          onChange={(value) => {
+            setKind(value as CoverKind);
+            setEntries(fresh(picked, value as CoverKind));
+          }}
+          options={kinds.map((item) => ({ value: item, label: item }))}
+        />
+      </div>
+      <div
+        className="grid gap-4 @md:grid-cols-2"
+        data-guide={labs.length ? undefined : "cover-course"}
       >
-        <Group title="The work">
-          <div className="grid gap-4 sm:grid-cols-2" data-guide="cover-course">
-            {courses.length > 0 && (
-              <Field id="cover-course" label="Course">
-                <Select value={picked} onValueChange={pick}>
-                  <SelectTrigger id="cover-course" className="w-full min-w-0">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {courses.map((item) => (
-                      <SelectItem key={item.code} value={item.code}>
-                        {item.code} · {item.title}
-                      </SelectItem>
-                    ))}
-                    <SelectItem value={OTHER}>Another course</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
-            )}
-            <Field id="cover-kind" label="Kind">
-              <Select
-                value={kind}
-                onValueChange={(value) => {
-                  setKind(value as CoverKind);
-                  setEntries(fresh(picked, value as CoverKind));
-                }}
-              >
-                <SelectTrigger id="cover-kind" className="w-full">
+        {courses.length > 0 && (
+          <div className="@md:col-span-2">
+            <Field id="cover-course" label="Course">
+              <Select value={picked} onValueChange={pick}>
+                <SelectTrigger id="cover-course" className="w-full min-w-0">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {kinds.map((item) => (
+                  {courses.map((item) => (
+                    <SelectItem key={item.code} value={item.code}>
+                      {item.code} · {item.title}
+                    </SelectItem>
+                  ))}
+                  <SelectItem value={OTHER}>Another course</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+          </div>
+        )}
+        {!course && (
+          <>
+            <TextField
+              id="own-code"
+              label="Course code"
+              maxLength={20}
+              value={own.code}
+              onText={(code) => setOwn({ ...own, code })}
+            />
+            <TextField
+              id="own-title"
+              label="Course title"
+              value={own.title}
+              onText={(title) => setOwn({ ...own, title })}
+            />
+          </>
+        )}
+      </div>
+    </>
+  );
+  const you = (
+    <Group
+      title={student ? "Submitted by" : "You"}
+      step={student ? undefined : 1}
+      done={!!name.trim() && !!roll}
+    >
+      <div className="grid gap-4 @md:grid-cols-2">
+        <TextField
+          id="cover-name"
+          label="Your name"
+          maxLength={100}
+          value={name}
+          onText={setName}
+        />
+        {!student && (
+          <>
+            <TextField
+              id="cover-roll"
+              label="Roll number"
+              inputMode="numeric"
+              maxLength={12}
+              value={typedRoll}
+              onText={setTypedRoll}
+            />
+            <Field id="cover-department" label="Department">
+              <Select value={department} onValueChange={setDepartment}>
+                <SelectTrigger id="cover-department" className="w-full min-w-0">
+                  <SelectValue placeholder="Choose a department" />
+                </SelectTrigger>
+                <SelectContent>
+                  {departments.map((item) => (
                     <SelectItem key={item} value={item}>
                       {item}
                     </SelectItem>
@@ -384,31 +490,130 @@ export default function CoverForm({
                 </SelectContent>
               </Select>
             </Field>
-            {!course && (
-              <>
-                <TextField
-                  id="own-code"
-                  label="Course code"
-                  maxLength={20}
-                  value={own.code}
-                  onText={(code) => setOwn({ ...own, code })}
-                />
-                <TextField
-                  id="own-title"
-                  label="Course title"
-                  value={own.title}
-                  onText={(title) => setOwn({ ...own, title })}
-                />
-              </>
+            <TextField
+              id="cover-session"
+              label="Session"
+              maxLength={20}
+              value={session}
+              onText={setSession}
+            />
+            <TextField
+              id="cover-section"
+              label="Section, if you have one"
+              maxLength={20}
+              value={section}
+              onText={setSection}
+            />
+          </>
+        )}
+        <TextField
+          id="cover-group"
+          label="Group, if you have one"
+          maxLength={40}
+          value={group}
+          onText={setGroup}
+        />
+      </div>
+      {!student && (
+        <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 text-sm">
+          <p>Your details stay in this browser, so you only type them once.</p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              clearCoverMemory(kept);
+              window.location.reload();
+            }}
+          >
+            Clear them
+          </Button>
+        </div>
+      )}
+    </Group>
+  );
+  return (
+    <div className={COLUMNS}>
+      <form
+        id="cover-form"
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void make(false);
+        }}
+      >
+        {children}
+        {!student && you}
+        {labs.length > 0 && (
+          <Group title="Which report?">
+            <div
+              className="grid gap-3 @md:grid-cols-2"
+              data-guide="cover-course"
+            >
+              {labs.map((item) => {
+                const { done, submitted } = suggestDates(item.dates, today);
+                return (
+                  <label
+                    key={item.code}
+                    className="border-line hover:border-dash has-checked:border-action has-focus-visible:outline-ring relative flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border p-3 has-checked:ring-1 has-checked:ring-(--action) has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
+                  >
+                    <input
+                      type="radio"
+                      name="cover-lab"
+                      className="peer sr-only"
+                      checked={picked === item.code && !other}
+                      onChange={() => {
+                        pick(item.code);
+                        setOther(false);
+                      }}
+                    />
+                    <CoursePart code={item.code} lab />
+                    <span className="min-w-0 flex-1">
+                      <span className="text-ink block text-base leading-snug font-semibold wrap-anywhere">
+                        {item.title}
+                      </span>
+                      <span className="text-muted-foreground block text-sm tabular-nums">
+                        {item.code}
+                        {done && ", due " + formatDayPhrase(today, submitted)}
+                      </span>
+                    </span>
+                    <CircleCheck
+                      aria-hidden
+                      className="text-action invisible size-5 shrink-0 peer-checked:visible"
+                    />
+                  </label>
+                );
+              })}
+            </div>
+            {!other && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-action -mx-3 -my-1 justify-self-start px-3"
+                onClick={() => setOther(true)}
+              >
+                Another course or an assignment
+              </Button>
             )}
-          </div>
+            {other && chooser}
+          </Group>
+        )}
+        <Group
+          title={lab ? "What did you do?" : "The work"}
+          step={student ? undefined : 2}
+          done={
+            !!(course?.code ?? own.code).trim() &&
+            entries.every(({ topic }) => topic.trim())
+          }
+        >
+          {!labs.length && chooser}
           <ol className="grid gap-6">
             {entries.map((entry, i) => {
               const issue = entryIssue(entry, kind, submitted);
               return (
                 <li
                   key={i}
-                  className="grid grid-cols-[6rem_minmax(0,1fr)] gap-4 sm:grid-cols-[6rem_minmax(0,1fr)_10rem]"
+                  className="grid grid-cols-[5rem_minmax(0,1fr)] gap-4 @lg:grid-cols-[5rem_minmax(0,1fr)_10rem]"
                   onFocus={() => setShown(i)}
                 >
                   <TextField
@@ -425,7 +630,7 @@ export default function CoverForm({
                     onText={(topic) => change(i, { topic })}
                   />
                   {lab && (
-                    <div className="max-sm:col-span-2">
+                    <div className="@max-lg:col-span-2">
                       <TextField
                         id={"done-" + i}
                         label="Date of experiment"
@@ -488,7 +693,11 @@ export default function CoverForm({
           </div>
         </Group>
 
-        <Group title="Submitted to">
+        <Group
+          title={student ? "Submitted to" : "Your teacher"}
+          step={student ? undefined : 3}
+          done={covers[0].teachers.length > 0}
+        >
           {!!course?.teachers.length && (
             <div className="grid">
               {course.teachers.map((teacher) => (
@@ -512,7 +721,7 @@ export default function CoverForm({
             </div>
           )}
           {added.map((teacher, i) => (
-            <div key={i} className="grid gap-4 sm:grid-cols-2">
+            <div key={i} className="grid gap-4 @md:grid-cols-2">
               <TextField
                 id={"teacher-" + i}
                 label="Teacher"
@@ -571,132 +780,82 @@ export default function CoverForm({
           )}
         </Group>
 
-        <Group title="Submitted by">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
-              id="cover-name"
-              label="Your name"
-              maxLength={100}
-              value={name}
-              onText={setName}
-            />
-            {!student && (
-              <>
-                <TextField
-                  id="cover-roll"
-                  label="Roll number"
-                  inputMode="numeric"
-                  maxLength={12}
-                  value={typedRoll}
-                  onText={setTypedRoll}
-                />
-                <Field id="cover-department" label="Department">
-                  <Select value={department} onValueChange={setDepartment}>
-                    <SelectTrigger
-                      id="cover-department"
-                      className="w-full min-w-0"
-                    >
-                      <SelectValue placeholder="Choose a department" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {departments.map((item) => (
-                        <SelectItem key={item} value={item}>
-                          {item}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <TextField
-                  id="cover-session"
-                  label="Session"
-                  maxLength={20}
-                  value={session}
-                  onText={setSession}
-                />
-                <TextField
-                  id="cover-section"
-                  label="Section, if you have one"
-                  maxLength={20}
-                  value={section}
-                  onText={setSection}
-                />
-              </>
-            )}
-            <TextField
-              id="cover-group"
-              label="Group, if you have one"
-              maxLength={40}
-              value={group}
-              onText={setGroup}
-            />
-          </div>
-        </Group>
-
-        <Group title="How it looks">
-          <div className="grid gap-x-8 sm:grid-cols-2">
-            {styles.map(([key, label]) => (
-              <Label
-                key={key}
-                className="min-h-11 justify-between text-base font-normal"
-              >
-                {label}
-                <Switch
-                  checked={style[key]}
-                  onCheckedChange={(on) => setStyle({ ...style, [key]: on })}
-                />
-              </Label>
-            ))}
-          </div>
-        </Group>
+        {student && you}
 
         {covers.length === 1 && (
-          <Group title="Join it to your report">
-            <div className="grid gap-2" data-guide="cover-report">
-              <Label htmlFor="cover-report">Your report as a PDF</Label>
-              <Input
+          <Group title="Join your report" aside="Optional">
+            <div
+              data-guide="cover-report"
+              className="border-dash hover:border-action has-focus-visible:outline-ring relative flex items-center gap-4 rounded-xl border border-dashed p-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 sm:p-5"
+            >
+              <FilePlus2 aria-hidden className="text-ink size-7 shrink-0" />
+              <div className="min-w-0">
+                <Label
+                  htmlFor="cover-report"
+                  className="text-base leading-snug font-semibold wrap-anywhere"
+                >
+                  {report ? report.name : "Choose the PDF of your report"}
+                </Label>
+                <p
+                  id="cover-report-help"
+                  className="text-muted-foreground mt-0.5 text-sm"
+                >
+                  {report
+                    ? "The cover becomes its first page. Press here to choose another one."
+                    : "Or drop it here. The cover becomes its first page, and the file stays on your device."}
+                </p>
+              </div>
+              {/* Over all of it, so that a file can be dropped anywhere. */}
+              <input
                 id="cover-report"
                 type="file"
                 accept="application/pdf,.pdf"
                 aria-describedby="cover-report-help"
+                className="absolute inset-0 cursor-pointer opacity-0"
                 onChange={(e) => {
                   setProblem("");
                   setReport(e.target.files?.[0] ?? null);
                 }}
               />
-              <p
-                id="cover-report-help"
-                className="text-muted-foreground text-sm"
-              >
-                If you choose one, the cover becomes its first page. The file
-                stays on your device.
-              </p>
             </div>
           </Group>
         )}
+      </form>
 
-        <div className="grid gap-3">
+      <Bench
+        as="div"
+        className="mx-auto w-full max-w-xl min-w-0 sm:p-6 lg:sticky lg:top-0 lg:max-w-none"
+      >
+        <figure className="mx-auto max-w-sm lg:max-w-[max(14rem,calc((100svh-15rem)*0.707))]">
+          {covers.length > 1 && (
+            <figcaption className="text-muted-foreground mb-2 text-sm">
+              Cover {seen + 1} of {covers.length}
+            </figcaption>
+          )}
+          {tools ? (
+            <CoverPreview cover={covers[seen]} tools={tools} />
+          ) : (
+            <Skeleton className="aspect-[210/297] w-full rounded-none" />
+          )}
+        </figure>
+        <div className="mt-5 grid gap-3">
           {unprinted && (
-            <p role="alert" className="text-destructive text-base">
+            <p role="alert" className="text-danger text-base">
               {unprinted}
             </p>
           )}
           {problem && (
-            <p role="alert" className="text-destructive text-base">
+            <p role="alert" className="text-danger text-base">
               {problem}
             </p>
           )}
-          {!!unnamed && (
-            <p className="text-muted-foreground text-base">
-              {covers.length > 1
-                ? `${unnamed} of ${covers.length} covers have no `
-                : "This cover has no "}
-              {lab ? "name of the experiment" : "topic"} yet, so that line is
-              left out.
-            </p>
-          )}
           <div className="flex flex-wrap gap-3">
-            <Button size="lg" className="text-base" disabled={busy || !tools}>
+            <Button
+              form="cover-form"
+              size="lg"
+              className="text-base max-sm:w-full"
+              disabled={busy || !tools}
+            >
               {saved ? <Check aria-hidden /> : <Download aria-hidden />}
               {busy
                 ? "Making the PDF"
@@ -708,6 +867,35 @@ export default function CoverForm({
                       ? "Download the report"
                       : "Download the cover"}
             </Button>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  size="lg"
+                  variant="outline"
+                  className="text-base"
+                >
+                  <SlidersHorizontal aria-hidden /> Look
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent aria-label="How it looks" className="w-80 gap-0">
+                <h2 className="text-section text-ink mb-1">How it looks</h2>
+                {styles.map(([key, label]) => (
+                  <Label
+                    key={key}
+                    className="min-h-11 justify-between text-base font-normal"
+                  >
+                    {label}
+                    <Switch
+                      checked={style[key]}
+                      onCheckedChange={(on) =>
+                        setStyle({ ...style, [key]: on })
+                      }
+                    />
+                  </Label>
+                ))}
+              </PopoverContent>
+            </Popover>
             {canShare && (
               <Button
                 type="button"
@@ -733,46 +921,22 @@ export default function CoverForm({
               </Button>
             )}
           </div>
+          {!!unnamed && (
+            <p className="text-muted-foreground text-sm">
+              {covers.length > 1
+                ? `${unnamed} of ${covers.length} covers have no `
+                : "This cover has no "}
+              {lab ? "name of the experiment" : "topic"} yet, so that line is
+              left out.
+            </p>
+          )}
           {itqan && report && covers.length === 1 && (
             <p className="text-muted-foreground text-sm">
               Itqan gets the cover. Add your report to the order there.
             </p>
           )}
-          {!student && (
-            <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 text-sm">
-              <p>
-                Your details stay in this browser, so the next cover is quicker.
-              </p>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  clearCoverMemory(kept);
-                  window.location.reload();
-                }}
-              >
-                Clear them
-              </Button>
-            </div>
-          )}
         </div>
-      </form>
-
-      <figure className="mx-auto w-full max-w-sm min-w-0 lg:sticky lg:top-6">
-        <figcaption className="text-muted-foreground mb-2 text-sm">
-          {covers.length > 1
-            ? "Preview of cover " + (seen + 1) + " of " + covers.length
-            : "Preview"}
-        </figcaption>
-        <div className="border-line border">
-          {tools ? (
-            <CoverPreview cover={covers[seen]} tools={tools} />
-          ) : (
-            <Skeleton className="aspect-[210/297] w-full rounded-none" />
-          )}
-        </div>
-      </figure>
+      </Bench>
     </div>
   );
 }

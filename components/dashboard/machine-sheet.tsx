@@ -146,19 +146,19 @@ export default function MachineSheet({
                   <span className="text-ink text-base font-semibold group-hover:underline group-hover:underline-offset-4">
                     {row.name}
                   </span>
-                  <span className="text-muted-foreground max-@lg:row-start-2 text-sm">
+                  <span className="text-muted-foreground text-sm @max-lg:row-start-2">
                     {row.code}
                   </span>
                   {row.total ? (
                     <>
-                      <span className="max-@lg:row-start-2 max-@lg:w-24">
+                      <span className="@max-lg:row-start-2 @max-lg:w-24">
                         <ProgressTrack
                           done={row.done}
                           total={row.total}
                           plain
                         />
                       </span>
-                      <span className="text-ink max-@lg:col-start-2 max-@lg:row-start-1 text-right text-sm tabular-nums">
+                      <span className="text-ink text-right text-sm tabular-nums @max-lg:col-start-2 @max-lg:row-start-1">
                         {count(row, row.unit)}
                       </span>
                     </>

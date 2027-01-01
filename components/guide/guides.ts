@@ -125,7 +125,7 @@ export const guides: Record<string, GuideStep[]> = {
       text: "One mark is a minute. Two turns give two hours. Break turns it to your next break, and Extra lets the timer go on when your time is up.",
     },
     {
-      target: 'button[aria-label="Who can join"]',
+      target: '[data-guide="who-can-join"], button[aria-label="Who can join"]',
       title: "Study with your series",
       text: "Let them see your timer and join it. You can join theirs too, and you both finish at the same time.",
     },
@@ -231,7 +231,7 @@ export const guides: Record<string, GuideStep[]> = {
   ],
   Stats: [
     {
-      target: '[aria-labelledby="days-title"]',
+      target: '[data-guide="days"]',
       title: "Your week in focus",
       text: "One bar for each day you finished a session.",
     },
@@ -471,7 +471,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: '[data-guide="semester-courses"]',
       title: "Courses and teachers",
-      text: "A dashed card still needs a teacher. Open one to change it.",
+      text: "A yellow row still needs something. Press Edit to change a course.",
     },
     {
       target: '[data-guide="google-calendar"]',
@@ -481,7 +481,7 @@ export const guides: Record<string, GuideStep[]> = {
   ],
   Users: [
     {
-      target: '[aria-labelledby="waiting-title"]',
+      target: '[data-guide="waiting"]',
       title: "New students wait here",
       text: "Check the name and roll before you approve.",
     },

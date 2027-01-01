@@ -18,6 +18,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 import ResultEntry from "./result-entry";
 import AttendanceButtons from "./attendance-buttons";
 
@@ -61,9 +62,12 @@ const testName = ({ slot, teacher }: { slot: number; teacher?: string }) =>
 export function CalendarMarks({
   test,
   fallback,
+  small,
 }: {
   test: NonNullable<CourseInfo["tests"]>[number];
   fallback?: string;
+  /** In a class of the calendar. A thumb still gets more room than it shows. */
+  small?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const result = test.result;
@@ -81,7 +85,11 @@ export function CalendarMarks({
         <Button
           size="xs"
           variant="secondary"
-          className="pointer-events-auto relative px-2"
+          className={cn(
+            "pointer-events-auto relative px-2",
+            small &&
+              "bg-ink text-sheet hover:bg-ink/85 h-5.5 rounded-sm px-1.5 before:absolute before:-inset-2 max-lg:h-7",
+          )}
           aria-label={(score ? "Edit" : "Add") + " marks for " + testName(test)}
         >
           {score ?? "Add marks"}

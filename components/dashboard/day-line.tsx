@@ -73,7 +73,7 @@ export default function DayLine({
     <>
       {line.length > 0 && (
         <div className="@3xl:relative @3xl:pt-7 @3xl:pb-9">
-          <div aria-hidden className="max-@3xl:hidden">
+          <div aria-hidden className="@max-3xl:hidden">
             {ticks.map((start) => (
               <span
                 key={start}
@@ -84,7 +84,7 @@ export default function DayLine({
               </span>
             ))}
           </div>
-          <ol className="max-@3xl:divide-line max-@3xl:divide-y @3xl:relative @3xl:h-28">
+          <ol className="@max-3xl:divide-line @max-3xl:divide-y @3xl:relative @3xl:h-28">
             {line.map((one) => (
               <li
                 key={one.item.id}
@@ -96,7 +96,7 @@ export default function DayLine({
                 }
                 className={cn(
                   "@3xl:absolute @3xl:inset-y-0 @3xl:left-(--from) @3xl:w-(--for)",
-                  folded && one.done && "max-@3xl:hidden",
+                  folded && one.done && "@max-3xl:hidden",
                 )}
               >
                 <Item {...one} block />
@@ -107,7 +107,7 @@ export default function DayLine({
             <div
               aria-hidden
               style={{ left: at(now) }}
-              className="border-danger max-@3xl:hidden pointer-events-none absolute top-0 bottom-7 border-l-2"
+              className="border-danger pointer-events-none absolute top-0 bottom-7 border-l-2 @max-3xl:hidden"
             >
               <span className="bg-danger text-page absolute top-full -translate-x-1/2 rounded-sm px-1.5 text-sm font-semibold whitespace-nowrap tabular-nums">
                 {short(now)}
@@ -121,7 +121,7 @@ export default function DayLine({
           {rows.map((one) => (
             <li
               key={one.item.id}
-              className={cn(folded && one.done && "max-@3xl:hidden")}
+              className={cn(folded && one.done && "@max-3xl:hidden")}
             >
               <Item {...one} />
             </li>

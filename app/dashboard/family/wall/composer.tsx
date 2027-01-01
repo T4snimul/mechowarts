@@ -172,10 +172,7 @@ export default function Composer({ me, room }: Props) {
     : "What’s on your mind?";
   const choosePhotos = () => chooser.current?.click();
   return (
-    <div
-      data-guide="write-post"
-      className="border-line grid gap-2 rounded-xl border p-3 *:min-w-0 sm:p-4"
-    >
+    <div data-guide="write-post" className="sheet grid gap-3 *:min-w-0">
       <div className="flex items-center gap-3">
         <PersonAvatar name={me.name} photo={me.image ?? undefined} size="md" />
         <button
@@ -187,11 +184,10 @@ export default function Composer({ me, room }: Props) {
           {body.trim() || "What’s on your mind?"}
         </button>
       </div>
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
-          variant="ghost"
-          className="px-3"
+          variant="outline"
           disabled={busy || items.length >= MOST_PHOTOS}
           onClick={choosePhotos}
         >
@@ -200,8 +196,7 @@ export default function Composer({ me, room }: Props) {
         </Button>
         <Button
           type="button"
-          variant="ghost"
-          className="px-3"
+          variant="outline"
           data-guide="ask-blood"
           aria-haspopup="dialog"
           onClick={() => {
@@ -212,6 +207,9 @@ export default function Composer({ me, room }: Props) {
           <Droplet aria-hidden className="text-danger" />
           Ask for blood
         </Button>
+        <span className="text-muted-foreground ml-auto text-sm">
+          Every student sees it
+        </span>
       </div>
       <input
         ref={chooser}

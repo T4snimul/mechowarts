@@ -31,7 +31,7 @@ export default function PastQuestions({
   final: LessonQuestion[];
 }) {
   return (
-    <div className="grid gap-8">
+    <div className="stack">
       <Group
         title="In class tests"
         advice="Longer answers. Give yourself about a minute for each mark, on paper, and then open the solution."
@@ -61,10 +61,10 @@ function Group({
 }) {
   if (!questions.length) return null;
   return (
-    <section aria-label={title} className="grid grid-cols-1 gap-3">
+    <section aria-label={title} className="sheet grid grid-cols-1 gap-3">
       <h2 className="text-section">{title}</h2>
       <p className="max-w-prose text-base">{advice}</p>
-      <ul className="border-line divide-line divide-y border-y">
+      <ul className="border-line divide-line divide-y border-t">
         {questions.map((question) => (
           <li
             key={question.id}

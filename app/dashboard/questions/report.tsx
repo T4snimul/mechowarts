@@ -45,7 +45,14 @@ export const BetaNote = () => (
 );
 
 /** Tell the others that something is wrong. */
-export function ReportMistake({ question }: { question: PracticeQuestion }) {
+export function ReportMistake({
+  question,
+  small = false,
+}: {
+  question: PracticeQuestion;
+  /** Only the picture, beside the question. */
+  small?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<string>("answer");
   const action = useScheduleAction();
@@ -70,10 +77,13 @@ export function ReportMistake({ question }: { question: PracticeQuestion }) {
       trigger={
         <Button
           variant="ghost"
+          size={small ? "icon" : "default"}
+          aria-label={small ? "Report a mistake" : undefined}
+          title={small ? "Report a mistake" : undefined}
           data-guide="report"
-          className="-ml-3 justify-self-start"
+          className={small ? undefined : "-ml-3 justify-self-start"}
         >
-          <Flag aria-hidden /> Report a mistake
+          <Flag aria-hidden /> {!small && "Report a mistake"}
         </Button>
       }
     >

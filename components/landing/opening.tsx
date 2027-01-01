@@ -8,10 +8,13 @@ import { PINNED, trackScroll } from "./scene";
 
 export default function Opening({
   still,
+  facts,
   signIn,
   children,
 }: {
   still: ReactNode;
+  /** Small cards on the gears, for screens with the room. */
+  facts: ReactNode;
   signIn: ReactNode;
   children: ReactNode;
 }) {
@@ -93,6 +96,7 @@ export default function Opening({
       <div className={styles.stage}>
         <div className={styles.still}>{still}</div>
         <canvas ref={canvas} className={styles.mechanism} aria-hidden="true" />
+        {facts}
         <div className={styles.intro}>
           {children}
           <div className={styles.control}>

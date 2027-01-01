@@ -66,7 +66,7 @@ export default function CourseBooks({
         {!books.length ? (
           <p className="text-muted-foreground text-sm">No books added yet.</p>
         ) : (
-          <ul className="border-line divide-line divide-y border-y">
+          <ul className="border-line divide-line divide-y border-t">
             {books.map((row) => (
               <ResourceRow
                 key={row.id}

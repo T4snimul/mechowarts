@@ -118,6 +118,7 @@ export default function ClassRoutineActions({
       <div className="min-h-0 flex-1">
         <RoutineGrid
           {...grid}
+          now={shown.now}
           manageSubmissions={unsaved ? undefined : manageSubmissions}
           onVacation={(vacation, originalStart) =>
             setEditor({ vacation, originalStart })

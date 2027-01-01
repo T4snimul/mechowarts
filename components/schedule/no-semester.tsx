@@ -35,19 +35,21 @@ export default function NoSemester({
         canEdit ? "New semester" : "Open your profile",
       ];
   return (
-    <div className="px-4.5 lg:px-7.5">
-      <EmptyNote
-        title={title}
-        action={
-          href && (
-            <Button asChild>
-              <Link href={href}>{label}</Link>
-            </Button>
-          )
-        }
-      >
-        {text}
-      </EmptyNote>
+    <div className="px-4.5 py-6 lg:px-7.5">
+      <div className="sheet">
+        <EmptyNote
+          title={title}
+          action={
+            href && (
+              <Button asChild>
+                <Link href={href}>{label}</Link>
+              </Button>
+            )
+          }
+        >
+          {text}
+        </EmptyNote>
+      </div>
     </div>
   );
 }

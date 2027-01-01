@@ -204,9 +204,9 @@ it("shows who reported what, and asks if a change answers it", async () => {
   vi.mocked(showAnswer).mockResolvedValue({ ok: true, data: answer });
   vi.mocked(saveQuestion).mockResolvedValue({ ok: true });
   render(bank([question("one", "First", [report])]));
-  await user.click(button(/First.*Reported: The answer/));
+  await user.click(button(/^The answer.*First.*Reported by Maliha/));
   expect(screen.getByText("It is 5.")).toBeTruthy();
-  expect(screen.getByText(/Maliha/)).toBeTruthy();
+  expect(screen.getByText(/^Maliha/)).toBeTruthy();
   await user.click(button("Show the answer"));
   // Nobody ticks a question off while someone says it is wrong.
   expect(screen.queryByText("Mark as checked")).toBeNull();

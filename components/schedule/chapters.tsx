@@ -50,7 +50,7 @@ export default function Chapters({
           note
             ? "flex-wrap justify-between gap-x-6 gap-y-1"
             : // Alone it would take a whole row, so it uses the gap above.
-              "-mt-4 -mb-2 justify-end",
+              "-my-2 justify-end",
           beside && "sm:absolute sm:top-0 sm:right-0 sm:m-0",
         )}
       >
@@ -65,7 +65,7 @@ export default function Chapters({
           {all ? "Close all" : "Open all"}
         </Button>
       </div>
-      <div className="border-line divide-line divide-y border-y">
+      <div className="border-line divide-line divide-y border-t">
         {chapters.map(({ key, title, progress, content }, i) => (
           <Collapsible
             key={key}
@@ -78,7 +78,7 @@ export default function Chapters({
             }}
           >
             <h2>
-              <CollapsibleTrigger className="group/chapter hover:bg-muted flex min-h-14 w-full items-center gap-3 py-3 text-left text-base lg:px-2">
+              <CollapsibleTrigger className="group/chapter hover:bg-muted flex min-h-14 w-full items-center gap-3 rounded-sm py-3 text-left text-base lg:px-2">
                 <ChevronDown
                   aria-hidden
                   className="size-4 shrink-0 -rotate-90 transition-transform group-data-[state=open]/chapter:rotate-0 motion-reduce:transition-none"

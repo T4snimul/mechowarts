@@ -39,7 +39,8 @@ const apply = () =>
 it("sends the number only after the donor confirms it", async () => {
   const user = userEvent.setup();
   show({});
-  expect(screen.getByText("0 of 2 donors found")).toBeVisible();
+  expect(screen.getByText("First donor needed")).toBeVisible();
+  expect(screen.getByText("Second donor needed")).toBeVisible();
   await user.click(apply()!);
   const dialog = within(screen.getByRole("dialog"));
   expect(dialog.getByText(/sent to Rafi Karim in Chat/)).toBeVisible();
@@ -59,6 +60,7 @@ it("sends the number only after the donor confirms it", async () => {
 
 it("has no way to apply once enough donors are accepted", () => {
   show({ found: 2, issue: "Enough donors are found." });
+  expect(screen.queryByText(/needed/)).toBeNull();
   expect(apply()).toBeNull();
   expect(screen.getByText("Enough donors are found.")).toBeVisible();
 });

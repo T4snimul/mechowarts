@@ -122,7 +122,7 @@ export default function LessonPlan({
   const next = plan[plan.indexOf(at) + 1];
 
   return (
-    <div className="lesson grid grid-cols-1 gap-6">
+    <div className="lesson stack">
       <ol
         ref={steps}
         data-guide="lesson-steps"
@@ -179,7 +179,7 @@ export default function LessonPlan({
         past
       ) : (
         <div
-          className="grid grid-cols-1"
+          className="sheet grid grid-cols-1"
           onClickCapture={work}
           onInputCapture={work}
         >
@@ -243,7 +243,7 @@ export default function LessonPlan({
         <div
           ref={result}
           className={cn(
-            "border-line flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t pt-4",
+            "sheet flex flex-wrap items-center justify-between gap-x-6 gap-y-4",
             ABOVE_TABS,
           )}
         >

@@ -6,6 +6,7 @@ import { ordinal, standings } from "@/lib/leagues/rules";
 import { DepartmentLeague, SeriesLeague } from "./tables";
 import { lastWeek, outlook } from "./standing";
 
+vi.mock("@/lib/clock", () => ({ clock: () => new Date("2026-12-22T06:00Z") }));
 vi.mock("@/lib/championship/settle", () => ({ settleDue: vi.fn() }));
 vi.mock("@/lib/leagues/data", () => ({
   loadLeague: vi.fn(),
@@ -38,13 +39,13 @@ it("says one thing about the student and groups who is moving", async () => {
   league(2, [900, 700, 500, 300, 100]);
   render(await SeriesLeague({ roll }));
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-    "You are 2nd in Steel this week",
+    "You are 2nd in Steel, with 3 days left",
   );
   expect(
     screen.getByText("200 more XP puts you in line for Titanium."),
   ).toBeTruthy();
   expect(
-    screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
+    screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
   ).toEqual([
     "Moving up to Titanium",
     "Staying in Steel",
@@ -59,9 +60,9 @@ it("offers the timer when nobody has earned anything", async () => {
   league(1, []);
   render(await SeriesLeague({ roll }));
   expect(screen.getByText("Nobody has earned XP yet this week")).toBeTruthy();
-  expect(screen.getAllByRole("link", { name: "Open the timer" })).toHaveLength(
-    1,
-  );
+  expect(
+    screen.getAllByRole("link", { name: "Earn XP with the timer" }),
+  ).toHaveLength(1);
 });
 
 it("says how last week ended until the student has XP again", async () => {

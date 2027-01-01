@@ -169,8 +169,8 @@ export function Draft({ note }: { note: NoteView }) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="border-line flex flex-col items-start gap-4 border-y py-6">
+    <div className="stack">
+      <section className="sheet flex flex-col items-start gap-4">
         <h2 className="text-section">
           {count ? `Look through your ${pagesText(count)}` : "Add the pages"}
         </h2>
@@ -238,7 +238,7 @@ export function Draft({ note }: { note: NoteView }) {
             pages={note.pages}
             total={count}
           />
-          <section className="border-line flex flex-col items-start gap-4 border-y py-6">
+          <section className="sheet flex flex-col items-start gap-4">
             <h2 className="text-section">Is every page here and clear?</h2>
             <p className="text-muted-foreground max-w-prose text-base">
               That was the last of {pagesText(count)}. If one is missing or hard
@@ -264,7 +264,7 @@ export function Draft({ note }: { note: NoteView }) {
 export function SellAgain({ id, pages }: { id: string; pages: number }) {
   const action = useScheduleAction();
   return (
-    <div className="grid justify-items-start gap-3">
+    <div className="sheet grid justify-items-start gap-3">
       <Button
         variant="outline"
         disabled={action.pending}
@@ -287,7 +287,7 @@ export function Buy({ note }: { note: NoteView }) {
   return (
     <section
       aria-labelledby={field}
-      className="border-line flex flex-col gap-4 border-y py-6"
+      className="sheet flex flex-col gap-4"
       data-guide="buy"
     >
       <h2 id={field} className="text-section">
@@ -371,10 +371,7 @@ function OwnerAway({
   note: Pick<NoteView, "id" | "owner" | "purchase">;
 }) {
   return (
-    <section
-      aria-labelledby={id}
-      className="border-line grid gap-2 border-y py-6"
-    >
+    <section aria-labelledby={id} className="sheet grid gap-2">
       <h2 id={id} className="text-section">
         {!purchase
           ? "These notes can’t be bought now"

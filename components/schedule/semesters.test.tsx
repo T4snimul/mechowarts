@@ -105,6 +105,7 @@ function setup(data: SemesterData, current: SemesterData | null = null) {
       current={current}
       today="2026-12-16"
       seriesCode="24"
+      timetable="/timetable"
       directory={[
         { name: "Anika Rahman", fullName: null, version: 1 },
         { name: "FRB", fullName: "Faisal Rahman Badal", version: 1 },
@@ -143,26 +144,24 @@ it("says what activating a draft does before it happens", async () => {
 });
 
 it("lists what a semester still needs, also when it has begun", () => {
+  const steps = () => {
+    const list = screen.queryByRole("list", {
+      name: "What the semester needs",
+    });
+    return list && [...list.children].map((li) => li.textContent);
+  };
   setup(draft, running);
-  const steps = screen.getAllByRole("listitem").map((li) => li.textContent);
-  expect(steps).toEqual([
-    "Add the courses",
-    "Give every course a teacherNone of its courses has a teacher.",
-    "Fill the timetableIt has no timetable.",
-    "Publish the timetable",
-    "Activate the semesterStudents see nothing of a draft.",
+  expect(steps()).toEqual([
+    "Courses1 course",
+    "2Teachers1 without a teacher",
+    "3TimetableEmpty",
+    "4PublishNot published",
+    "5StartStill a draft",
   ]);
   expect(screen.getAllByLabelText("Done")).toHaveLength(1);
 
-  const open = () =>
-    screen.queryAllByRole("listitem").map((li) => li.textContent);
   setup({ ...draft, semester: { ...draft.semester, state: "active" } });
-  expect(screen.getByRole("heading", { name: "Still to do" })).toBeTruthy();
-  expect(open()).toEqual([
-    "Give every course a teacherNone of its courses has a teacher.",
-    "Fill the timetableIt has no timetable.",
-    "Publish the timetable",
-  ]);
+  expect(screen.getAllByLabelText("Done")).toHaveLength(2);
   const lab = { ...running.courses[0], type: "lab" as const };
   setup({
     ...running,
@@ -179,11 +178,20 @@ it("lists what a semester still needs, also when it has begun", () => {
       },
     ],
   });
-  expect(open()).toEqual([
-    "Fill the timetableIts timetable is not complete. Chem 1127 (one alternating slot with a starting group).",
-  ]);
+  expect(screen.getByText("3").closest("li")?.textContent).toBe(
+    "3Timetable1 course open",
+  );
+  // The course itself says what it misses, and leads to the timetable.
+  expect(
+    screen.getByText("Needs one alternating slot with a starting group"),
+  ).toBeTruthy();
+  expect(
+    screen
+      .getByRole("link", { name: "Add a slot for Chem 1127" })
+      .getAttribute("href"),
+  ).toBe("/timetable");
   setup({ ...draft, semester: { ...draft.semester, state: "archived" } });
-  expect(open()).toEqual([]);
+  expect(steps()).toBeNull();
 });
 
 it("says at once that a course with marks can’t be deleted", async () => {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import EmptyNote from "@/components/shared/empty-note";
+import PageNote from "@/components/dashboard/page-note";
 import { Button } from "@/components/ui/button";
 
 /** Shown when someone opens a page that is not for them. */
@@ -16,8 +16,7 @@ export default function NoAccess({
 }) {
   return (
     <div className="page-width">
-      <EmptyNote
-        level="h1"
+      <PageNote
         title={title}
         action={
           <Button asChild>
@@ -26,7 +25,7 @@ export default function NoAccess({
         }
       >
         {children}
-      </EmptyNote>
+      </PageNote>
     </div>
   );
 }

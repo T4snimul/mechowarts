@@ -9,7 +9,6 @@ import { useMemo, useState, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronRight, List, Sigma, Table2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ToolbarActions } from "@/components/shared/toolbar";
 import {
   Dialog,
   DialogContent,
@@ -19,7 +18,12 @@ import {
 } from "@/components/ui/dialog";
 import { formatScoreCents, type AverageSummary } from "@/lib/schedule/average";
 import { marksIssue, testDate } from "@/lib/schedule/class-tests";
-import { startsIn, todayInDhaka } from "@/lib/schedule/dates";
+import CoursePart, { hueOf } from "@/components/shared/course-part";
+import Tag from "@/components/shared/tag";
+import type { Fact } from "@/components/shared/title-block";
+import { formatDateLabel, startsIn, todayInDhaka } from "@/lib/schedule/dates";
+import { labFinalOptions } from "@/lib/schedule/lab-finals";
+import { counted } from "@/lib/schedule/names";
 import { useNow } from "@/lib/use-now";
 import type {
   ExamViewData,
@@ -32,6 +36,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import BoardHeader, { BoardActions, BoardProvider } from "./board-header";
 import ClassTestEditorSheet from "./class-test-editor-sheet";
 import EmptyBoard from "./empty-board";
 import FinalEditorSheet from "./final-editor-sheet";
@@ -41,6 +46,7 @@ import ExamTableView from "./exam-table-view";
 import TeacherNames from "./teacher-names";
 import ResultEntry from "./result-entry";
 import SaveBar from "./save-bar";
+import SemesterAhead from "./semester-ahead";
 import { useScheduleDraft } from "./use-schedule-draft";
 import { buildExamView, testDetails } from "@/lib/schedule/exam";
 import type { ShownTeacher } from "@/lib/schedule/teachers";
@@ -98,6 +104,8 @@ function testEntry(test: TestItemView): Entry {
 }
 
 type Props = {
+  /** The choice of a series and a semester. */
+  pickers?: ReactNode;
   routineData: SemesterData;
   view: ExamViewData;
   editorData: SemesterData | null;
@@ -109,7 +117,7 @@ type Props = {
   active: boolean;
 };
 
-/** The tab in the top bar picks the board, so it switches without a request. */
+/** The address picks the board, so it switches without a request. */
 export default function ExamActions({
   routineData,
   view,
@@ -130,7 +138,7 @@ export default function ExamActions({
   // "list=past" opens the list at the finished ones.
   const atPast = query?.get("list") === "past";
   return (
-    <>
+    <BoardProvider>
       <Board
         key={viewMode + atPast}
         {...props}
@@ -142,12 +150,84 @@ export default function ExamActions({
         linked={query?.get("open") ?? null}
       />
       {data && <SaveBar semester={data.semester} draft={draft} />}
-    </>
+    </BoardProvider>
   );
+}
+
+/** "In 5 days" in the middle of a sentence, or "on now". */
+const soon = (text: string) =>
+  text === "Now" ? "on now" : text[0].toLowerCase() + text.slice(1);
+
+/** What a board says first, and its facts. */
+function newsOf(
+  board: (typeof boards)[number],
+  data: SemesterData,
+  view: ExamViewData,
+  now: number,
+): { title: string; detail?: string; facts?: Fact[] } {
+  if (board === "classes") {
+    const labs = data.weeklyMeetings.filter(
+      ({ courseId }) =>
+        data.courses.find(({ id }) => id === courseId)?.type === "lab",
+    ).length;
+    const classes = data.weeklyMeetings.length - labs;
+    return {
+      title: "A normal week in " + data.semester.level,
+      detail:
+        classes + labs
+          ? `${counted(classes, "class", "classes")} and ${counted(labs, "lab")}. Changes for one week are only in the calendar.`
+          : undefined,
+    };
+  }
+  if (board === "lab-finals") {
+    const { rows } = labFinalOptions(data);
+    const plan = data.semester.labFinals;
+    const set = rows.filter(({ course, group }) =>
+      plan?.finals.some((f) => f.courseId === course.id && f.group === group),
+    ).length;
+    return {
+      title: !rows.length
+        ? "Lab finals"
+        : !set
+          ? "No lab final has a week yet"
+          : set === rows.length
+            ? "Every lab final has a week"
+            : `${set} of ${rows.length} lab finals have a week`,
+      detail: rows.length
+        ? "Each half has its final in one of its own labs. The viva is for all labs together."
+        : undefined,
+      facts: plan?.viva
+        ? [{ label: "Viva", value: formatDateLabel(plan.viva.date) }]
+        : undefined,
+    };
+  }
+  const test = board === "test";
+  const coming = view.upcoming.filter(({ kind }) => kind === board);
+  const past = view.past.filter(({ kind }) => kind === board);
+  const planned = test
+    ? view.tentativeGroups.reduce((sum, { tests }) => sum + tests.length, 0)
+    : 0;
+  const next = coming[0];
+  const name = test ? "class test" : "exam";
+  return {
+    title: next
+      ? `The ${past.length || test ? "next" : "first"} ${name} is ${soon(startsIn(now, next))}`
+      : past.length && !planned
+        ? `All ${name}s are over`
+        : test
+          ? "Class tests"
+          : "Semester exams",
+    detail:
+      next &&
+      [next.courseTitle, `${next.dateLabel}, ${next.timeLabel}`, next.room]
+        .filter(Boolean)
+        .join(" · "),
+  };
 }
 
 function Board({
   viewMode,
+  pickers,
   routineData,
   view,
   editorData,
@@ -246,98 +326,119 @@ function Board({
             calendarEntry.slideIds?.includes(slide.id),
           )
       : [];
+  const query = useSearchParams();
+  const hrefOf = (board: string) => {
+    const params = new URLSearchParams(query?.toString());
+    params.delete("list");
+    params.delete("open");
+    params.set("board", board);
+    return "?" + params;
+  };
   return (
-    <>
-      {viewMode !== "lab-finals" && (
-        <ToolbarActions>
-          {averages && !list && (
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  data-guide="averages"
-                  aria-label="My averages"
-                  title="My averages"
-                  className="max-sm:w-11 max-sm:px-0"
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="stack px-4.5 pt-6 pb-[calc(1.5rem+var(--timer-room))] lg:px-7.5">
+        <BoardHeader {...newsOf(viewMode, routineData, view, now)}>
+          {pickers}
+        </BoardHeader>
+        {viewMode !== "lab-finals" && (
+          <BoardActions>
+            {averages && !list && (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    data-guide="averages"
+                    aria-label="My averages"
+                    title="My averages"
+                    className="max-sm:w-11 max-sm:px-0"
+                  >
+                    <Sigma aria-hidden className="sm:hidden" />
+                    <span className="max-sm:hidden">My averages</span>
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="end"
+                  className="max-h-[min(88dvh,var(--radix-popover-content-available-height))] w-[min(32rem,calc(100vw-1.5rem))] overflow-y-auto"
                 >
-                  <Sigma aria-hidden className="sm:hidden" />
-                  <span className="max-sm:hidden">My averages</span>
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="end"
-                className="max-h-[min(88dvh,var(--radix-popover-content-available-height))] w-[min(32rem,calc(100vw-1.5rem))] overflow-y-auto"
-              >
-                <Averages groups={view.markGroups} />
-              </PopoverContent>
-            </Popover>
-          )}
-          <Button
-            variant="outline"
-            data-guide="view"
-            aria-label={list ? "Show grid" : "Show list"}
-            title={list ? "Show grid" : "Show list"}
-            className="max-xl:w-11 max-xl:px-0"
-            onClick={() => setList(!list)}
-          >
-            {list ? <Table2 aria-hidden /> : <List aria-hidden />}
-            <span className="max-xl:hidden">
-              {list ? "Show grid" : "Show list"}
-            </span>
-          </Button>
-        </ToolbarActions>
-      )}
-      {viewMode === "classes" &&
-      !editorData &&
-      (seesAll
-        ? !routineData.weeklyMeetings.length
-        : !routineData.semester.routinePublishedAt) ? (
-        <EmptyBoard
-          board="classes"
-          semester={routineData.semester}
-          seesAll={seesAll}
-        />
-      ) : viewMode === "classes" ? (
-        <WeeklyTemplate
-          data={editorData ?? routineData}
-          editable={!!editorData}
-          list={list}
-        />
-      ) : viewMode === "lab-finals" ? (
-        <LabFinalsBoard
-          data={editorData ?? routineData}
-          editable={!!editorData}
-        />
-      ) : list ? (
-        <AssessmentList
-          board={viewMode}
-          empty={
-            <EmptyBoard
-              board={viewMode}
-              semester={routineData.semester}
-              seesAll={seesAll}
-              canEdit={!!editorData}
-            />
-          }
-          view={view}
-          entries={byId}
-          open={open}
-          note={note}
-          showAverages={averages}
-          atPast={atPast}
-        />
-      ) : (
-        <ExamTableView
-          key={viewMode}
-          data={editorData ?? routineData}
-          board={viewMode as "test" | "final"}
-          seesAll={seesAll}
-          today={today}
-          onView={editorData ? undefined : open}
-          onMarks={personal && active ? open : undefined}
-          note={note}
-        />
-      )}
+                  <Averages groups={view.markGroups} />
+                </PopoverContent>
+              </Popover>
+            )}
+            <Button
+              variant="outline"
+              data-guide="view"
+              aria-label={list ? "Show grid" : "Show list"}
+              title={list ? "Show grid" : "Show list"}
+              className="max-xl:w-11 max-xl:px-0"
+              onClick={() => setList(!list)}
+            >
+              {list ? <Table2 aria-hidden /> : <List aria-hidden />}
+              <span className="max-xl:hidden">
+                {list ? "Show grid" : "Show list"}
+              </span>
+            </Button>
+          </BoardActions>
+        )}
+        {viewMode === "classes" &&
+        !editorData &&
+        (seesAll
+          ? !routineData.weeklyMeetings.length
+          : !routineData.semester.routinePublishedAt) ? (
+          <EmptyBoard
+            board="classes"
+            semester={routineData.semester}
+            seesAll={seesAll}
+          />
+        ) : viewMode === "classes" ? (
+          <WeeklyTemplate
+            data={editorData ?? routineData}
+            editable={!!editorData}
+            list={list}
+          />
+        ) : viewMode === "lab-finals" ? (
+          <LabFinalsBoard
+            data={editorData ?? routineData}
+            editable={!!editorData}
+          />
+        ) : list ? (
+          <AssessmentList
+            board={viewMode}
+            empty={
+              <EmptyBoard
+                board={viewMode}
+                semester={routineData.semester}
+                seesAll={seesAll}
+                canEdit={!!editorData}
+              />
+            }
+            view={view}
+            entries={byId}
+            open={open}
+            note={note}
+            showAverages={averages}
+            atPast={atPast}
+          />
+        ) : (
+          <ExamTableView
+            key={viewMode}
+            data={editorData ?? routineData}
+            board={viewMode as "test" | "final"}
+            seesAll={seesAll}
+            today={today}
+            onView={editorData ? undefined : open}
+            onMarks={personal && active ? open : undefined}
+            note={note}
+          />
+        )}
+        {viewMode === "classes" && (
+          <SemesterAhead
+            data={routineData}
+            over={pastIds}
+            today={today}
+            hrefOf={hrefOf}
+          />
+        )}
+      </div>
       {editorData && editing?.kind === "test" && (
         <ClassTestEditorSheet
           data={editorData}
@@ -368,11 +469,14 @@ function Board({
               }
             }}
           >
-            <DialogHeader className="pr-8">
-              <DialogTitle>{selected.title}</DialogTitle>
-              <DialogDescription>{selected.description}</DialogDescription>
-              <TeacherNames teachers={selected.teachers} empty="" />
-            </DialogHeader>
+            <div className="flex items-start gap-3">
+              <CoursePart code={selected.code} size="lg" />
+              <DialogHeader className="min-w-0 pr-8">
+                <DialogTitle>{selected.title}</DialogTitle>
+                <DialogDescription>{selected.description}</DialogDescription>
+                <TeacherNames teachers={selected.teachers} empty="" />
+              </DialogHeader>
+            </div>
             {routineData && calendarEntry && (
               <CalendarEntryLink data={routineData} entry={calendarEntry} />
             )}
@@ -426,7 +530,7 @@ function Board({
           </DialogContent>
         </Dialog>
       )}
-    </>
+    </div>
   );
 }
 
@@ -454,7 +558,8 @@ function Averages({ groups }: { groups: ExamViewData["markGroups"] }) {
           <li
             key={courseId}
             title={courseTitle}
-            className="border-line flex flex-col gap-1 border-t pt-3 text-sm"
+            {...hueOf(courseCode)}
+            className="border-hue flex flex-col gap-1 border-l-[3px] pl-3 text-sm"
           >
             <span className="font-semibold">{courseCode}</span>
             {average.displayAverage && (
@@ -518,13 +623,18 @@ function AssessmentList({
   ].filter((group) => group.items.length);
   if (!groups.length) return empty;
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4.5 py-6 lg:px-7.5">
-      <div className="page-width flex flex-col gap-8">
-        {showAverages && <Averages groups={view.markGroups} />}
+    <div className="stack">
+      <div className="stack">
+        {showAverages && (
+          <div className="sheet">
+            <Averages groups={view.markGroups} />
+          </div>
+        )}
         {groups.map(({ title, items }) => (
           <section
             key={title}
             ref={atPast && title === "Past" ? reveal : undefined}
+            className="sheet scroll-mt-4"
           >
             <h2 className="text-section mb-2">
               {title}{" "}
@@ -532,7 +642,7 @@ function AssessmentList({
                 {items.length}
               </span>
             </h2>
-            <ul className="border-line divide-line divide-y border-y">
+            <ul className="divide-line divide-y">
               {items.map(({ id }) => {
                 const entry = entries.get(board + id);
                 if (!entry) return null;
@@ -543,7 +653,8 @@ function AssessmentList({
                       onClick={() => open(board, id)}
                       className="group flex min-h-16 w-full items-center gap-3 py-3 text-left text-base"
                     >
-                      <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <CoursePart code={entry.code} className="self-start" />
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span
                           className={cn(
                             "font-semibold group-hover:underline",
@@ -562,9 +673,9 @@ function AssessmentList({
                         />
                       </span>
                       {hint && (
-                        <span className="text-muted-foreground shrink-0 text-sm font-medium">
+                        <Tag tone={title === "Upcoming" ? "test" : "plain"}>
                           {hint}
-                        </span>
+                        </Tag>
                       )}
                       <ChevronRight
                         aria-hidden

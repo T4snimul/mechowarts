@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { formatWeekRange, weekStartFor } from "@/lib/schedule/dates";
 
 type Options = {
@@ -38,6 +39,7 @@ export default function WeekPicker({
   label,
   detail,
   todayHref,
+  title,
 }: {
   week: string;
   label: string;
@@ -45,6 +47,8 @@ export default function WeekPicker({
   detail?: string;
   /** Only wide screens have room for a Today button beside it. */
   todayHref?: string;
+  /** It is the title of the page on a wide screen. */
+  title?: boolean;
 }) {
   const options = useContext(WeekContext);
   const [open, setOpen] = useState(false);
@@ -55,12 +59,18 @@ export default function WeekPicker({
         <Button
           type="button"
           variant="ghost"
-          className="text-action h-auto min-h-10 min-w-0 flex-1 flex-col gap-0 px-2 py-0.5 font-semibold max-sm:min-h-11 max-sm:px-0"
+          className={cn(
+            "text-ink h-auto min-h-10 min-w-0 flex-1 flex-col gap-0 px-2 py-0.5 leading-tight font-semibold max-sm:min-h-11 max-sm:px-0",
+            // The title of the calendar, where there is room for one.
+            title && "xl:-ml-2 xl:flex-row xl:items-baseline xl:gap-2.5",
+          )}
           aria-label={[label, detail, "jump to week"]
             .filter(Boolean)
             .join(", ")}
         >
-          <span className="max-w-full truncate">{label}</span>
+          <span className={cn("max-w-full truncate", title && "xl:text-2xl")}>
+            {label}
+          </span>
           {detail && (
             <span className="text-muted-foreground max-w-full truncate font-normal">
               {detail}

@@ -93,11 +93,7 @@ export default async function ReportCoverPage() {
     (semester) => semester.state === "active",
   );
   return (
-    <div className="page-width flex flex-col gap-8">
-      <PageHeader
-        title="Make a report cover"
-        detail="Your course, teachers and dates are filled in. Add the experiment and download it."
-      />
+    <div className="page-width">
       <CoverMaker
         people={coverPeople}
         student={{
@@ -107,7 +103,12 @@ export default async function ReportCoverPage() {
           session: active?.academicSession ?? "",
           courses: active ? await coverCourses(active, access.ownGroup) : [],
         }}
-      />
+      >
+        <PageHeader
+          title="Pick the lab, get the cover"
+          detail="Your course, teachers and dates are filled in. Add the experiment and download it."
+        />
+      </CoverMaker>
     </div>
   );
 }

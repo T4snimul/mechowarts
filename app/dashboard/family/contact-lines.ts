@@ -33,3 +33,9 @@ export function contactLines({
   });
   return lines;
 }
+
+/** "Room 331" from a long address, for a list. */
+export function roomOf(office = "") {
+  const room = office.match(/\b\d{3}\b/)?.[0];
+  return room ? "Room " + room : office.length < 25 ? office : "";
+}

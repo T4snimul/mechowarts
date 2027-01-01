@@ -19,29 +19,30 @@ export default async function LeaguesPage({
   if (!access) return null;
   const roll = access.studentId.slice(8);
   const department = view === "department";
+  const League = department ? DepartmentLeague : SeriesLeague;
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-8">
-      <ViewLinks
-        label="League"
-        guide="league-view"
-        links={[
-          {
-            label: roll.slice(0, 2) + " Series",
-            href: PAGE,
-            open: !department,
-          },
-          {
-            label: "Department",
-            href: PAGE + "?view=department",
-            open: department,
-          },
-        ]}
+    <div className="stack page-width">
+      <League
+        roll={roll}
+        views={
+          <ViewLinks
+            label="League"
+            guide="league-view"
+            links={[
+              {
+                label: roll.slice(0, 2) + " Series",
+                href: PAGE,
+                open: !department,
+              },
+              {
+                label: "Department",
+                href: PAGE + "?view=department",
+                open: department,
+              },
+            ]}
+          />
+        }
       />
-      {department ? (
-        <DepartmentLeague roll={roll} />
-      ) : (
-        <SeriesLeague roll={roll} />
-      )}
     </div>
   );
 }

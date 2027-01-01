@@ -34,7 +34,7 @@ export default function ResultSheet(props: Props) {
           <Button
             variant="outline"
             data-guide="add-results"
-            className="justify-self-end sm:col-start-4"
+            className="justify-self-end max-sm:col-start-2 max-sm:row-start-1"
             aria-label={
               (props.saved ? "Change results of " : "Add results of ") +
               props.level

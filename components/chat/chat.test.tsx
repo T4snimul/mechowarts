@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import Chat from "./chat";
@@ -78,18 +79,18 @@ it("shows who is online and drops the status when refreshing fails", async () =>
       contacts={everyone}
     />,
   );
-  expect(screen.getByText("Class group · 1 classmate online")).toBeTruthy();
+  expect(screen.getByText("2 classmates, 1 online")).toBeTruthy();
   expect(screen.getByRole("button", { name: /Rafi/ }).textContent).not.toMatch(
     /Online/,
   );
   fireEvent.click(screen.getByRole("button", { name: /Anika.*Online/ }));
-  expect(screen.getByText("2408002 · Online")).toBeTruthy();
+  expect(screen.getByText("2408002, online")).toBeTruthy();
 
   vi.mocked(refreshChat).mockRejectedValue(new Error("offline"));
   // Refreshes are skipped while one is running, so keep asking.
   await waitFor(() => {
     fireEvent.focus(window);
-    expect(screen.getByText("2408002 · Offline")).toBeTruthy();
+    expect(screen.getByText("2408002, offline")).toBeTruthy();
   });
 });
 it("searches by roll, keeps drafts separate and retries a DM without duplicating it", async () => {
@@ -207,7 +208,7 @@ it("shows a message at once and marks other conversations as unread", async () =
     />,
   );
   await screen.findByText("Are you there?");
-  expect(screen.getByText("Unread")).toBeTruthy();
+  expect(screen.getByRole("button", { name: /Anika.*Unread/ })).toBeTruthy();
 
   const field = screen.getByRole("textbox", {
     name: /Message /,
@@ -298,7 +299,13 @@ it("counts what others said last week as unread on a new device", () => {
       contacts={everyone}
     />,
   );
-  expect(screen.getAllByText("Unread")).toHaveLength(1);
+  expect(screen.getAllByRole("button", { name: /Unread/ })).toHaveLength(1);
+  // It comes before everything that is read.
+  expect(
+    within(screen.getByRole("group", { name: "Unread" })).getByText(
+      "Message 1",
+    ),
+  ).toBeTruthy();
   expect(
     screen.getByRole("button", { name: /Message 1.*Unread/ }).textContent,
   ).toContain("NI");

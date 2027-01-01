@@ -20,6 +20,7 @@ import { finishMock } from "@/lib/questions/mock";
 import type { Mock } from "@/lib/questions/practice";
 import { cn } from "@/lib/utils";
 import { Options } from "./question-card";
+import { PAPER, PAPER_ROW, PaperPage } from "./paper-page";
 import useAnswers from "./use-answers";
 import useTimeLeft from "./use-time-left";
 
@@ -123,7 +124,7 @@ export default function TestPaper({ test }: { test: Mock }) {
       ? "You see the solutions next, and mark your written answers yourself."
       : "You see your marks and the solutions next.";
   return (
-    <>
+    <PaperPage>
       <TestBar title={test.title} left={left} note={note} urgent={urgent}>
         <ConfirmAction
           tone="default"
@@ -148,37 +149,38 @@ export default function TestPaper({ test }: { test: Mock }) {
           </Button>
         </ConfirmAction>
       </TestBar>
-      <ol className="divide-line border-line grid grid-cols-1 divide-y border-b">
-        {test.questions.map((question) => (
-          <li
-            key={question.id}
-            className="grid max-w-[48rem] grid-cols-1 gap-4 py-8"
-          >
-            <p className="text-muted-foreground text-sm">
-              Question {question.n} ·{" "}
-              {question.outOf === 1 ? "1 mark" : question.outOf + " marks"}
-            </p>
-            <div className="text-lg wrap-anywhere">
-              <QuestionText pieces={question.body} />
-            </div>
-            {question.kind === "choice" && (
-              <Options
-                question={question}
-                picked={given(question) ? Number(given(question)) : null}
-                onPick={(index) => paper.answer(question.n, String(index))}
-              />
-            )}
-            {question.kind === "number" && (
-              <NumberField
-                unit={question.unit}
-                value={given(question)}
-                onSave={(answer) => paper.answer(question.n, answer)}
-              />
-            )}
-          </li>
-        ))}
-      </ol>
-    </>
+      <section aria-label="Questions" className="sheet">
+        <ol className={PAPER}>
+          {test.questions.map((question) => (
+            <li key={question.id} className={PAPER_ROW}>
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 className="text-section">Question {question.n}</h2>
+                <p className="text-muted-foreground shrink-0 text-sm">
+                  {question.outOf === 1 ? "1 mark" : question.outOf + " marks"}
+                </p>
+              </div>
+              <div className="text-lg wrap-anywhere">
+                <QuestionText pieces={question.body} />
+              </div>
+              {question.kind === "choice" && (
+                <Options
+                  question={question}
+                  picked={given(question) ? Number(given(question)) : null}
+                  onPick={(index) => paper.answer(question.n, String(index))}
+                />
+              )}
+              {question.kind === "number" && (
+                <NumberField
+                  unit={question.unit}
+                  value={given(question)}
+                  onSave={(answer) => paper.answer(question.n, answer)}
+                />
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
+    </PaperPage>
   );
 }
 

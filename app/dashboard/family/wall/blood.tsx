@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Droplet, MessageSquare } from "lucide-react";
+import { Check, Droplet, MessageSquare } from "lucide-react";
 import ActionError from "@/components/schedule/action-error";
 import PersonAvatar from "@/components/schedule/teacher-avatar";
 import { useScheduleAction } from "@/components/schedule/use-schedule-action";
@@ -21,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import { counted } from "@/lib/schedule/names";
 import { changeDonor, offerBlood } from "@/lib/wall/actions";
 import type { BloodRequest } from "@/lib/wall/data";
+import { cn } from "@/lib/utils";
 import type { DonorChange } from "@/lib/wall/rules";
 
 type Props = {
@@ -29,25 +30,58 @@ type Props = {
   blood: BloodRequest;
   /** The number of the viewer, to begin with. */
   phone: string;
+  /** To apply is the main thing to do on the page. */
+  main?: boolean;
 };
 
-/** What a post asks for, how far it is, and what the viewer can do about it. */
-export default function Blood({ post, author, blood, phone }: Props) {
+const nth = ["First", "Second", "Third", "Fourth"];
+
+/** One place for each donor: found, or dashed while it is still free. */
+function Places({ needed, found }: { needed: number; found: number }) {
+  if (needed > nth.length)
+    return (
+      <p className="text-base tabular-nums">
+        {found} of {counted(needed, "donor")} found
+      </p>
+    );
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {nth.slice(0, needed).map((word, i) => {
+        const there = i < found;
+        const Icon = there ? Check : Droplet;
+        return (
+          <li
+            key={word}
+            className={cn(
+              "text-ink flex min-h-10 items-center gap-2 rounded-md border px-3 text-sm font-medium",
+              there
+                ? "bg-selected border-transparent"
+                : "border-danger border-dashed",
+            )}
+          >
+            <Icon
+              aria-hidden
+              className={cn("size-4", there ? "text-action" : "text-danger")}
+            />
+            {needed > 1 ? word + " donor" : "Donor"}{" "}
+            {there ? "found" : "needed"}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** How far a request is, and what the viewer can do about it. */
+export default function Blood({ post, author, blood, phone, main }: Props) {
   const { group, needed, found, completed, donors, offer } = blood;
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p className="text-title text-ink flex items-center gap-1.5">
-          <Droplet aria-hidden className="text-danger size-6 fill-current" />
-          <span className="sr-only">Blood group </span>
-          {group}
-        </p>
-        <p className="text-base tabular-nums">
-          {completed
-            ? "Completed. Thank you to everybody who gave."
-            : `${found} of ${counted(needed, "donor")} found`}
-        </p>
-      </div>
+      {completed ? (
+        <p className="text-base">Completed. Thank you to everybody who gave.</p>
+      ) : (
+        <Places needed={needed} found={found} />
+      )}
       {donors ? (
         <Donors post={post} donors={donors} full={found >= needed} />
       ) : offer ? (
@@ -59,7 +93,13 @@ export default function Blood({ post, author, blood, phone }: Props) {
           full={found >= needed}
         />
       ) : !blood.issue ? (
-        <Apply post={post} author={author} group={group} phone={phone} />
+        <Apply
+          post={post}
+          author={author}
+          group={group}
+          phone={phone}
+          main={main}
+        />
       ) : (
         !completed && (
           <p className="text-muted-foreground text-base">
@@ -89,14 +129,18 @@ function Apply({
   author,
   group,
   phone,
+  main,
 }: Omit<Props, "blood"> & { group: string }) {
   const [open, setOpen] = useState(false);
   const [number, setNumber] = useState(phone);
   const action = useScheduleAction(number);
-  return (
+  const dialog = (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="w-fit">
+        <Button
+          variant={main ? "default" : "outline"}
+          className={main ? "max-sm:w-full" : undefined}
+        >
           Apply to give blood
         </Button>
       </DialogTrigger>
@@ -138,6 +182,22 @@ function Apply({
         </form>
       </DialogContent>
     </Dialog>
+  );
+  return (
+    <div
+      className={cn(
+        "flex flex-wrap items-center gap-x-4 gap-y-2",
+        main && "border-line border-t pt-4",
+      )}
+    >
+      {dialog}
+      {main && (
+        <p className="text-muted-foreground min-w-0 flex-1 basis-56 text-sm">
+          You confirm your phone number first. Only {author} gets it, as a chat
+          message.
+        </p>
+      )}
+    </div>
   );
 }
 

@@ -2,6 +2,8 @@ import Link from "next/link";
 import PersonAvatar from "@/components/schedule/teacher-avatar";
 import ListRow, { ListSection } from "@/components/shared/list-row";
 import { foldName } from "@/components/shared/fold-cookie";
+import Block from "@/components/shared/block";
+import CoursePart from "@/components/shared/course-part";
 import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +17,7 @@ import {
 import { testHref } from "@/lib/questions/marking";
 import { counted } from "@/lib/schedule/names";
 import { cn } from "@/lib/utils";
+import { PaperPage } from "./paper-page";
 import {
   CallOff,
   KeepFresh,
@@ -38,20 +41,13 @@ const progress = ({ state, marks }: Player, count: number) =>
 /** Everyone in a challenge, the best on top. */
 export function Players({ view }: { view: ChallengeView }) {
   return (
-    <section
-      aria-labelledby="players"
-      className="grid max-w-3xl gap-3"
-      data-guide="challenge-players"
-    >
-      <h2 id="players" className="text-section">
-        Players
-      </h2>
-      <ul className="border-line divide-line divide-y border-y">
+    <Block title="Players" guide="challenge-players">
+      <ul className="divide-line divide-y">
         {view.players.map((player) => (
           <li
             key={player.roll}
             className={cn(
-              "flex min-h-16 items-center gap-3 px-2 py-2 text-base",
+              "flex min-h-16 items-center gap-3 rounded-sm px-2 py-2 text-base",
               player.me && "bg-selected font-semibold",
             )}
           >
@@ -74,7 +70,7 @@ export function Players({ view }: { view: ChallengeView }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Block>
   );
 }
 
@@ -100,39 +96,41 @@ export default function Challenge({
     />
   );
   return (
-    <>
+    <PaperPage>
       <PageHeader
-        eyebrow={"Challenge on " + course.title}
+        eyebrow={
+          <span className="flex items-center gap-2">
+            <CoursePart code={course.code} size="sm" />
+            {"Challenge on " + course.title}
+          </span>
+        }
         title={headline(view)}
         detail={explain(view, now)}
-        actions={
-          <>
-            {!over && state === "waiting" && <StartChallenge id={id} />}
-            {!over && state === "playing" && (
-              <Button asChild>
-                <Link href={testHref(test!)}>Go on answering</Link>
-              </Button>
-            )}
-            {over && again}
-            {state === "done" && test && (
-              <Button asChild variant={over ? "outline" : "default"}>
-                <Link href={testHref(test)}>See your answers</Link>
-              </Button>
-            )}
-            {!over && state === "waiting" && !byMe && (
-              <SayNo id={id} from={view.from} />
-            )}
-            {!over && byMe && view.untouched && <CallOff id={id} />}
-          </>
-        }
-      />
+      >
+        {!over && state === "waiting" && <StartChallenge id={id} />}
+        {!over && state === "playing" && (
+          <Button asChild>
+            <Link href={testHref(test!)}>Go on answering</Link>
+          </Button>
+        )}
+        {over && again}
+        {state === "done" && test && (
+          <Button asChild variant={over ? "outline" : "default"}>
+            <Link href={testHref(test)}>See your answers</Link>
+          </Button>
+        )}
+        {!over && state === "waiting" && !byMe && (
+          <SayNo id={id} from={view.from} />
+        )}
+        {!over && byMe && view.untouched && <CallOff id={id} />}
+      </PageHeader>
       <Players view={view} />
       {state === "done" && !over && (
         <KeepFresh
           often={others.some((player) => player.state === "playing")}
         />
       )}
-    </>
+    </PaperPage>
   );
 }
 
@@ -144,7 +142,7 @@ export const isTurn = ({ over, state }: ChallengeView) =>
 export function ChallengeList({ views }: { views: ChallengeView[] }) {
   if (!views.length)
     return (
-      <p className="text-muted-foreground max-w-prose text-base">
+      <p className="sheet text-muted-foreground text-base">
         Challenge classmates, and you all get the same questions. Each of you
         answers when it suits you, and nobody sees any marks before their own.
       </p>
@@ -165,6 +163,7 @@ export function ChallengeList({ views }: { views: ChallengeView[] }) {
         >
           {shown.map((view) => (
             <ListRow
+              picture={<CoursePart code={view.course.code} />}
               key={view.id}
               href={challengeHref(view.id)}
               title={withWhom(view)}
@@ -208,7 +207,7 @@ export function Invitations({ views }: { views: ChallengeView[] }) {
   if (!first) return null;
   const link = "text-action underline";
   return (
-    <p className="text-base">
+    <p className="sheet border-l-action border-l-4 text-base">
       {waiting.length === 1 ? (
         <>
           <span className="font-semibold">{first.from}</span> challenges you to{" "}

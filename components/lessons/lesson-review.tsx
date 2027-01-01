@@ -50,13 +50,9 @@ export default function LessonReview({
   };
 
   return (
-    <div
-      ref={box}
-      tabIndex={-1}
-      className="lesson grid grid-cols-1 gap-6 outline-none"
-    >
+    <div ref={box} tabIndex={-1} className="lesson stack outline-none">
       {saved ? (
-        <div role="status" className="grid justify-items-start gap-4">
+        <div role="status" className="sheet grid justify-items-start gap-4">
           <div className="grid gap-1">
             <p className="text-section">
               {saved.xp
@@ -93,9 +89,17 @@ export default function LessonReview({
           </div>
         </>
       ) : lesson.practice.length ? (
-        <Practice tasks={lesson.practice} finished={false} onFinish={finish} />
+        <div className="sheet">
+          <Practice
+            tasks={lesson.practice}
+            finished={false}
+            onFinish={finish}
+          />
+        </div>
       ) : (
-        <Viva questions={lesson.viva} onFinish={() => finish([])} />
+        <div className="sheet">
+          <Viva questions={lesson.viva} onFinish={() => finish([])} />
+        </div>
       )}
 
       {action.error && (

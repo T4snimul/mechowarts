@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Block from "@/components/shared/block";
+import CoursePart, { hueOf } from "@/components/shared/course-part";
 import EmptyNote from "@/components/shared/empty-note";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -89,7 +91,7 @@ export default function LabFinalsBoard({
   const ready = complete && !!earliestViva;
   if (!rows.length)
     return (
-      <div className="px-4.5 lg:px-7.5">
+      <div className="sheet">
         {leftOut.length ? (
           <EmptyNote title="No lab has a class yet">
             {editable
@@ -107,12 +109,15 @@ export default function LabFinalsBoard({
     change({ viva: { ...viva, [field]: value } });
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-col text-sm">
-      <div data-guide="lab-finals" className="min-h-0 flex-1 overflow-auto">
-        <div className="bg-card sticky top-0 z-10 grid grid-cols-2 border-b text-sm font-semibold sm:grid-cols-3">
-          <span className="hidden border-r p-3 sm:block">Lab</span>
+    <div className="stack text-base">
+      <div
+        data-guide="lab-finals"
+        className="border-line bg-sheet overflow-hidden rounded-xl border"
+      >
+        <div className="border-ink text-muted-foreground grid grid-cols-2 border-b text-sm sm:grid-cols-3">
+          <span className="hidden px-5 py-2.5 sm:block">Lab</span>
           {labGroups.map((group) => (
-            <span className="border-r p-3 last:border-0" key={group}>
+            <span className="px-5 py-2.5 sm:border-l" key={group}>
               {labLabels[group]}
             </span>
           ))}
@@ -122,17 +127,22 @@ export default function LabFinalsBoard({
           .map((course) => (
             <div
               key={course.id}
-              className="grid grid-cols-2 border-b sm:grid-cols-3"
+              className="grid grid-cols-2 border-b last:border-b-0 sm:grid-cols-3"
             >
-              <div className="col-span-2 p-3 sm:col-span-1 sm:border-r">
-                <strong>{course.code}</strong>
-                <span className="text-muted-foreground ml-2 text-sm sm:mt-1 sm:ml-0 sm:block">
-                  {course.title}
-                </span>
-                <TeacherNames
-                  teachers={course.teachers}
-                  className="text-muted-foreground mt-1 text-sm"
-                />
+              <div className="col-span-2 flex items-start gap-3 px-5 py-3.5 sm:col-span-1">
+                <CoursePart code={course.code} lab />
+                <div className="min-w-0">
+                  <strong className="block leading-snug font-semibold">
+                    {course.title}
+                  </strong>
+                  <span className="text-muted-foreground block text-sm">
+                    {course.code}
+                  </span>
+                  <TeacherNames
+                    teachers={course.teachers}
+                    className="text-muted-foreground mt-1 text-sm"
+                  />
+                </div>
               </div>
               {rows
                 .filter((r) => r.course.id === course.id)
@@ -145,102 +155,121 @@ export default function LabFinalsBoard({
                   return (
                     <div
                       key={group}
-                      className={cn(
-                        "flex min-w-0 flex-col gap-1 border-r p-3 last:border-0",
-                        slot && "bg-warning-surface",
-                      )}
+                      {...hueOf(course.code)}
+                      className="flex min-w-0 flex-col p-1 sm:border-l"
                     >
-                      {editable ? (
-                        <Select
-                          value={slot ? finalSlot(slot) : "none"}
-                          disabled={!choices.length && !current}
-                          onValueChange={(key) => {
-                            const next = finals.filter((f) => f !== current);
-                            if (key !== "none")
-                              next.push({
+                      <div
+                        className={cn(
+                          "flex min-w-0 flex-1 flex-col gap-1 rounded-sm px-3.5 py-2.5",
+                          slot
+                            ? "border-hue bg-tint hatch-end border-l-[5px]"
+                            : !editable && "border-hue border border-dashed",
+                        )}
+                      >
+                        {editable ? (
+                          <Select
+                            value={slot ? finalSlot(slot) : "none"}
+                            disabled={!choices.length && !current}
+                            onValueChange={(key) => {
+                              const next = finals.filter((f) => f !== current);
+                              if (key !== "none")
+                                next.push({
+                                  courseId: course.id,
+                                  group,
+                                  slot: key,
+                                });
+                              change({ finals: next });
+                            }}
+                          >
+                            <SelectTrigger
+                              className="w-full"
+                              aria-label={
+                                course.code +
+                                " " +
+                                labLabels[group] +
+                                " final week"
+                              }
+                            >
+                              <SelectValue>
+                                {slot
+                                  ? weekName(slot)
+                                  : choices.length
+                                    ? "Choose week"
+                                    : "No class yet"}
+                              </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">Unscheduled</SelectItem>
+                              {choices.map((e) => (
+                                <SelectItem key={e.key} value={finalSlot(e)}>
+                                  {[
+                                    e.week && "Week " + e.week,
+                                    formatShortDate(e.date),
+                                    periodLabel(e.firstPeriod, e.periodCount),
+                                    e.room,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <span
+                            className={cn(
+                              slot
+                                ? "font-semibold"
+                                : "text-muted-foreground text-sm",
+                            )}
+                          >
+                            {slot ? weekName(slot) : "No week yet"}
+                          </span>
+                        )}
+                        {slot ? (
+                          <>
+                            <span className="text-muted-foreground text-sm">
+                              {formatDateLabel(slot.date)} ·{" "}
+                              {periodLabel(slot.firstPeriod, slot.periodCount)}{" "}
+                              · {slot.room}
+                            </span>
+                            <CalendarEntryLink
+                              data={data}
+                              entry={{
+                                examDate: slot.date,
                                 courseId: course.id,
-                                group,
-                                slot: key,
-                              });
-                            change({ finals: next });
-                          }}
-                        >
-                          <SelectTrigger
-                            className="w-full"
-                            aria-label={
-                              course.code +
-                              " " +
-                              labLabels[group] +
-                              " final week"
+                              }}
+                            />
+                          </>
+                        ) : current && editable ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              change({
+                                finals: finals.filter((f) => f !== current),
+                              })
                             }
                           >
-                            <SelectValue>
-                              {slot
-                                ? weekName(slot)
-                                : choices.length
-                                  ? "Choose week"
-                                  : "No class yet"}
-                            </SelectValue>
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="none">Unscheduled</SelectItem>
-                            {choices.map((e) => (
-                              <SelectItem key={e.key} value={finalSlot(e)}>
-                                {[
-                                  e.week && "Week " + e.week,
-                                  formatShortDate(e.date),
-                                  periodLabel(e.firstPeriod, e.periodCount),
-                                  e.room,
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <strong>{slot ? weekName(slot) : "Unscheduled"}</strong>
-                      )}
-                      {slot ? (
-                        <>
-                          <span className="text-muted-foreground text-sm">
-                            {formatDateLabel(slot.date)} ·{" "}
-                            {periodLabel(slot.firstPeriod, slot.periodCount)} ·{" "}
-                            {slot.room}
-                          </span>
-                          <CalendarEntryLink
-                            data={data}
-                            entry={{ examDate: slot.date, courseId: course.id }}
-                          />
-                        </>
-                      ) : current && editable ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            change({
-                              finals: finals.filter((f) => f !== current),
-                            })
-                          }
-                        >
-                          Clear unavailable slot
-                        </Button>
-                      ) : null}
+                            Clear unavailable slot
+                          </Button>
+                        ) : null}
+                      </div>
                     </div>
                   );
                 })}
             </div>
           ))}
         {leftOut.length > 0 && (
-          <p className="text-muted-foreground border-b p-3">
+          <p className="text-muted-foreground px-5 py-3 text-sm">
             {listed(leftOut.map(({ code }) => code))}{" "}
             {leftOut.length === 1 ? "has" : "have"} no class in the timetable,
             so {leftOut.length === 1 ? "it is" : "they are"} left out here.
           </p>
         )}
-        <section className="space-y-3 p-4">
-          <h2 className="font-semibold">Viva for all labs</h2>
+      </div>
+      <Block title="Viva for all labs">
+        <div className="grid gap-3">
           {editable ? (
             <>
               <p className="text-muted-foreground text-sm">
@@ -294,7 +323,7 @@ export default function LabFinalsBoard({
               )}
             </>
           ) : plan.viva && !issue ? (
-            <div className="bg-warning-surface flex flex-wrap gap-4 rounded-lg px-3 py-2">
+            <div className="bg-warning-surface flex flex-wrap gap-x-5 gap-y-1 rounded-md px-4 py-3">
               <strong>{formatDateLabel(viva.date)}</strong>
               {labGroups.map((group) => (
                 <span key={group}>
@@ -304,17 +333,17 @@ export default function LabFinalsBoard({
               <span>{viva.room}</span>
             </div>
           ) : (
-            <p>Viva not scheduled.</p>
+            <p className="text-muted-foreground">The viva has no date yet.</p>
           )}
           {plan.viva && !issue && (
             <div>
               <CalendarEntryLink data={data} entry={{ examDate: viva.date }} />
             </div>
           )}
-        </section>
-      </div>
+        </div>
+      </Block>
       {editable && (issue || action.error) && (
-        <footer className="bg-card shrink-0 border-t p-3">
+        <footer className="sheet">
           <ActionError error={issue ? { message: issue } : action.error} />
         </footer>
       )}

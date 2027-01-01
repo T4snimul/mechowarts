@@ -88,7 +88,7 @@ it("shows students what is due with its PDFs, and folds what is over", () => {
   render(show([old, one]));
   const item = screen.getByRole("heading", { name: one.title }).closest("li")!;
   expect(item.textContent).toMatch(
-    /Assignment · Due Tue, 5 Jan 2027, 5:00 PM · Tomorrow/,
+    /Assignment · Due Tue, 5 Jan 2027, 5:00 PM.*Tomorrow/,
   );
   expect(
     screen.getAllByRole("link", { name: /Task.pdf/ })[0].getAttribute("href"),

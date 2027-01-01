@@ -85,6 +85,10 @@ function GoogleButton({
     </>
   );
 }
+/** The cells and what is written under them stand on the same columns. */
+const cells =
+  "grid grid-cols-[repeat(2,1fr)_0.25fr_repeat(2,1fr)_0.25fr_repeat(3,1fr)]";
+
 // What each kind of student reads once we know their roll number.
 const steps = {
   password: { title: "Welcome back", note: "Enter your password to sign in." },
@@ -150,38 +154,41 @@ export default function LoginForm({
       >
         <Brand />
       </Link>
-      {known && (
-        <Avatar className="mt-8 size-16">
-          {student?.image && <AvatarImage src={student.image} alt="" />}
-          <AvatarFallback className="text-title" aria-hidden="true">
-            {student?.name ? (
-              student.name.charAt(0).toUpperCase()
-            ) : (
-              <UserRound className="size-7" />
-            )}
-          </AvatarFallback>
-        </Avatar>
-      )}
-      <h1 className={"text-title " + (known ? "mt-4" : "mt-8")}>
-        {next ? steps[next].title : "Sign in"}
+      <h1 className="text-title mt-10">
+        {next ? steps[next].title : "What is your roll number?"}
         {known && student?.name && ", " + student.name}
       </h1>
-      <p className="text-muted-foreground mt-2">
+      <p className="text-muted-foreground mt-2 text-base">
         {next
           ? steps[next].note
-          : "Enter your roll number and we’ll take it from there."}
+          : "It is all we need to find your series and your account."}
       </p>
       {next && (
-        <p className="mt-4 flex items-center justify-between gap-3">
-          <span className="tabular-nums">Roll {roll}</span>
+        <div className="sheet mt-6 flex items-center gap-3 px-4 py-3">
+          <Avatar size="lg">
+            {student?.image && <AvatarImage src={student.image} alt="" />}
+            <AvatarFallback aria-hidden="true">
+              {student?.name ? (
+                student.name.charAt(0).toUpperCase()
+              ) : (
+                <UserRound className="size-5" />
+              )}
+            </AvatarFallback>
+          </Avatar>
+          <p className="min-w-0 flex-1 text-base tabular-nums">
+            <span className="text-ink block font-semibold">Roll {roll}</span>
+            <span className="text-muted-foreground block text-sm">
+              {roll.slice(0, 2)} Series, Mechatronics
+            </span>
+          </p>
           <Button
             variant="link"
-            className="px-0"
+            className="px-0 max-sm:h-11"
             onClick={() => setStudent(null)}
           >
             Change
           </Button>
-        </p>
+        </div>
       )}
       {rejected && !next && (
         <p className="text-destructive mt-4" role="alert">
@@ -190,7 +197,7 @@ export default function LoginForm({
         </p>
       )}
       {ended && !rejected && !next && (
-        <p className="border-line mt-4 border-y py-3" role="status">
+        <p className="sheet mt-6 px-4 py-3" role="status">
           {endings[ended]}
         </p>
       )}
@@ -203,18 +210,10 @@ export default function LoginForm({
             void check(e.currentTarget);
           }}
         >
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="roll" className="text-sm font-medium">
-              Roll number
-            </Label>
-            <span
-              id="roll-hint"
-              className="text-muted-foreground text-sm tabular-nums"
-            >
-              Example 24-08-001
-            </span>
-          </div>
-          <div className="relative mt-2">
+          <Label htmlFor="roll" className="sr-only">
+            Roll number
+          </Label>
+          <div className="relative">
             <input
               className="absolute inset-0 z-10 h-full w-full cursor-text opacity-0"
               id="roll"
@@ -247,27 +246,17 @@ export default function LoginForm({
                 setActive(Math.min(pos, 6));
               }}
             />
-            <div
-              aria-hidden="true"
-              className="grid grid-cols-[repeat(2,1fr)_0.4fr_repeat(2,1fr)_0.4fr_repeat(3,1fr)] items-center"
-            >
+            <div aria-hidden="true" className={cells + " gap-x-1.5"}>
               {[0, 1, -1, 2, 3, -1, 4, 5, 6].map((i, n) =>
                 i < 0 ? (
-                  <span
-                    key={n}
-                    className="text-muted-foreground text-center text-sm"
-                  >
-                    –
-                  </span>
+                  <span key={n} />
                 ) : (
                   <span
                     key={n}
                     className={
-                      "bg-sheet grid h-12 place-items-center border text-lg font-medium tabular-nums " +
-                      ([0, 2, 4].includes(i) ? "rounded-l-md " : "-ml-px ") +
-                      ([1, 3, 6].includes(i) ? "rounded-r-md " : "") +
+                      "bg-sheet text-ink grid h-14 place-items-center rounded-md border text-xl font-semibold tabular-nums " +
                       (active === i
-                        ? "border-primary ring-primary relative ring-1"
+                        ? "border-action ring-action ring-1"
                         : "border-input")
                     }
                   >
@@ -277,6 +266,27 @@ export default function LoginForm({
               )}
             </div>
           </div>
+          <div
+            aria-hidden="true"
+            className={
+              cells +
+              " text-muted-foreground mt-2 gap-x-1.5 text-sm tabular-nums"
+            }
+          >
+            <span className="col-span-2">
+              {/^\d\d/.test(roll) ? roll.slice(0, 2) + " Series" : "Series"}
+            </span>
+            <span className="col-span-2 col-start-4">
+              {roll.slice(2, 4) === "08" ? "Mechatronics" : "Department"}
+            </span>
+            <span className="col-span-3 col-start-7">You</span>
+          </div>
+          <p
+            id="roll-hint"
+            className="text-muted-foreground mt-3 text-sm tabular-nums"
+          >
+            Seven digits, like 2408001
+          </p>
           {error && (
             <p
               role="alert"
@@ -316,6 +326,15 @@ export default function LoginForm({
           <GoogleButton back={back} />
         </>
       )}
+      <p className="text-muted-foreground mt-8 text-sm">
+        {!next && "New here? Type your roll, and we will set you up. "}
+        <Link
+          href="/privacy"
+          className="text-action inline-flex items-center underline max-sm:min-h-11"
+        >
+          Privacy
+        </Link>
+      </p>
     </section>
   );
 }

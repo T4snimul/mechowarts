@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type ReactElement } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { BookOpen, Pencil, Plus, Trash2 } from "lucide-react";
 import Choice from "@/components/shared/choice";
+import CoursePart from "@/components/shared/course-part";
 import ConfirmAction from "@/components/shared/confirm-action";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,6 +32,7 @@ import {
   timeInDhaka,
   todayInDhaka,
 } from "@/lib/schedule/dates";
+import type { CourseNames } from "./course-names";
 
 type Courses = Awaited<ReturnType<typeof tags>>;
 const FAILED = "Couldn’t save that. Check your connection and try again.";
@@ -210,18 +212,43 @@ function SessionForm({
   );
 }
 
+/** The part of a course, or a book for what belongs to none. */
+export function StudyPart({
+  code,
+  names,
+}: {
+  code: string | null;
+  names: CourseNames;
+}) {
+  if (code) return <CoursePart code={code} lab={names[code]?.lab} />;
+  return (
+    <span
+      aria-hidden
+      className="border-dash text-muted-foreground grid size-11 shrink-0 place-items-center rounded-md border-[1.5px]"
+    >
+      <BookOpen className="size-5" />
+    </span>
+  );
+}
+
 /** The sessions of the last seven days, and the way to correct them. */
 export default function Sessions({
   roll,
   sessions,
   courses,
+  names = {},
   today,
+  note,
 }: {
   roll: string;
   sessions: RecentSession[];
   courses: Courses;
+  /** What the courses are called, by their codes. */
+  names?: CourseNames;
   /** The date in Dhaka. */
   today: string;
+  /** Stands beside the button that adds one. */
+  note?: string;
 }) {
   const router = useRouter();
   const [failed, setFailed] = useState(false);
@@ -238,34 +265,56 @@ export default function Sessions({
     });
   }
   return (
-    <div className="grid justify-items-start gap-4">
-      <SessionForm roll={roll} courses={courses}>
-        <Button variant="outline">
-          <Plus aria-hidden />
-          Add session
-        </Button>
-      </SessionForm>
+    <div className="@container grid gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        {note && <p className="text-muted-foreground text-sm">{note}</p>}
+        <SessionForm roll={roll} courses={courses}>
+          <Button variant="outline">
+            <Plus aria-hidden />
+            Add session
+          </Button>
+        </SessionForm>
+      </div>
       {failed && (
         <p role="alert" className="text-destructive text-sm">
           {FAILED}
         </p>
       )}
       {sessions.length ? (
-        <ul className="border-line divide-line w-full divide-y border-y tabular-nums">
+        <ul className="border-line divide-line divide-y border-t tabular-nums">
           {sessions.map((session) => {
             const { id, course, minutes, date, time, manual } = session;
             const name = course ?? "General study";
             const when = dayName(date, today) + ", " + formatTime12(time);
             return (
-              <li key={id} className="flex items-center py-2">
-                <span className="min-w-0 flex-1 pr-3 wrap-anywhere">
-                  <span className="block text-base">{name}</span>
-                  <span className="text-muted-foreground block text-sm">
+              <li
+                key={id}
+                className="flex items-center gap-1 py-2 last:pb-0 @2xl:gap-3"
+              >
+                <span className="@max-xs:hidden">
+                  <StudyPart code={course} names={names} />
+                </span>
+                <span className="grid min-w-0 flex-1 px-2 wrap-anywhere @2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @2xl:items-center @2xl:gap-x-6">
+                  <span>
+                    <span className="block text-base font-semibold">
+                      {/* Where there is no room, only the code fits. */}
+                      <span className="@2xl:hidden">{name}</span>
+                      <span className="@max-2xl:hidden">
+                        {names[name]?.title ?? name}
+                      </span>
+                    </span>
+                    {names[name] && (
+                      <span className="text-muted-foreground block text-sm @max-2xl:hidden">
+                        {name}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-muted-foreground text-sm">
                     {when}
                     {manual && " · Added by you"}
                   </span>
                 </span>
-                <span className="shrink-0 pr-1 text-sm">
+                <span className="text-ink shrink-0 text-sm @2xl:w-24 @2xl:text-base">
                   {duration(minutes)}
                 </span>
                 <SessionForm roll={roll} courses={courses} session={session}>

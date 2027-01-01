@@ -1,5 +1,5 @@
 import PersonAvatar from "@/components/schedule/teacher-avatar";
-import FoldSection from "@/components/shared/fold";
+import Block from "@/components/shared/block";
 import PageHeader from "@/components/shared/page-header";
 import type { Results as Loaded } from "@/lib/championship/data";
 import { FEWEST_PLAYERS } from "@/lib/championship/marks";
@@ -7,6 +7,7 @@ import { formatShortDate } from "@/lib/schedule/dates";
 import { cn } from "@/lib/utils";
 import { ordinal } from "@/lib/leagues/rules";
 import LateAnswers from "../questions/late-answers";
+import { PAPER } from "../questions/paper-page";
 import { ReportMistake } from "../questions/report";
 import SaveButton from "../questions/save-button";
 import { SolvedQuestion } from "../questions/test-result";
@@ -52,69 +53,63 @@ export default function Results({
       {!!correct?.changed && (
         <MarkAgain championship={id} changed={correct.changed} />
       )}
-      {!!first.length && (
-        <FoldSection
-          name="championship-first"
-          title="First ten places"
-          className="max-w-3xl"
-        >
-          <ol className="border-line divide-line divide-y border-y tabular-nums">
-            {first.map((row) => {
-              const me = row.roll === roll;
-              return (
-                <li
-                  key={row.roll}
-                  className={cn(
-                    "grid min-h-16 grid-cols-[2rem_2.5rem_minmax(0,1fr)_auto] items-center gap-3 px-2 py-2 text-base",
-                    me && "bg-selected font-semibold",
-                  )}
-                >
-                  <span className="text-muted-foreground font-normal">
-                    {row.place}
-                  </span>
-                  <PersonAvatar
-                    size="md"
-                    name={row.name}
-                    photo={row.image ?? undefined}
-                  />
-                  <span className="min-w-0 wrap-anywhere">
-                    {me ? "You" : row.name}
-                  </span>
-                  <span>
-                    {row.marks} of {count}
-                  </span>
-                </li>
-              );
-            })}
+      <div className={first.length ? "rail" : "stack"}>
+        {!!first.length && (
+          <Block title="First ten places" className="min-[72rem]:order-last">
+            <ol className="divide-line -my-2 divide-y tabular-nums">
+              {first.map((row) => {
+                const me = row.roll === roll;
+                return (
+                  <li
+                    key={row.roll}
+                    className={cn(
+                      "-mx-2 grid min-h-14 grid-cols-[1.5rem_2.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-sm px-2 py-2 text-base",
+                      me && "bg-selected font-semibold",
+                    )}
+                  >
+                    <span className="text-muted-foreground font-normal">
+                      {row.place}
+                    </span>
+                    <PersonAvatar
+                      size="md"
+                      name={row.name}
+                      photo={row.image ?? undefined}
+                    />
+                    <span className="min-w-0 wrap-anywhere">
+                      {me ? "You" : row.name}
+                    </span>
+                    <span>
+                      {row.marks} of {count}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </Block>
+        )}
+        <Block title="The questions" aside={count}>
+          <ol className={PAPER}>
+            {questions.map((question, i) => (
+              <SolvedQuestion
+                key={question.id}
+                number={i + 1}
+                question={question}
+                mark={own && <Mark question={question} played={played} />}
+              >
+                {question.open && (
+                  <>
+                    <ReportMistake question={question} />
+                    <SaveButton question={question} />
+                  </>
+                )}
+                {correct && !question.everyoneRight && (
+                  <GiveTheMark championship={id} question={question.id} />
+                )}
+              </SolvedQuestion>
+            ))}
           </ol>
-        </FoldSection>
-      )}
-      <FoldSection
-        name="championship-questions"
-        title="The questions"
-        note={String(count)}
-      >
-        <ol className="divide-line border-line grid grid-cols-1 divide-y border-y">
-          {questions.map((question, i) => (
-            <SolvedQuestion
-              key={question.id}
-              number={i + 1}
-              question={question}
-              mark={own && <Mark question={question} played={played} />}
-            >
-              {question.open && (
-                <>
-                  <ReportMistake question={question} />
-                  <SaveButton question={question} />
-                </>
-              )}
-              {correct && !question.everyoneRight && (
-                <GiveTheMark championship={id} question={question.id} />
-              )}
-            </SolvedQuestion>
-          ))}
-        </ol>
-      </FoldSection>
+        </Block>
+      </div>
     </>
   );
 }

@@ -51,7 +51,7 @@ it("keeps editing controls and the Google account from everyone else", async () 
   expect(screen.queryByRole("switch", { name: /Editing controls/ })).toBeNull();
   expect(screen.queryByRole("button", { name: "Google account" })).toBeNull();
   expect(screen.queryByRole("button", { name: /password/ })).toBeNull();
-  await user.click(screen.getByRole("switch", { name: "Dark mode" }));
+  await user.click(screen.getByRole("radio", { name: "Dark" }));
   expect(theme.setTheme).toHaveBeenCalledWith("dark");
   await user.click(screen.getByRole("button", { name: "Sign out" }));
   expect(rollLogout).toHaveBeenCalled();
@@ -195,7 +195,7 @@ it("tells everyone else how to get them", () => {
       colours={{ donor: false, chosen: "teal" }}
     />,
   );
-  expect(screen.queryByRole("radio")).toBeNull();
+  expect(screen.queryByRole("radio", { name: "Violet" })).toBeNull();
   expect(
     screen.getByRole("link", { name: "Donate" }).getAttribute("href"),
   ).toBe("/dashboard/donate");

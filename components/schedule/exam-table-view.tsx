@@ -3,14 +3,16 @@
 import { useRef, useState, useSyncExternalStore, type DragEvent } from "react";
 import { CalendarPlus, ClipboardList, GraduationCap, Send } from "lucide-react";
 import Choice from "@/components/shared/choice";
-import { NoteActions, ToolbarActions } from "@/components/shared/toolbar";
+import { hueOf } from "@/components/shared/course-part";
+import { NoteActions } from "@/components/shared/toolbar";
+import { BoardActions } from "./board-header";
 import {
   classTestIssue,
   chronologicalTests,
   missingTests,
   savedTest,
 } from "@/lib/schedule/class-tests";
-import { routineEntryStyle } from "./routine-entry-style";
+import { overStyle, routineEntryStyle } from "./routine-entry-style";
 import { CourseSlot, EmptySlot } from "./empty-slot";
 import TeacherAvatar from "./teacher-avatar";
 import ClassTestPicker, { type TestChoice } from "./class-test-picker";
@@ -75,13 +77,13 @@ type EditorState =
 function BoardHint({ empty, missing }: { empty: boolean; missing: string[] }) {
   if (empty)
     return (
-      <p role="status" className="text-muted-foreground px-4.5 py-3 text-sm">
+      <p role="status" className="text-muted-foreground text-base">
         Nothing is planned yet. Press an empty square to add the first one.
       </p>
     );
   if (!missing.length) return null;
   return (
-    <details className="border-line border-b px-4.5 py-3 text-sm">
+    <details className="sheet text-sm">
       <summary className="cursor-pointer">
         Fewer than two tests ({missing.length})
       </summary>
@@ -471,6 +473,7 @@ export default function ExamTableView({
         key={test.id}
         type="button"
         data-guide="test"
+        {...hueOf(code)}
         draggable={draggable}
         title={title}
         onClick={() =>
@@ -486,8 +489,13 @@ export default function ExamTableView({
         className={cn(
           routineEntryStyle,
           cancelled
-            ? "border-line bg-card text-muted-foreground"
-            : "border-warning bg-warning-surface",
+            ? "border-line bg-sheet text-muted-foreground"
+            : // Dashed until it has a date.
+              test.state === "planned" && "border border-dashed bg-transparent",
+          !cancelled &&
+            test.confirmedDate &&
+            test.confirmedDate < today &&
+            overStyle,
           draggable && "cursor-grab active:cursor-grabbing",
         )}
       >
@@ -500,16 +508,18 @@ export default function ExamTableView({
           >
             {code}
           </span>
-          <span className="shrink-0 text-sm font-semibold">
+          <span className="shrink-0 font-medium">
             {cancelled ? "Cancelled" : "CT " + test.slotNumber}
           </span>
         </span>
         <span className="text-muted-foreground flex max-w-full items-center gap-1 text-sm">
           <TeacherAvatar size="xs" name={teacher} photo={assigned?.photo} />
           <span className="truncate">
-            {assigned ? shortName(assigned) : teacher} ·{" "}
-            {classTestShortTime(test)}
+            {assigned ? shortName(assigned) : teacher}
           </span>
+        </span>
+        <span className="text-muted-foreground max-w-full truncate">
+          {classTestShortTime(test)}
         </span>
         {noteLine("test", test.id)}
       </button>
@@ -526,9 +536,7 @@ export default function ExamTableView({
   function noteLine(kind: "test" | "final", id: string) {
     const text = note?.(kind, id);
     return (
-      text && (
-        <span className="max-w-full truncate text-sm font-medium">{text}</span>
-      )
+      text && <span className="max-w-full truncate font-semibold">{text}</span>
     );
   }
 
@@ -550,6 +558,7 @@ export default function ExamTableView({
         key={exam.id}
         type="button"
         data-guide="final"
+        {...hueOf(code)}
         draggable={draggable}
         title={title}
         onClick={() =>
@@ -564,7 +573,7 @@ export default function ExamTableView({
         }}
         className={cn(
           routineEntryStyle,
-          "border-primary bg-secondary",
+          exam.examDate < today && overStyle,
           draggable && "cursor-grab active:cursor-grabbing",
         )}
       >
@@ -572,7 +581,10 @@ export default function ExamTableView({
           <span className="min-w-0 flex-1 truncate font-semibold">{code}</span>
           <span className="shrink-0 text-sm font-semibold">Exam</span>
         </span>
-        <span className="text-muted-foreground block max-w-full truncate text-sm">
+        {course && (
+          <span className="line-clamp-2 max-w-full">{course.title}</span>
+        )}
+        <span className="text-muted-foreground block max-w-full truncate">
           {finalShortTime(exam)}
           {exam.room ? " · " + exam.room : ""}
         </span>
@@ -587,15 +599,9 @@ export default function ExamTableView({
     );
 
   return (
-    <div
-      className={cn(
-        board
-          ? "[&_thead]:bg-card flex min-h-0 flex-1 flex-col [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-20"
-          : "space-y-4",
-      )}
-    >
+    <div className={cn(board ? "stack" : "space-y-4")}>
       {finalsBoard && firstExamWeek && (
-        <ToolbarActions>
+        <BoardActions>
           <Choice
             label="Starting week"
             value={firstExamWeek.week}
@@ -626,10 +632,10 @@ export default function ExamTableView({
               <span className="max-2xl:hidden">Show next week</span>
             </Button>
           )}
-        </ToolbarActions>
+        </BoardActions>
       )}
       {testBoard && board && possibleWeeks.length > 1 && (
-        <ToolbarActions>
+        <BoardActions>
           <Choice
             label="Starting week"
             value={firstWeek.week}
@@ -642,7 +648,7 @@ export default function ExamTableView({
               toStart();
             }}
           />
-        </ToolbarActions>
+        </BoardActions>
       )}
       {testBoard && !onView && !data.semester.testsPublishedAt && (
         <NoteActions>
@@ -674,7 +680,7 @@ export default function ExamTableView({
       {!finalsBoard && (
         <section
           aria-label={heading + " table"}
-          className={board ? "flex min-h-0 flex-1 flex-col gap-2" : "space-y-2"}
+          className={board ? "stack" : "space-y-2"}
         >
           {!board && (
             <h2 className="flex items-center gap-2 text-base font-semibold sm:text-lg">
@@ -689,7 +695,7 @@ export default function ExamTableView({
             </h2>
           )}
           {unscheduledTests.length > 0 && (
-            <div className="rounded-xl border border-dashed p-3">
+            <div className="border-dash rounded-xl border border-dashed p-3">
               <p className="text-muted-foreground mb-2 text-sm font-semibold">
                 Unscheduled{!onView && " · drag onto a week and day"}
               </p>
@@ -701,15 +707,12 @@ export default function ExamTableView({
           <div
             ref={grid}
             className={cn(
-              "bg-card overflow-auto",
-              board ? "min-h-0 flex-1" : "rounded-xl border",
+              "border-line bg-sheet overflow-x-auto rounded-xl border",
             )}
           >
             <table
-              className={cn(
-                "w-full min-w-max border-separate border-spacing-0 text-left text-sm",
-                board && "h-full",
-              )}
+              className="w-full table-fixed border-separate border-spacing-0 text-left text-sm"
+              style={{ minWidth: 4 + testWeeks.length * 8 + "rem" }}
             >
               <caption className="sr-only">
                 {heading} by day and teaching week
@@ -718,7 +721,7 @@ export default function ExamTableView({
                 <tr>
                   <th
                     scope="col"
-                    className="bg-card border-border text-muted-foreground sticky left-0 z-20 w-16 min-w-16 border-r border-b px-2 py-2 text-sm font-semibold"
+                    className="bg-sheet border-b-ink text-muted-foreground sticky left-0 z-20 w-16 border-r border-b px-3 py-2 text-sm font-normal"
                   >
                     Day
                   </th>
@@ -726,10 +729,18 @@ export default function ExamTableView({
                     <th
                       key={column.week}
                       scope="col"
-                      className="bg-card border-border min-w-36 border-r border-b px-2 py-2 align-top font-semibold last:border-r-0"
+                      className={cn(
+                        "border-b-ink border-r border-b px-3 py-2 align-top font-semibold last:border-r-0",
+                        column.week === thisWeek && "bg-ink text-sheet",
+                      )}
                     >
                       <span className="block truncate">{column.label}</span>
-                      <span className="text-muted-foreground block text-sm font-normal">
+                      <span
+                        className={cn(
+                          "block truncate text-sm font-normal",
+                          column.week !== thisWeek && "text-muted-foreground",
+                        )}
+                      >
                         {column.range}
                       </span>
                     </th>
@@ -744,7 +755,7 @@ export default function ExamTableView({
                       <th
                         scope="row"
                         className={cn(
-                          "bg-card border-border sticky left-0 z-10 border-r border-b px-2 py-2 align-top font-semibold",
+                          "bg-sheet sticky left-0 z-10 h-22 border-r border-b px-3 py-2.5 align-top font-semibold",
                           !schoolDay && "text-muted-foreground",
                         )}
                       >
@@ -772,12 +783,12 @@ export default function ExamTableView({
                             data-day={day}
                             {...dragProps}
                             className={cn(
-                              "border-border relative h-px min-w-36 border-r border-b p-0 align-top transition-colors last:border-r-0",
+                              "relative h-px border-r border-b p-0.5 align-top transition-colors last:border-r-0",
                               overNow &&
                                 "bg-selected ring-primary ring-2 ring-inset",
                             )}
                           >
-                            <div className="flex h-full flex-col">
+                            <div className="flex h-full flex-col gap-0.5">
                               {items.map(renderTestChip)}
                               {canAdd && (
                                 <ClassTestPicker
@@ -812,7 +823,7 @@ export default function ExamTableView({
       {(!board || finalsBoard) && (
         <section
           aria-label={finalLabel + "s table"}
-          className={board ? "flex min-h-0 flex-1 flex-col gap-2" : "space-y-2"}
+          className={board ? "stack" : "space-y-2"}
         >
           {!board && (
             <h2 className="flex items-center gap-2 text-sm font-semibold">
@@ -823,15 +834,12 @@ export default function ExamTableView({
           <div
             ref={finalsBoard ? grid : undefined}
             className={cn(
-              "bg-card overflow-auto",
-              board ? "min-h-0 flex-1" : "rounded-xl border",
+              "border-line bg-sheet overflow-x-auto rounded-xl border",
             )}
           >
             <table
-              className={cn(
-                "w-full min-w-max border-separate border-spacing-0 text-left text-sm",
-                board && "h-full",
-              )}
+              className="w-full table-fixed border-separate border-spacing-0 text-left text-sm"
+              style={{ minWidth: 4 + examWeeks.length * 8 + "rem" }}
             >
               <caption className="sr-only">
                 {finalLabel}s by day and week.
@@ -840,7 +848,7 @@ export default function ExamTableView({
                 <tr>
                   <th
                     scope="col"
-                    className="bg-card border-border text-muted-foreground sticky left-0 z-20 w-16 min-w-16 border-r border-b px-2 py-2 text-sm font-semibold"
+                    className="bg-sheet border-b-ink text-muted-foreground sticky left-0 z-20 w-16 border-r border-b px-3 py-2 text-sm font-normal"
                   >
                     Day
                   </th>
@@ -853,10 +861,18 @@ export default function ExamTableView({
                           ? revealWeek
                           : undefined
                       }
-                      className="bg-card border-border min-w-36 border-r border-b px-2 py-2 align-top font-semibold last:border-r-0"
+                      className={cn(
+                        "border-b-ink border-r border-b px-3 py-2 align-top font-semibold last:border-r-0",
+                        column.week === thisWeek && "bg-ink text-sheet",
+                      )}
                     >
                       <span className="block truncate">{column.label}</span>
-                      <span className="text-muted-foreground block text-sm font-normal">
+                      <span
+                        className={cn(
+                          "block truncate text-sm font-normal",
+                          column.week !== thisWeek && "text-muted-foreground",
+                        )}
+                      >
                         {column.range}
                       </span>
                     </th>
@@ -868,7 +884,7 @@ export default function ExamTableView({
                   <tr key={day} className="[&:last-child>*]:border-b-0">
                     <th
                       scope="row"
-                      className="bg-card border-border sticky left-0 z-10 border-r border-b px-2 py-2 align-top font-semibold"
+                      className="bg-sheet sticky left-0 z-10 h-22 border-r border-b px-3 py-2.5 align-top font-semibold"
                     >
                       <span title={label}>{day}</span>
                     </th>
@@ -885,12 +901,12 @@ export default function ExamTableView({
                           data-day={day}
                           {...dragProps}
                           className={cn(
-                            "border-border relative h-px min-w-36 border-r border-b p-0 align-top transition-colors last:border-r-0",
+                            "relative h-px border-r border-b p-0.5 align-top transition-colors last:border-r-0",
                             overNow &&
                               "bg-selected ring-primary ring-2 ring-inset",
                           )}
                         >
-                          <div className="flex h-full flex-col">
+                          <div className="flex h-full flex-col gap-0.5">
                             {items.map(renderFinalChip)}
                             {!onView &&
                               !items.length &&

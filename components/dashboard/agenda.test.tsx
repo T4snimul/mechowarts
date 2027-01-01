@@ -70,9 +70,9 @@ it("shows the next teaching day once today is over", () => {
   const first = () =>
     screen.getByRole("link", { name: /ME 1/ }).closest("li")!.className;
   expect(over.getAttribute("aria-expanded")).toBe("false");
-  expect(first()).toContain("max-@3xl:hidden");
+  expect(first()).toContain("@max-3xl:hidden");
   fireEvent.click(over);
-  expect(first()).not.toContain("max-@3xl:hidden");
+  expect(first()).not.toContain("@max-3xl:hidden");
   expect(screen.getByRole("heading").textContent).toContain("in 2 days");
   expect(screen.getByRole("link", { name: /ME 3/ }).getAttribute("href")).toBe(
     "/calendar?week=2026-12-26&view=day",

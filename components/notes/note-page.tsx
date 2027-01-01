@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, BookOpen, Link2, Play, Presentation } from "lucide-react";
 import PersonAvatar from "@/components/schedule/teacher-avatar";
 import { ListSection } from "@/components/shared/list-row";
+import CoursePart from "@/components/shared/course-part";
 import PageHeader from "@/components/shared/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { drivePreviewUrl } from "@/lib/schedule/drive";
@@ -37,10 +38,17 @@ export default function NotePage({
     <>
       <PageHeader
         eyebrow={
-          <Link href={back} className="section-link w-fit">
-            <ArrowLeft aria-hidden className="size-4" />
-            {note.course.title}
-          </Link>
+          <span className="flex items-center gap-3">
+            <CoursePart
+              code={note.course.code}
+              lab={note.course.type === "lab"}
+              size="sm"
+            />
+            <Link href={back} className="section-link">
+              <ArrowLeft aria-hidden className="size-4" />
+              {note.course.title}
+            </Link>
+          </span>
         }
         title={note.title}
         detail={status(note)}
@@ -79,15 +87,15 @@ export default function NotePage({
           ))}
         </ListSection>
       )}
-      <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className={paid ? "rail" : "stack"}>
         {paid && (
-          <div className="flex min-w-0 flex-col gap-6">
+          <div className="stack">
             {note.mine && note.state === "draft" ? (
               <Draft note={note} />
             ) : (
               <>
                 {note.mine && note.state === "published" && (
-                  <section className="border-line grid gap-2 border-y py-6">
+                  <section className="sheet grid gap-2">
                     <h2 className="text-section">
                       Your notes are on sale for {taka(note.price!)}
                     </h2>
@@ -117,7 +125,8 @@ export default function NotePage({
         )}
         <div
           className={
-            "flex min-w-0 flex-col gap-8 " + (paid ? "max-lg:order-first" : "")
+            "sheet flex min-w-0 flex-col gap-6 " +
+            (paid ? "max-[71.99rem]:order-first" : "")
           }
         >
           <div className="flex items-center gap-3">
@@ -157,7 +166,7 @@ export default function NotePage({
               data-guide="note-links"
             >
               <h2 className="text-section">Goes with</h2>
-              <ul className="border-line divide-line divide-y border-y">
+              <ul className="border-line divide-line divide-y border-t">
                 {note.links.map((link, i) => {
                   const { icon: Icon, text } =
                     linkKinds[
@@ -183,7 +192,7 @@ export default function NotePage({
                       </span>
                     </>
                   );
-                  const row = "flex items-center gap-3 py-3 lg:px-2";
+                  const row = "flex items-center gap-3 py-3";
                   return (
                     <li key={i}>
                       {link.url ? (

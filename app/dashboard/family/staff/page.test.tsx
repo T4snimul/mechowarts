@@ -21,13 +21,13 @@ it("shows the RUET contacts and additional staff without duplicating matching en
     expect(screen.getAllByText(member.name)).toHaveLength(1);
     const card = within(screen.getByRole("article", { name: member.name }));
     if (member.email)
-      expect(card.getByText(member.email).getAttribute("href")).toBe(
-        "mailto:" + member.email,
-      );
+      expect(
+        card.getByRole("link", { name: /^Write to/ }).getAttribute("href"),
+      ).toBe("mailto:" + member.email);
     if (member.phone)
-      expect(card.getByText(member.phone).getAttribute("href")).toMatch(
-        /^tel:\+?\d+$/,
-      );
+      expect(
+        card.getByRole("link", { name: /^Call/ }).getAttribute("href"),
+      ).toMatch(/^tel:\+?\d+$/);
   }
   expect(screen.getByText("Local staff member")).toBeTruthy();
 });

@@ -175,7 +175,7 @@ export default function CourseTabs({
             key={name}
             aria-label={tabs[name]}
             hidden={name !== shown}
-            className={cn("flex-col gap-8 pt-6", name === shown && "flex")}
+            className={cn("pt-[1.125rem]", name === shown && "stack")}
           >
             {parts[name]}
           </section>

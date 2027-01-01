@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Choice from "@/components/shared/choice";
 import ConfirmAction from "@/components/shared/confirm-action";
+import Tag from "@/components/shared/tag";
 import { useAskFirst } from "@/components/shared/use-ask-first";
 import { Button } from "@/components/ui/button";
 import {
@@ -69,6 +70,9 @@ type Editor = { courseId: string; semesterId: string; seriesCode: string };
 /** What tells the server which one it is. A report may have no id yet. */
 const target = ({ id, lab, labGroup }: Submission) =>
   !id && lab ? { report: { lab, labGroup: labGroup ?? null } } : { id };
+
+/** A deadline this close stands out. */
+const CLOSE = 24 * 60 * 60_000;
 
 const dueLabel = ({ dueDate, dueTime }: Submission) =>
   `${formatDateLabel(dueDate)}, ${formatTime12(dueTime)}`;
@@ -131,8 +135,8 @@ export default function CourseSubmissions({
             {submissionKinds[kind]}
             {editor && labGroup && ` · ${labLabels[labGroup]}`} ·{" "}
             {left ? "Due" : "Was due"} {dueLabel(submission)}
-            {left && <span className="text-ink font-semibold"> · {left}</span>}
           </p>
+          {left && <Tag tone={at - now < CLOSE ? "test" : "plain"}>{left}</Tag>}
           <SubmissionDetails submission={submission} />
         </div>
         {editor && (
@@ -177,7 +181,7 @@ export default function CourseSubmissions({
     );
   };
   const list = (some: Submission[]) => (
-    <ul className="border-line divide-line divide-y border-y">
+    <ul className="border-line divide-line divide-y border-t">
       {some.map(row)}
     </ul>
   );

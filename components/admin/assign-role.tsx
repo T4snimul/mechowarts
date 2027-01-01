@@ -39,6 +39,9 @@ interface AssignRoleProps {
   series: string[];
   /** Opens the form already filled in for this student. */
   roll?: string;
+  /** What is chosen at first. */
+  role?: StudentRole;
+  seriesCode?: string;
   onAssigned: (message: string) => void;
 }
 
@@ -89,6 +92,8 @@ function AssignRoleForm({
   users,
   series,
   roll: initialRoll = "",
+  role: initialRole = "cr",
+  seriesCode: initialSeries = "",
   onAssigned,
   action,
   close,
@@ -97,8 +102,8 @@ function AssignRoleForm({
   close: () => void;
 }) {
   const [roll, setRoll] = useState(initialRoll);
-  const [role, setRole] = useState<StudentRole>("cr");
-  const [picked, setPicked] = useState("");
+  const [role, setRole] = useState<StudentRole>(initialRole);
+  const [picked, setPicked] = useState(initialSeries);
   const own = roll.slice(0, 2);
   const seriesCode = picked || (series.includes(own) ? own : "");
   return (

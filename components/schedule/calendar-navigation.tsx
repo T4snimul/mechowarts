@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Choice, { type ChoiceOption } from "@/components/shared/choice";
 import Toolbar from "@/components/shared/toolbar";
+import ViewLinks from "@/components/shared/view-links";
 import { Button } from "@/components/ui/button";
 import type { SemesterOption, SeriesOption } from "@/lib/schedule/types";
 import {
@@ -23,9 +24,17 @@ import {
 import { addDays } from "@/lib/schedule/dates";
 import { labLabels } from "@/lib/schedule/groups";
 import type { ShownTeacher } from "@/lib/schedule/teachers";
+import { cn } from "@/lib/utils";
 import SchedulePickers from "./schedule-pickers";
 import { teacherOptions } from "./teacher-names";
 import WeekPicker from "./week-picker";
+
+const views: [CalendarView, string][] = [
+  ["day", "Day"],
+  ["week", "Week"],
+  ["month", "Month"],
+  ["semester", "Semester"],
+];
 
 export default function CalendarNavigation({
   filters,
@@ -102,10 +111,15 @@ export default function CalendarNavigation({
   const several = options.length > 1 || semesters.length > 1;
   if (!week) return <Toolbar>{pickers()}</Toolbar>;
   const shownView = view === "semester" ? "week" : view;
-  const arrow = (name: string, offset: number) => {
+  const arrow = (name: string, offset: number, className: string) => {
     const Icon = offset < 0 ? ChevronLeft : ChevronRight;
     return (
-      <Button size="icon" variant="ghost" asChild>
+      <Button
+        size="icon"
+        variant="ghost"
+        className={cn("xl:border-line xl:bg-sheet", className)}
+        asChild
+      >
         <Link
           aria-label={name + " " + view}
           title={name + " " + view}
@@ -129,36 +143,47 @@ export default function CalendarNavigation({
       label="Calendar view"
       className={className}
       value={view}
-      options={[
-        ["day", "Day"],
-        ["week", "Week"],
-        ["month", "Month"],
-        ["semester", "Semester"],
-      ]}
+      options={views}
       onChange={(mode) => {
         router.push(href(date, group, mode as CalendarView));
         setOpen(false);
       }}
     />
   );
-  // One row at every size. Without room, the view and the semester are with the
+  // On wide screens the dates are the title, and the ways to move and the views
+  // stand at the other end. One row at every size. Without room, the view and the semester are with the
   // filters, and Today is in the dialog of the week.
   return (
     <Toolbar>
-      <div className="flex min-w-0 items-center gap-1 max-sm:flex-1 max-sm:gap-0">
-        {view !== "semester" && arrow("Previous", -1)}
+      <div className="flex min-w-0 items-center gap-1 max-sm:flex-1 max-sm:gap-0 xl:mr-auto xl:gap-1.5">
+        {view !== "semester" && arrow("Previous", -1, "xl:order-2 xl:ml-5")}
         <WeekPicker
           week={week}
           label={label}
           detail={view === "week" || view === "day" ? weekTitle : undefined}
           todayHref={todayHref}
+          title
         />
-        {view !== "semester" && arrow("Next", 1)}
-        <Button asChild variant="outline" className="ml-1 max-xl:hidden">
+        {view !== "semester" && arrow("Next", 1, "xl:order-4")}
+        <Button
+          asChild
+          variant="outline"
+          className="border-line max-xl:hidden xl:order-3"
+        >
           <Link href={todayHref}>Today</Link>
         </Button>
       </div>
-      {viewChoice("max-sm:hidden")}
+      <div className="hidden min-[88rem]:block">
+        <ViewLinks
+          label="Calendar view"
+          links={views.map(([mode, label]) => ({
+            label,
+            href: href(date, group, mode),
+            open: mode === view,
+          }))}
+        />
+      </div>
+      {viewChoice("max-sm:hidden min-[88rem]:hidden")}
       {several && (
         <div className="hidden min-w-0 gap-2 2xl:flex">{pickers()}</div>
       )}

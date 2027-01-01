@@ -52,7 +52,7 @@ export default function EmptyBoard({
                     "They show up here when your class representative publishes them.",
                   ];
   return (
-    <div className="px-4.5 lg:px-7.5">
+    <div className="sheet">
       <EmptyNote
         title={title}
         action={

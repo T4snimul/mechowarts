@@ -1,4 +1,4 @@
-import ProgressTrack from "@/components/shared/progress-track";
+import type { ReactNode } from "react";
 import type { loadXp } from "@/lib/xp/data";
 
 const sources = {
@@ -24,34 +24,76 @@ export default function Level({
 }) {
   const earned = (Object.keys(sources) as Source[]).filter((s) => xp.week[s]);
   return (
-    <section aria-labelledby="level-title" className="grid gap-4">
-      <div className="grid gap-2">
-        <h2 id="level-title" className="text-section">
+    <div className="grid min-w-0 flex-1 gap-x-10 gap-y-4 @3xl:grid-cols-[minmax(0,1fr)_17rem]">
+      <section aria-labelledby="level-title" className="min-w-0 self-center">
+        <h2 id="level-title" className="text-section text-ink">
           Level {xp.level}
         </h2>
-        <ProgressTrack plain done={xp.done} total={xp.size} />
         <p className="text-base tabular-nums">
           {number(xp.left)} XP to level {xp.level + 1}
         </p>
-      </div>
+      </section>
       {earned.length ? (
-        <div className="grid gap-2">
+        <div className="min-w-0 self-center">
           <h3 className="text-muted-foreground text-sm">Earned this week</h3>
-          <dl className="border-line divide-line divide-y border-y text-base tabular-nums">
+          <dl className="divide-line divide-y text-base tabular-nums">
             {earned.map((source) => (
-              <div key={source} className="flex justify-between gap-4 py-2.5">
+              <div key={source} className="flex justify-between gap-4 py-1.5">
                 <dt>{sources[source]}</dt>
-                <dd>{number(xp.week[source])} XP</dd>
+                <dd className="text-ink font-semibold">
+                  {number(xp.week[source])} XP
+                </dd>
               </div>
             ))}
           </dl>
         </div>
       ) : (
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground self-center text-sm">
           No XP yet this week. Finish a focus session or learn a topic to earn
           some.
         </p>
       )}
-    </section>
+    </div>
+  );
+}
+
+/** A ring around the picture that closes when the next level is reached. */
+export function LevelRing({
+  done,
+  size,
+  children,
+}: {
+  done: number;
+  size: number;
+  children: ReactNode;
+}) {
+  return (
+    <div className="relative shrink-0 self-start p-3">
+      <svg
+        aria-hidden
+        viewBox="0 0 100 100"
+        className="absolute inset-0 size-full -rotate-90"
+      >
+        <circle
+          cx="50"
+          cy="50"
+          r="47"
+          fill="none"
+          strokeWidth="5"
+          className="stroke-steel"
+        />
+        <circle
+          cx="50"
+          cy="50"
+          r="47"
+          fill="none"
+          strokeWidth="5"
+          pathLength={size}
+          strokeDasharray={`${done} ${size}`}
+          className="stroke-earned"
+        />
+      </svg>
+      {children}
+    </div>
   );
 }

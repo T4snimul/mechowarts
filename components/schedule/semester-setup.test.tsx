@@ -114,6 +114,7 @@ it("saves semester-specific details and reuses a teacher from the directory", as
   const user = userEvent.setup();
   render(
     <SemesterSetup
+      timetable="/timetable"
       data={data}
       seriesCode="24"
       directory={[{ name: "FRB", fullName: "Faisal Rahman Badal", version: 1 }]}
@@ -318,8 +319,8 @@ it("keeps syllabus previews read only and free of inferred progress", () => {
 
 it("shows both weekend days consistently and keeps them read-only", () => {
   const view = render(<RoutineGrid {...grid} weekends onAdd={vi.fn()} />);
-  expect(screen.getByText("Thu")).toBeTruthy();
-  expect(screen.getByText("Fri")).toBeTruthy();
+  expect(screen.getByText("Thu 17 Dec")).toBeTruthy();
+  expect(screen.getByText("Fri 18 Dec")).toBeTruthy();
   expect(screen.getAllByTitle("Add entry")).toHaveLength(45);
   view.rerender(
     <RoutineGrid
@@ -363,7 +364,10 @@ it("lets editors assign selected topics across chapters together", async () => {
 it("saves a dropped class only for that occurrence and preserves both teachers", async () => {
   render(<ClassRoutineActions data={editable} shown={shown} />);
   const dataTransfer = { setData: vi.fn() };
-  fireEvent.dragStart(screen.getByText("MTE 2205"), { dataTransfer });
+  fireEvent.dragStart(
+    screen.getByRole("button", { name: /^Edit class MTE 2205/ }),
+    { dataTransfer },
+  );
   fireEvent.drop(screen.getAllByTitle("Add entry")[8], { dataTransfer });
   expect(screen.getByText("Only on Tue, 15 Dec 2026")).toBeTruthy();
   expect(

@@ -5,6 +5,7 @@ import QuestionText from "@/components/questions/question-text";
 import ActionError from "@/components/schedule/action-error";
 import { useScheduleAction } from "@/components/schedule/use-schedule-action";
 import Choice from "@/components/shared/choice";
+import Block from "@/components/shared/block";
 import PageHeader from "@/components/shared/page-header";
 import { HELD } from "@/lib/championship/rules";
 import { readNumber } from "@/lib/questions/marking";
@@ -16,6 +17,7 @@ import type {
 } from "@/lib/questions/practice";
 import { cn } from "@/lib/utils";
 import LateAnswers from "./late-answers";
+import { PAPER, PAPER_ROW, PaperPage } from "./paper-page";
 import { About, NumberAnswer, Options } from "./question-card";
 import { BetaNote, FixNotice, ReportAnswer, ReportMistake } from "./report";
 import SaveButton from "./save-button";
@@ -31,7 +33,7 @@ export default function TestResult({
 }) {
   const { marks } = test;
   return (
-    <>
+    <PaperPage>
       <PageHeader
         eyebrow={test.title}
         title={
@@ -52,20 +54,22 @@ export default function TestResult({
       <LateAnswers id={`test ${test.id} ${test.roll}`} />
       {children}
       {marks && <BetaNote />}
-      <ol className="divide-line border-line grid grid-cols-1 divide-y border-y">
-        {test.questions.map((question, i) => (
-          <SolvedQuestion
-            key={question.id}
-            number={i + 1}
-            question={question}
-            mark={<Marks test={test.id} question={question} />}
-          >
-            <ReportMistake question={question} />
-            <SaveButton question={question} />
-          </SolvedQuestion>
-        ))}
-      </ol>
-    </>
+      <Block title="The questions" aside={test.questions.length}>
+        <ol className={PAPER}>
+          {test.questions.map((question, i) => (
+            <SolvedQuestion
+              key={question.id}
+              number={i + 1}
+              question={question}
+              mark={<Marks test={test.id} question={question} />}
+            >
+              <ReportMistake question={question} />
+              <SaveButton question={question} />
+            </SolvedQuestion>
+          ))}
+        </ol>
+      </Block>
+    </PaperPage>
   );
 }
 
@@ -89,9 +93,9 @@ export function SolvedQuestion({
 }) {
   const { kind, unit, answer, correct, solution } = question;
   return (
-    <li className="grid max-w-[48rem] grid-cols-1 gap-4 py-8">
+    <li className={PAPER_ROW}>
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="text-section">Question {number}</h2>
+        <h3 className="text-section">Question {number}</h3>
         {mark}
       </div>
       <About question={question} />

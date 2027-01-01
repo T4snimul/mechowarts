@@ -197,7 +197,9 @@ function planClass(
   const what = item.kind === "Class" ? "class" : item.kind.toLowerCase();
   const due = submissions.find(
     (one) =>
-      one.code === item.code && one.date === date && one.time >= item.time,
+      one.code === item.code &&
+      one.date === date &&
+      utcMilliseconds(one.date, one.time) > now,
   );
   const open = item.course ?? item.href;
   return {

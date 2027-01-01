@@ -15,7 +15,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import Bench from "@/components/shared/bench";
 import Choice from "@/components/shared/choice";
+import CoursePart from "@/components/shared/course-part";
 import {
   Sheet,
   SheetBody,
@@ -52,17 +54,21 @@ import type {
   tags,
 } from "@/lib/focus/data";
 import { useFocusPeople } from "@/lib/focus/use-people";
+import { formatTime12, timeInDhaka } from "@/lib/schedule/dates";
+import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
+import CourseList from "./course-list";
+import type { CourseNames } from "./course-names";
 import Dial from "./dial";
 import ExtraTime from "./extra-time";
 import People, { Faces, namesOf } from "./people";
 import Sessions from "./sessions";
+import Week from "./week";
 
-const PILL =
-  "hover:border-dash border-line rounded-full px-4 text-base font-medium";
+const PILL = "rounded-full px-4 text-base font-medium";
 
 const LENGTH =
-  "text-muted-foreground aria-pressed:bg-selected aria-pressed:text-action hover:text-ink h-11 rounded-full px-3 text-base whitespace-nowrap min-[25rem]:px-4";
+  "text-ink enabled:hover:border-dash border-line aria-pressed:border-action aria-pressed:bg-sheet h-11 rounded-full border px-2.5 text-base whitespace-nowrap min-[25rem]:px-4";
 
 /** The one big round button of the timer, with its name under it. */
 function RoundButton({
@@ -111,6 +117,7 @@ function SideButton({
 export default function FocusTimer({
   roll,
   courses,
+  names = {},
   initial,
   selected,
   today,
@@ -122,6 +129,8 @@ export default function FocusTimer({
 }: {
   roll: string;
   courses: Awaited<ReturnType<typeof tags>>;
+  /** What they are called, by their codes. */
+  names?: CourseNames;
   initial: Awaited<ReturnType<typeof activeTimer>>["session"];
   selected?: string;
   /** Sessions finished today. */
@@ -254,6 +263,13 @@ export default function FocusTimer({
     }
   }
   const active = !!session || !!rest;
+  const minute = useNow(serverNow);
+  /** When the time is up. A paused timer doesn't know. */
+  const doneAt = session?.pausedMs
+    ? null
+    : active
+      ? end && end - extraMs
+      : minute + planned;
   function startFocus() {
     pick({});
     void run({ type: "start", ...chosen, extra });
@@ -272,6 +288,11 @@ export default function FocusTimer({
     : undefined;
   const together = people.filter((person) => person.endsAt === sharedEnd);
   const faces = session ? together : people;
+  /** Lets the series see the timer that runs, and the next ones, or not. */
+  function share(open: boolean) {
+    pick({ open });
+    if (session) void run({ type: "share", id: session.id, open });
+  }
   const list = (inPanel?: boolean) => (
     <People
       inPanel={inPanel}
@@ -283,6 +304,7 @@ export default function FocusTimer({
       open={open}
       pending={pending}
       onJoin={join}
+      onOpen={share}
     />
   );
   function rests() {
@@ -313,11 +335,23 @@ export default function FocusTimer({
     onClick: () => void run({ type: "stop", id: session!.id }),
   };
   return (
-    <div className="mx-auto grid min-h-full max-w-6xl content-center lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-x-8 xl:grid-cols-[1fr_22rem_1fr]">
+    // The whole page is the bench, so it takes the padding of the page too.
+    <Bench
+      as="div"
+      className="-mx-4.5 -mt-6 -mb-[calc(1.5rem+var(--timer-room))] grid min-h-[calc(100%+3rem+var(--timer-room))] content-center rounded-none px-4.5 py-5 sm:px-4.5 sm:py-5 lg:-mx-7.5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-x-8 lg:px-7.5 xl:grid-cols-[16.5rem_minmax(0,1fr)_17.5rem]"
+    >
+      <CourseList
+        courses={courses}
+        names={names}
+        value={session ? session.courseId : tag}
+        onChange={(courseId) => pick({ courseId })}
+        disabled={active || pending}
+        className="max-xl:hidden"
+      />
       {/* The rows keep their height, so the dial never jumps. */}
-      <section className="relative mx-auto grid w-full max-w-sm min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(2.75rem,auto)_6.5rem_minmax(1.5rem,auto)] justify-items-center gap-y-3 xl:col-start-2">
+      <section className="relative mx-auto grid w-full max-w-sm min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(2.75rem,auto)_6.5rem_minmax(1.5rem,auto)] justify-items-center gap-y-3 self-center lg:max-w-[26rem]">
         <h1 className="sr-only">Focus timer</h1>
-        <div className="flex max-w-full justify-center gap-2">
+        <div className="flex max-w-full justify-center gap-2 xl:hidden">
           <Choice
             label="Studying for"
             className={PILL}
@@ -326,22 +360,26 @@ export default function FocusTimer({
             disabled={active || pending}
             options={[
               ["none", "General study"],
-              ...courses.map((c) => [c.id, c.code] as const),
+              ...courses.map(
+                ({ id, code }) =>
+                  [
+                    id,
+                    code,
+                    <CoursePart
+                      key="part"
+                      code={code}
+                      lab={names[code]?.lab}
+                      size="xs"
+                    />,
+                  ] as const,
+              ),
             ]}
           />
           <Choice
             label="Who can join"
-            className={cn(PILL, "shrink-0")}
+            className={cn(PILL, "shrink-0 lg:hidden")}
             value={open ? "open" : "alone"}
-            onChange={(value) => {
-              pick({ open: value === "open" });
-              if (session)
-                void run({
-                  type: "share",
-                  id: session.id,
-                  open: value === "open",
-                });
-            }}
+            onChange={(value) => share(value === "open")}
             disabled={pending}
             options={[
               ["alone", "Just me", <Lock key="icon" aria-hidden />],
@@ -351,7 +389,7 @@ export default function FocusTimer({
         </div>
         {/* As large as the screen has room for, so that nobody has to scroll. A
             phone has its tabs below too. */}
-        <div className="@container relative grid aspect-square w-full max-w-[clamp(12rem,calc(100dvh-28rem),24rem)] place-items-center lg:max-w-[clamp(12rem,calc(100dvh-24rem),24rem)]">
+        <div className="@container relative grid aspect-square w-full max-w-[clamp(12rem,calc(100dvh-28rem),24rem)] place-items-center lg:max-w-[clamp(12rem,calc(100dvh-24rem),26rem)] xl:row-span-2 xl:row-start-1 xl:max-w-[clamp(12rem,calc(100dvh-20rem),26rem)]">
           <Dial
             left={(over ? extraMs + left : left) / 60000}
             total={total / 60000}
@@ -379,7 +417,7 @@ export default function FocusTimer({
                 // It stays clear of the marks. The second ring, and a third
                 // figure for the minutes, leave less room.
                 total <= 60 * 60000 && !over
-                  ? "text-[clamp(1.75rem,23cqw,5.5rem)]"
+                  ? "text-[clamp(1.75rem,21cqw,5.5rem)]"
                   : left > 99 * 60000
                     ? "text-[clamp(1.75rem,16cqw,5.5rem)]"
                     : "text-[clamp(1.75rem,19cqw,5.5rem)]",
@@ -387,9 +425,14 @@ export default function FocusTimer({
             >
               {countdown(left)}
             </div>
+            <p className="text-muted-foreground mt-1 h-5 text-sm tabular-nums">
+              {!over &&
+                !!doneAt &&
+                "done at " + formatTime12(timeInDhaka(new Date(doneAt)))}
+            </p>
             {/* Room for the faces, so the time never moves when they come. Wide
               screens have the list beside the dial instead. */}
-            <div className="mt-1 grid h-8 place-items-center lg:hidden">
+            <div className="grid h-8 place-items-center lg:hidden">
               <Sheet open={showing} onOpenChange={setShowing}>
                 {(!!faces.length || open) && (
                   <SheetTrigger asChild>
@@ -465,7 +508,7 @@ export default function FocusTimer({
                   className={cn(
                     LENGTH,
                     "flex items-center gap-1.5",
-                    extra && "text-action font-semibold",
+                    extra && "border-action bg-sheet font-semibold",
                   )}
                 >
                   <AlarmClockPlus aria-hidden className="size-4 shrink-0" />
@@ -500,6 +543,7 @@ export default function FocusTimer({
               </SheetHeader>
               <SheetBody>
                 <Sessions
+                  names={names}
                   roll={roll}
                   sessions={sessions}
                   courses={courses}
@@ -570,10 +614,11 @@ export default function FocusTimer({
       <aside
         aria-label="Study together"
         // It starts beside the top of the dial and stays there as people come.
-        className="border-line mt-14 self-start border-l pl-6 max-lg:hidden xl:max-w-80"
+        className="grid gap-8 self-start max-xl:mt-14 max-lg:hidden"
       >
         {list()}
+        <Week sessions={sessions} today={date} />
       </aside>
-    </div>
+    </Bench>
   );
 }

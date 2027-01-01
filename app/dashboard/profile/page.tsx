@@ -12,6 +12,7 @@ import {
 } from "@/lib/student-profile";
 import StudentProfileForm from "@/components/student-profile-form";
 import ProfileSettings from "@/components/dashboard/profile-settings";
+import Bench from "@/components/shared/bench";
 import PersonAvatar from "@/components/schedule/teacher-avatar";
 import {
   dashboardEditing,
@@ -31,7 +32,7 @@ import { calendarSetting } from "@/lib/google-calendar/data";
 import { loadXp } from "@/lib/xp/data";
 import { GENDER_FIELD, isGender } from "@/lib/gender";
 import Badges from "./badges";
-import Level from "./level";
+import Level, { LevelRing } from "./level";
 import OwnGender from "./own-gender";
 
 export const metadata = { title: "My profile" };
@@ -78,19 +79,21 @@ export default async function ProfilePage() {
   const roles = access ? roleLines(access) : [];
   const usual = placeOf(roll);
   return (
-    // On phones the settings come last, so the details are reached first.
-    <div className="page-width grid gap-x-16 gap-y-8 lg:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-      <div className="grid gap-8">
-        <header className="flex flex-col items-center gap-4 text-center lg:items-start lg:text-left">
+    <div className="stack page-width">
+      <Bench className="flex flex-wrap items-center gap-x-7 gap-y-5">
+        <LevelRing done={xp.done} size={xp.size}>
           <PersonAvatar
             size="xl"
             name={fullName}
             photo={imageUrl ?? undefined}
+            className="max-sm:size-22"
           />
-          <div className="grid gap-1">
+        </LevelRing>
+        <div className="grid min-w-0 flex-1 basis-64 gap-4">
+          <header className="grid gap-0.5">
             <h1 className="text-title text-ink wrap-anywhere">{fullName}</h1>
             <p className="text-muted-foreground text-base tabular-nums">
-              {roll} · {roll.slice(0, 2)} Series
+              {roll}, {roll.slice(0, 2)} Series
             </p>
             {access &&
               (access.ownSeries !== usual.seriesCode ||
@@ -110,33 +113,38 @@ export default async function ProfilePage() {
                 {email}
               </p>
             )}
-          </div>
-        </header>
-        <Level xp={xp} />
+          </header>
+          <Level xp={xp} />
+        </div>
+      </Bench>
+      {/* Below each other, the settings come last. */}
+      <div className="rail">
+        <div className="stack">
+          <Badges badges={badges} audience={badgeAudience(rows)} />
+          <StudentProfileForm
+            key={roll}
+            roll={roll}
+            audience={isProfileVisibility(audience) ? audience : "private"}
+            initial={initial}
+          />
+          <OwnGender roll={roll} gender={isGender(gender) ? gender : null} />
+        </div>
+        <div className="stack">
+          <ProfileSettings
+            roll={guestMode() || isAdminRoll(roll) ? undefined : roll}
+            google={rollAccount ? undefined : { roll, password: !!password }}
+            calendar={calendar}
+            colours={
+              guestMode()
+                ? undefined
+                : { donor, chosen: readColours(jar.get(COLOURS_COOKIE)?.value) }
+            }
+            admin={!!access?.isAdmin}
+            editing={dashboardEditing(access, jar)}
+            toggleEditing={toggleDashboardEdit}
+          />
+        </div>
       </div>
-      <div className="grid min-w-0 content-start gap-8 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-        <Badges badges={badges} audience={badgeAudience(rows)} />
-        <StudentProfileForm
-          key={roll}
-          roll={roll}
-          audience={isProfileVisibility(audience) ? audience : "private"}
-          initial={initial}
-        />
-        <OwnGender roll={roll} gender={isGender(gender) ? gender : null} />
-      </div>
-      <ProfileSettings
-        roll={guestMode() || isAdminRoll(roll) ? undefined : roll}
-        google={rollAccount ? undefined : { roll, password: !!password }}
-        calendar={calendar}
-        colours={
-          guestMode()
-            ? undefined
-            : { donor, chosen: readColours(jar.get(COLOURS_COOKIE)?.value) }
-        }
-        admin={!!access?.isAdmin}
-        editing={dashboardEditing(access, jar)}
-        toggleEditing={toggleDashboardEdit}
-      />
     </div>
   );
 }

@@ -136,9 +136,7 @@ export default function CourseStudy({
           className="lg:pl-7"
         />
       ) : (
-        <div className="border-line border-b *:*:first:border-t-0">
-          {units(chapters[0])}
-        </div>
+        <div className="*:*:first:border-t-0">{units(chapters[0])}</div>
       )}
     </div>
   );

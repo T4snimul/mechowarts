@@ -199,7 +199,7 @@ export default function WorldMap({
           }),
         );
       }}
-      className="border-line relative h-full touch-pan-y overflow-hidden rounded-xl border select-none active:cursor-grabbing lg:cursor-grab"
+      className="relative h-full touch-pan-y overflow-hidden select-none active:cursor-grabbing lg:cursor-grab"
     >
       <canvas ref={canvas} aria-hidden className="absolute inset-0 size-full" />
       {view &&
@@ -259,7 +259,7 @@ export default function WorldMap({
           );
         })}
       {size && view && (
-        <div className="absolute top-2 right-2 flex gap-2 lg:flex-col">
+        <div className="absolute bottom-3 left-3 flex gap-2 lg:bottom-5 lg:left-7.5">
           <Button
             variant="outline"
             size="icon"
@@ -296,7 +296,7 @@ export default function WorldMap({
         href="https://www.geonames.org"
         target="_blank"
         rel="noopener noreferrer"
-        className="text-muted-foreground bg-sheet/80 absolute bottom-0 left-0 rounded-tr-lg px-2 py-1 text-xs hover:underline max-lg:py-3"
+        className="text-muted-foreground bg-page/80 absolute right-0 bottom-0 rounded-tl-md px-2 py-1 text-xs hover:underline max-lg:py-3 lg:right-auto lg:bottom-6.5 lg:left-44 lg:rounded-md lg:text-sm"
       >
         Places by GeoNames
       </a>

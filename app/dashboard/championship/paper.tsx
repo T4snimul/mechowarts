@@ -4,16 +4,17 @@ import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent } from "react";
 import QuestionText from "@/components/questions/question-text";
 import ConfirmAction from "@/components/shared/confirm-action";
-import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { submitChampionship } from "@/lib/championship/actions";
 import type { PaperQuestion } from "@/lib/championship/data";
 import { GRACE } from "@/lib/championship/rules";
 import LateAnswers from "../questions/late-answers";
 import { Options } from "../questions/question-card";
+import { PAPER, PAPER_ROW, PaperPage } from "../questions/paper-page";
 import { isUnread, NumberField, TestBar } from "../questions/test-paper";
 import useAnswers, { type PaperId } from "../questions/use-answers";
 import useTimeLeft from "../questions/use-time-left";
+import Night from "./night";
 import RefreshAt from "./refresh-at";
 
 /** The championship while a student's time runs. */
@@ -64,7 +65,12 @@ export default function Paper({
   if (closed || over)
     return (
       <>
-        <PageHeader
+        <Night
+          until={{
+            label: "Time until the results",
+            to: closesAt,
+            serverNow: now,
+          }}
           eyebrow={over ? "Your time is up" : "Your answers are in"}
           title="Results at 10 PM"
           detail={
@@ -88,7 +94,7 @@ export default function Paper({
       question.kind === "number" && isUnread(given(question), question.unit),
   ).length;
   return (
-    <>
+    <PaperPage>
       <TestBar title="Championship" left={left} note={note} urgent={urgent}>
         <ConfirmAction
           tone="default"
@@ -116,35 +122,35 @@ export default function Paper({
       <p className="text-muted-foreground text-base">
         {answered} of {questions.length} answered. Each one is saved at once.
       </p>
-      <ol className="divide-line border-line grid grid-cols-1 divide-y border-y">
-        {questions.map((question) => {
-          const { n, kind, body, choices, unit } = question;
-          const value = given(question);
-          return (
-            <li key={n} className="grid max-w-[48rem] grid-cols-1 gap-4 py-8">
-              <h2 className="text-muted-foreground text-sm font-normal">
-                Question {n}
-              </h2>
-              <div className="text-lg wrap-anywhere">
-                <QuestionText pieces={body} />
-              </div>
-              {kind === "choice" ? (
-                <Options
-                  question={{ id: String(n), choices }}
-                  picked={value ? Number(value) : null}
-                  onPick={(index) => paper.answer(n, String(index))}
-                />
-              ) : (
-                <NumberField
-                  unit={unit}
-                  value={value}
-                  onSave={(typed) => paper.answer(n, typed)}
-                />
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </>
+      <section aria-label="Questions" className="sheet">
+        <ol className={PAPER}>
+          {questions.map((question) => {
+            const { n, kind, body, choices, unit } = question;
+            const value = given(question);
+            return (
+              <li key={n} className={PAPER_ROW}>
+                <h2 className="text-section">Question {n}</h2>
+                <div className="text-lg wrap-anywhere">
+                  <QuestionText pieces={body} />
+                </div>
+                {kind === "choice" ? (
+                  <Options
+                    question={{ id: String(n), choices }}
+                    picked={value ? Number(value) : null}
+                    onPick={(index) => paper.answer(n, String(index))}
+                  />
+                ) : (
+                  <NumberField
+                    unit={unit}
+                    value={value}
+                    onSave={(typed) => paper.answer(n, typed)}
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    </PaperPage>
   );
 }

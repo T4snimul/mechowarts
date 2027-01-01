@@ -61,7 +61,7 @@ it("shows the album by year under its cover", () => {
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
     "24 Series",
   );
-  expect(screen.getByText("3 photos, 2025 to 2026")).toBeTruthy();
+  expect(screen.getByText(/^3 photos, 2025 to 2026\./)).toBeTruthy();
   expect(
     screen.getAllByRole("region").map((e) => e.getAttribute("aria-label")),
   ).toEqual(["Class photo", "2025", "2026"]);

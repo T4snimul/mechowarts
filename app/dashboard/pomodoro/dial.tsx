@@ -72,59 +72,93 @@ export default function Dial({
   const [turned, setTurned] = useState<number>();
   const lit = Math.ceil(left);
   const rings = total > TURN ? [0, 1] : [0];
+  /** Inside the marks, where the minutes are written. */
+  const inner = rings.length > 1 ? 63 : 74;
   const turnTo = (minutes: number) => {
     const next = within(Math.round(minutes));
     if (next !== total) onTurn?.(next);
   };
   const drawing = (
-    <svg
-      viewBox="0 0 200 200"
-      className="absolute inset-0 size-full"
-      strokeLinecap="round"
-      aria-hidden
-    >
-      {rings.map((ring) =>
-        Array.from({ length: TURN }, (_, i) => (
-          <line
-            key={ring + "-" + i}
-            x1="100"
-            x2="100"
-            y1={3 + ring * 17}
-            y2={(i % 5 ? 11 : 16) + ring * (i % 5 ? 14 : 12)}
-            strokeWidth="2"
-            transform={`rotate(${(i * 360) / TURN} 100 100)`}
-            className={
-              (onTurn ? "" : "transition-colors duration-300 ") +
-              (ring * TURN + i < lit ? "stroke-action" : "stroke-line")
-            }
-          />
-        )),
-      )}
-      {onTurn && (
-        <>
-          <circle
-            cx="100"
-            cy={total > TURN ? 24 : 9.5}
-            r="7"
-            strokeWidth="3"
-            transform={`rotate(${((turned ?? total) * 360) / TURN} 100 100)`}
-            className="fill-action stroke-sheet"
-          />
-          {/* Only this ring can be held, so a phone still scrolls from the
+    <>
+      {[60, 15, 30, 45].map((minute, i) => (
+        <span
+          key={minute}
+          aria-hidden
+          style={{
+            left: 50 + [0, 1, 0, -1][i] * (inner / 2) + "%",
+            top: 50 + [-1, 0, 1, 0][i] * (inner / 2) + "%",
+          }}
+          className="bg-page text-muted-foreground absolute -translate-1/2 px-1 text-sm leading-none tabular-nums @max-3xs:hidden"
+        >
+          {minute}
+        </span>
+      ))}
+      <svg
+        viewBox="0 0 200 200"
+        className="absolute inset-0 size-full"
+        strokeLinecap="round"
+        aria-hidden
+      >
+        <circle
+          cx="100"
+          cy="100"
+          r="99.5"
+          fill="none"
+          strokeWidth="0.5"
+          className="stroke-line"
+        />
+        <circle
+          cx="100"
+          cy="100"
+          r={inner}
+          fill="none"
+          strokeWidth="0.5"
+          strokeDasharray="2 2.5"
+          className="stroke-line"
+        />
+        {rings.map((ring) =>
+          Array.from({ length: TURN }, (_, i) => (
+            <line
+              key={ring + "-" + i}
+              x1="100"
+              x2="100"
+              y1={3 + ring * 17}
+              y2={(i % 5 ? 11 : 16) + ring * (i % 5 ? 14 : 12)}
+              strokeWidth="2"
+              transform={`rotate(${(i * 360) / TURN} 100 100)`}
+              className={
+                (onTurn ? "" : "transition-colors duration-300 ") +
+                (ring * TURN + i < lit ? "stroke-action" : "stroke-line")
+              }
+            />
+          )),
+        )}
+        {onTurn && (
+          <>
+            <circle
+              cx="100"
+              cy={total > TURN ? 24 : 9.5}
+              r="7"
+              strokeWidth="3"
+              transform={`rotate(${((turned ?? total) * 360) / TURN} 100 100)`}
+              className="fill-action stroke-page"
+            />
+            {/* Only this ring can be held, so a phone still scrolls from the
               middle. */}
-          <circle
-            cx="100"
-            cy="100"
-            r="84"
-            fill="none"
-            stroke="transparent"
-            strokeWidth="32"
-            pointerEvents="stroke"
-            className="cursor-grab active:cursor-grabbing"
-          />
-        </>
-      )}
-    </svg>
+            <circle
+              cx="100"
+              cy="100"
+              r="84"
+              fill="none"
+              stroke="transparent"
+              strokeWidth="32"
+              pointerEvents="stroke"
+              className="cursor-grab active:cursor-grabbing"
+            />
+          </>
+        )}
+      </svg>
+    </>
   );
   if (!onTurn) return drawing;
   return (

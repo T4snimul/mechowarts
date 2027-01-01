@@ -148,7 +148,10 @@ export default async function ClassRoutinePage({
     now: new Date().getTime(),
   };
   const drawn = calendar && calendarGrid(calendar, shown);
-  const weekTitle = calendar ? weekLabel(calendar, weekStart, teaching) : "";
+  const weekTitle = calendar
+    ? weekLabel(calendar, weekStart, teaching) +
+      (teaching.includes(weekStart) ? " of " + teaching.length : "")
+    : "";
   const label =
     view === "month"
       ? parseDateOnly(date).toLocaleDateString("en-GB", {
@@ -222,7 +225,7 @@ export default async function ClassRoutinePage({
           />
         )}
         {viva && (
-          <div className="border-line bg-selected flex flex-wrap items-center gap-x-3 border-b px-4.5 py-2 text-sm lg:px-7.5">
+          <div className="bg-warning-surface text-ink flex flex-wrap items-center gap-x-3 px-4.5 py-2 text-sm tabular-nums lg:px-7.5">
             <strong>Lab viva · {formatDateLabel(viva.date)}</strong>
             {group !== "second" && (
               <span>1st 30 · {formatTime12(viva.first)}</span>
@@ -241,11 +244,13 @@ export default async function ClassRoutinePage({
               isAdmin={isAdmin || !!context.access.readsAll}
             />
           ) : !drawn || (!canEdit && bare) ? (
-            <EmptyBoard
-              board="classes"
-              semester={data.semester}
-              seesAll={readsAll}
-            />
+            <div className="px-4.5 py-6 lg:px-7.5">
+              <EmptyBoard
+                board="classes"
+                semester={data.semester}
+                seesAll={readsAll}
+              />
+            </div>
           ) : editable ? (
             <ClassRoutineActions
               key={data.semester.id + date + view}
@@ -253,7 +258,7 @@ export default async function ClassRoutinePage({
               shown={shown}
             />
           ) : (
-            <RoutineGrid {...drawn.grid} />
+            <RoutineGrid {...drawn.grid} now={shown.now} />
           )}
         </div>
       </div>

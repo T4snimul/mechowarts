@@ -18,7 +18,7 @@ export function MarkAgain({
   return (
     <section
       aria-label="Correction"
-      className="border-line grid justify-items-start gap-3 border-y py-4"
+      className="sheet grid justify-items-start gap-3"
     >
       <p className="max-w-prose text-base">
         {changed === 1

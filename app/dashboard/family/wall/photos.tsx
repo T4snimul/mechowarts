@@ -38,7 +38,14 @@ export default function Photos({
   };
   return (
     <>
-      <div className={cn("grid gap-1", !one && "grid-cols-2")}>
+      <div
+        className={cn(
+          "grid gap-2",
+          !one && "grid-cols-2",
+          // Three leave no hole: one is as large as the other two.
+          photos.length === 3 && "sm:aspect-2/1 sm:grid-cols-3 sm:grid-rows-2",
+        )}
+      >
         {photos.slice(0, IN_POST).map((photo, index) => (
           <button
             key={photo.id}
@@ -52,10 +59,10 @@ export default function Photos({
             }
             onClick={() => setOpen(index)}
             className={cn(
-              "relative overflow-hidden rounded-lg bg-cover bg-center",
-              !one && "aspect-square",
-              // Three leave no hole.
-              photos.length === 3 && !index && "col-span-2 aspect-video",
+              "relative overflow-hidden rounded-md bg-cover bg-center",
+              !one && "aspect-4/3",
+              photos.length === 3 && "sm:aspect-auto",
+              photos.length === 3 && !index && "col-span-2 sm:row-span-2",
             )}
             style={{
               backgroundImage: `url("${photo.blur}")`,
@@ -72,7 +79,7 @@ export default function Photos({
               alt=""
               loading="lazy"
               decoding="async"
-              className="size-full object-cover"
+              className="absolute inset-0 size-full object-cover"
             />
             {hidden > 0 && index === IN_POST - 1 && (
               <span className="text-title absolute inset-0 grid place-items-center bg-black/55 text-white tabular-nums">

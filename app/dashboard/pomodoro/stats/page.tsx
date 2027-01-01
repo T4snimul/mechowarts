@@ -1,23 +1,29 @@
 import Link from "next/link";
-import { requireStudent } from "@/lib/student-session";
-import { getScheduleAccess } from "@/lib/schedule/access";
+import { Play } from "lucide-react";
+import Block from "@/components/shared/block";
+import { hueOf } from "@/components/shared/course-part";
+import PageHeader from "@/components/shared/page-header";
+import { Button } from "@/components/ui/button";
 import { focusStats, recentSessions, tags } from "@/lib/focus/data";
 import { duration } from "@/lib/focus/format";
+import { getScheduleAccess } from "@/lib/schedule/access";
 import {
-  addDays,
   formatDateLabel,
   formatWeekRange,
   todayInDhaka,
 } from "@/lib/schedule/dates";
-import FoldSection from "@/components/shared/fold";
-import PageHeader from "@/components/shared/page-header";
-import ProgressTrack from "@/components/shared/progress-track";
-import { Button } from "@/components/ui/button";
 import { counted } from "@/lib/schedule/names";
+import { requireStudent } from "@/lib/student-session";
 import { cn } from "@/lib/utils";
-import Sessions from "../sessions";
+import { courseNames } from "../course-names";
+import Sessions, { StudyPart } from "../sessions";
+import { weekDays } from "../week";
 
 export const metadata = { title: "Stats" };
+
+const GENERAL = "General study";
+const dayOf = (date: string) => formatDateLabel(date).split(", ")[0];
+
 export default async function FocusStatsPage() {
   await requireStudent();
   const access = await getScheduleAccess();
@@ -28,14 +34,25 @@ export default async function FocusStatsPage() {
     recentSessions(roll),
     tags(access.ownSeries),
   ]);
+  const names = courseNames([
+    ...sessions.flatMap(({ course }) => course ?? []),
+    ...stats.courses.map(({ name }) => name),
+  ]);
   const today = todayInDhaka();
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(stats.week, i);
-    return { date, minutes: stats.daily[date] ?? 0 };
-  });
-  const longest = Math.max(...days.map((day) => day.minutes));
+  // The most time first, so a course has the same place in every bar.
+  const order = stats.courses.map(({ name }) => name);
+  const days = weekDays(sessions, today).map(({ sessions, ...day }) => ({
+    ...day,
+    parts: order.flatMap((name) => {
+      const minutes = sessions
+        .filter(({ course }) => (course ?? GENERAL) === name)
+        .reduce((sum, { minutes }) => sum + minutes, 0);
+      return minutes ? [{ name, minutes }] : [];
+    }),
+  }));
+  const best = days.reduce((a, b) => (b.minutes > a.minutes ? b : a));
   return (
-    <div className="page-width flex flex-col gap-10">
+    <div className="stack page-width">
       <PageHeader
         eyebrow={formatWeekRange(stats.week)}
         title={
@@ -45,121 +62,155 @@ export default async function FocusStatsPage() {
         }
         detail={
           stats.count
-            ? (stats.today
-                ? duration(stats.today) + " of it today. "
-                : "Nothing yet today. ") +
-              stats.count +
-              (stats.count === 1 ? " session" : " sessions") +
-              " finished this week."
+            ? stats.today
+              ? duration(stats.today) + " of it today."
+              : "Nothing yet today."
             : "Finish one session on the focus timer and it shows up here."
         }
-        actions={
-          <Button asChild>
-            <Link href="/dashboard/pomodoro">Open the timer</Link>
-          </Button>
-        }
-      />
-      <FoldSection name="stats-days" title="Day by day" className="pt-4">
-        <ol
-          className={cn(
-            "border-ink grid grid-cols-7 gap-2 border-b sm:gap-4",
-            longest && "h-56",
-          )}
-        >
-          {days.map(({ date, minutes }) => (
-            <li
-              key={date}
-              className="flex min-w-0 flex-col items-center justify-end gap-1.5 text-center text-sm tabular-nums"
-            >
-              {minutes > 0 && (
-                <span className="text-ink font-medium">
-                  {duration(minutes)}
-                </span>
-              )}
-              <span
-                aria-hidden
-                className={cn(
-                  "w-full max-w-20 rounded-t-sm border-[1.5px] border-b-0",
-                  minutes
-                    ? "border-earned bg-earned min-h-1"
-                    : "border-dash h-6 border-dashed",
-                )}
-                style={
-                  minutes
-                    ? { height: (minutes / longest) * 80 + "%" }
-                    : undefined
-                }
-              />
-              <span className="sr-only">
-                {formatDateLabel(date)}
-                {!minutes && ", no focus time"}
-              </span>
-            </li>
-          ))}
-        </ol>
-        <div
-          aria-hidden
-          className="mt-2 grid grid-cols-7 gap-2 text-center text-sm sm:gap-4"
-        >
-          {days.map(({ date }) => (
-            <span
-              key={date}
-              className={
-                date === today
-                  ? "text-ink font-semibold"
-                  : "text-muted-foreground"
-              }
-            >
-              {date === today ? "Today" : formatDateLabel(date).split(", ")[0]}
-            </span>
-          ))}
-        </div>
-      </FoldSection>
-      <FoldSection
-        name="stats-courses"
-        title="Time by course"
-        note={
-          stats.courses.length
-            ? counted(stats.courses.length, "course")
+        facts={
+          stats.count
+            ? [
+                { label: "This week", value: counted(stats.count, "session") },
+                {
+                  label: "Best day",
+                  value: `${dayOf(best.date)}, ${duration(best.minutes)}`,
+                },
+              ]
             : undefined
         }
-        guide="by-course"
       >
-        {stats.courses.length ? (
-          <ul className="border-line divide-line divide-y border-y tabular-nums">
-            {stats.courses.map(({ name, minutes }) => (
-              <li key={name} className="flex flex-col gap-2 py-3 text-base">
-                <span className="flex items-baseline justify-between gap-4">
-                  <span className="min-w-0 wrap-anywhere">{name}</span>
-                  <span className="shrink-0 text-sm">{duration(minutes)}</span>
+        <Button asChild className="max-sm:w-full">
+          <Link href="/dashboard/pomodoro">
+            <Play aria-hidden /> Focus now
+          </Link>
+        </Button>
+      </PageHeader>
+      <div className="rail">
+        <Block title="This week, by course" guide="days" className="@container">
+          <ol
+            className={cn(
+              "border-ink grid grid-cols-7 gap-1.5 border-b @md:gap-4",
+              best.minutes && "h-72",
+            )}
+          >
+            {days.map(({ date, minutes, parts }) => (
+              <li
+                key={date}
+                className="flex min-w-0 flex-col items-center justify-end gap-1.5 text-center text-sm tabular-nums"
+              >
+                {minutes > 0 && (
+                  <span className="text-ink font-semibold">
+                    {duration(minutes)}
+                  </span>
+                )}
+                {minutes ? (
+                  <span
+                    aria-hidden
+                    className="flex w-full flex-col gap-0.5"
+                    style={{ height: (minutes / best.minutes) * 80 + "%" }}
+                  >
+                    {parts.map(({ name, minutes }) => (
+                      <span
+                        key={name}
+                        {...(name !== GENERAL && hueOf(name))}
+                        style={{ flexGrow: minutes }}
+                        className={cn(
+                          "grid min-h-1 w-full basis-0 place-items-center overflow-hidden rounded-xs",
+                          name === GENERAL
+                            ? "bg-steel text-ink"
+                            : "bg-hue text-on-hue",
+                        )}
+                      >
+                        {/* Too low for a word, it says nothing. */}
+                        <span
+                          className={cn(
+                            "truncate px-1 @max-2xl:hidden",
+                            minutes / best.minutes < 0.12 && "hidden",
+                          )}
+                        >
+                          {name === GENERAL ? "General" : name}
+                        </span>
+                      </span>
+                    ))}
+                  </span>
+                ) : (
+                  <span
+                    aria-hidden
+                    className="border-dash h-6 w-full rounded-t-xs border-[1.5px] border-b-0 border-dashed"
+                  />
+                )}
+                <span className="sr-only">
+                  {formatDateLabel(date)}
+                  {minutes
+                    ? ": " +
+                      parts
+                        .map((part) => `${part.name} ${duration(part.minutes)}`)
+                        .join(", ")
+                    : ", no focus time"}
                 </span>
-                <ProgressTrack plain done={minutes} total={stats.minutes} />
               </li>
             ))}
-          </ul>
-        ) : (
-          <p className="text-muted-foreground border-line border-y py-4 text-base">
-            Choose a course on the timer and its time is counted here.
-          </p>
-        )}
-      </FoldSection>
-      <FoldSection
-        name="stats-sessions"
-        title="Your sessions"
-        note={sessions.length ? counted(sessions.length, "session") : undefined}
-        className="pt-0"
-      >
-        <p className="text-muted-foreground mb-4 text-sm">
-          The last seven days. Add what the timer missed, or correct what is
-          wrong.
-        </p>
+          </ol>
+          <div
+            aria-hidden
+            className="mt-2 grid grid-cols-7 gap-1.5 text-center text-sm @md:gap-4"
+          >
+            {days.map(({ date }) => (
+              <span
+                key={date}
+                className={
+                  date === today
+                    ? "text-ink font-semibold"
+                    : "text-muted-foreground"
+                }
+              >
+                {date === today ? "Today" : dayOf(date)}
+              </span>
+            ))}
+          </div>
+        </Block>
+        <Block title="Where it went" guide="by-course">
+          {stats.courses.length ? (
+            <ul className="divide-line -my-2.5 divide-y tabular-nums">
+              {stats.courses.map(({ name, minutes }) => (
+                <li key={name} className="flex items-center gap-3 py-2.5">
+                  <StudyPart
+                    code={name === GENERAL ? null : name}
+                    names={names}
+                  />
+                  <span className="min-w-0 flex-1 wrap-anywhere">
+                    <span className="text-ink block text-base leading-snug font-semibold">
+                      {names[name]?.title ?? name}
+                    </span>
+                    {names[name] && (
+                      <span className="text-muted-foreground block text-sm">
+                        {name}
+                      </span>
+                    )}
+                  </span>
+                  <span className="shrink-0 text-base">
+                    {duration(minutes)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground text-base">
+              Choose a course on the timer and its time is counted here.
+            </p>
+          )}
+        </Block>
+      </div>
+      <Block title="Your sessions">
         <Sessions
           roll={roll}
           sessions={sessions}
           courses={courses}
+          names={names}
           today={today}
+          note="The last seven days. Add what the timer missed, or correct what is wrong."
         />
-      </FoldSection>
+      </Block>
     </div>
   );
 }

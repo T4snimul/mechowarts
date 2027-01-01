@@ -1,4 +1,4 @@
-import { ArrowLeft, Timer } from "lucide-react";
+import { ArrowLeft, FileText, Play, Timer } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -7,7 +7,9 @@ import { freeLessons } from "@/lib/course-access/lesson";
 import { checkoutHref } from "@/lib/course-access/rules";
 import SendChallenge from "@/components/challenges/send-challenge";
 import PageHeader from "@/components/shared/page-header";
-import ProgressTrack from "@/components/shared/progress-track";
+import Block from "@/components/shared/block";
+import CoursePart from "@/components/shared/course-part";
+import type { Fact } from "@/components/shared/title-block";
 import { clock } from "@/lib/clock";
 import { courseMinutes } from "@/lib/focus/data";
 import { duration } from "@/lib/focus/format";
@@ -35,7 +37,7 @@ import { computeCourseAverage } from "@/lib/schedule/average";
 import { marksIssue, testDate } from "@/lib/schedule/class-tests";
 import { teachingWeekStarts } from "@/lib/schedule/calendar";
 import { getDashboardAccess } from "@/lib/schedule/dashboard-access";
-import { todayInDhaka } from "@/lib/schedule/dates";
+import { formatDayPhrase, todayInDhaka } from "@/lib/schedule/dates";
 import { counted } from "@/lib/schedule/names";
 import { visibleTests } from "@/lib/schedule/overview";
 import { upcomingTests } from "@/lib/schedule/today";
@@ -61,6 +63,7 @@ import { lessonsOf } from "@/lib/lessons/lessons";
 import { dueLessons } from "@/lib/lessons/reviews";
 import {
   lessonShelves,
+  nextLesson,
   studyPlan,
   testLessons,
 } from "@/lib/lessons/study-plan";
@@ -69,7 +72,8 @@ import {
   reportOptions,
   submissionsOf,
 } from "@/lib/submissions/list";
-import { courseQuestions } from "@/lib/questions/practice";
+import { courseQuestions, practiceCourses } from "@/lib/questions/practice";
+import { questionsHref } from "@/lib/questions/marking";
 import { courseNotes } from "@/lib/notes/data";
 import { vaultReady } from "@/lib/notes/vault";
 import AgainRows from "@/components/lessons/again-rows";
@@ -77,6 +81,16 @@ import LessonView from "@/components/lessons/lesson-view";
 import CourseNote from "@/components/notes/course-note";
 import CourseNotes from "@/components/notes/course-notes";
 import { courseEntries } from "./course-entries";
+import { LabRows, TheoryCards, type TheoryLine } from "./course-list";
+import {
+  classTime,
+  labMarks,
+  labTitle,
+  learnedTitle,
+  nextClass,
+  reportNews,
+  semesterFacts,
+} from "./course-news";
 import CourseLessons from "./course-lessons";
 import CourseQuestions from "./course-questions";
 import CourseStudy from "./course-study";
@@ -186,6 +200,7 @@ export default async function CourseResourceView({
     questions,
     full,
     notes,
+    bank,
   ] = await Promise.all([
     !here || isAdmin
       ? db
@@ -216,25 +231,26 @@ export default async function CourseResourceView({
     own && type === "theory"
       ? getLearnedTopics(semesterCourseIds(own.id), access.studentId)
       : undefined,
-    // Attendance, class tests and marks.
-    own && (type === "lab" || course)
-      ? loadSemesterData(own, access.studentId, true)
-      : null,
+    // Classes, attendance, class tests and marks.
+    own ? loadSemesterData(own, access.studentId, true) : null,
     // What to hand in, for whoever does not study in this semester now.
     !own && here && opened ? loadSemesterData(here, null, true) : null,
     // What is finished of the lessons. An open lesson loads its own.
-    course && !lessonId && hasLessons ? loadSteps(viewer) : undefined,
+    !lessonId && (course ? hasLessons : own) ? loadSteps(viewer) : undefined,
     course && !lessonId && hasLessons ? dueLessons(rollOf(viewer)) : [],
     course && !lessonId && playable ? courseQuestions(viewer, course) : null,
     course && !lessonId ? unlocked(viewer, course) : true,
     // Students of every series share these.
     course && !lessonId && !guestMode() ? courseNotes(viewer, course) : null,
+    // Which courses have questions, for the list.
+    own && !course && playable ? practiceCourses(viewer) : [],
   ]);
   const free =
     full || !course
       ? undefined
       : (await freeLessons(course)).map(({ id }) => id);
   const now = clock();
+  const today = todayInDhaka(now);
   const classes = data ? ownClasses(data, access.ownGroup) : [];
   const availableCourses = here
     ? local.map((c) => ({
@@ -280,7 +296,7 @@ export default async function CourseResourceView({
     openCourse && lessonsOf(openCourse.code).find(({ id }) => id === lessonId);
   if (lesson)
     return (
-      <div className="page-width flex flex-col gap-8">
+      <div className="stack page-width">
         <LessonView
           access={access}
           lesson={lesson}
@@ -302,9 +318,9 @@ export default async function CourseResourceView({
       ? `${asked.code} is a ${asked.type === "lab" ? "sessional" : "theory"}.`
       : course && `There is no ${course} in ${selected}.`;
   return (
-    <div className="page-width flex flex-col gap-8">
+    <div className="stack page-width">
       {missing && (
-        <p role="status" className="bg-selected rounded-md px-4 py-3 text-base">
+        <p role="status" className="bg-selected rounded-xl px-4 py-3 text-base">
           {missing}{" "}
           {asked && !openCourse && (
             <Link
@@ -325,6 +341,7 @@ export default async function CourseResourceView({
     </div>
   );
 
+  type Counts = ReturnType<typeof counts>;
   function counts(c: (typeof rows)[number], opened: boolean) {
     // It only names the theory a sessional belongs to.
     const chapters = /^\s*sessional based on/i.test(c.syllabus ?? "")
@@ -343,7 +360,7 @@ export default async function CourseResourceView({
       taught: topics.filter((t) => done.has(t.key)).length,
       learned: topics.filter((t) => known?.has(t.key)).length,
       labs:
-        data && type === "lab" && "id" in c
+        data && opened && type === "lab" && "id" in c
           ? labsAttended(data, c.id, classes, now)
           : null,
     };
@@ -363,118 +380,314 @@ export default async function CourseResourceView({
     const sum = (count: (c: ReturnType<typeof counts>) => number) =>
       all.reduce((total, c) => total + count(c), 0);
     const total = sum((c) => c.topics.length);
-    const labs = sum((c) => c.labs?.total ?? 0);
     // Everyone takes only one of the electives.
     const electives = rows.filter((c) => "elective" in c && c.elective).length;
     const taken = rows.length - Math.max(0, electives - 1);
-    const progress = labs
-      ? `You were at ${sum((c) => c.labs?.done ?? 0)} of ${labs} labs so far.`
-      : !here || !total || type === "lab"
-        ? ""
-        : learnedTopics
-          ? `You learned ${sum((c) => c.learned)} of ${total} topics so far.`
-          : `${sum((c) => c.taught)} of ${total} topics taught so far.`;
+    const choice =
+      electives > 1 &&
+      `${taken - 1} for everyone, and one of the ${electives} electives.`;
+    const name = counted(
+      taken,
+      type === "lab" ? "sessional" : "theory",
+      plural,
+    );
+    const learned = learnedTopics ? sum((c) => c.learned) : 0;
+    const credits = rows.reduce((sum, c) => sum + Number(c.credits ?? 0), 0);
+    const facts = data
+      ? [
+          ...semesterFacts(data, today),
+          ...(electives > 1 ? [] : [{ label: "Credits", value: credits }]),
+        ]
+      : [];
+    const plain = {
+      title: rows.length
+        ? `${name} in ${selected}`
+        : `No ${plural} in ${selected} yet`,
+      detail: !rows.length
+        ? "Choose another semester to see its courses."
+        : choice ||
+          (!here || !total || type === "lab"
+            ? ""
+            : learnedTopics
+              ? `Tick a topic once you know it. There are ${total}.`
+              : `${sum((c) => c.taught)} of ${total} topics taught so far.`),
+    };
+    if (type === "lab") return renderLabs(plain, all);
+
+    const lines = rows.map((row, i) => theoryLine(row, all[i]));
+    const lead = theoryLead(lines, all);
+    const inTest =
+      lead?.test && `${lead.course.title} has a class test ${lead.test}.`;
     return (
       <>
         <PageHeader
-          title={
-            rows.length
-              ? taken +
-                " " +
-                (taken === 1
-                  ? type === "lab"
-                    ? "sessional"
-                    : "theory"
-                  : plural) +
-                " in " +
-                selected
-              : "No " + plural + " in " + selected + " yet"
-          }
-          detail={
-            !rows.length
-              ? "Choose another semester to see its courses."
-              : electives > 1
-                ? `${taken - 1} for everyone, and one of the ${electives} electives.`
-                : progress
-          }
+          title={learned ? learnedTitle(learned, total, selected) : plain.title}
+          detail={[
+            learned > 0 && !choice
+              ? `${learned} of ${total} topics in ${name}.`
+              : plain.detail,
+            inTest,
+          ]
+            .filter(Boolean)
+            .join(" ")}
           actions={pickers}
+          facts={facts.length ? facts : undefined}
         />
         {!!rows.length && (
-          <ul className="border-line divide-line divide-y border-y">
-            {rows.map((c, i) => renderRow(c, all[i]))}
-          </ul>
+          <TheoryCards
+            lead={lead}
+            courses={lines.filter(({ code }) => code !== lead?.course.code)}
+          />
         )}
       </>
     );
   }
 
-  function renderRow(
-    c: (typeof rows)[number],
-    { topics, taught, learned, labs }: ReturnType<typeof counts>,
-  ) {
-    const assigned = "teachers" in c ? c.teachers : [];
+  /** What every row and card of a list says about a course. */
+  function lineOf(c: (typeof rows)[number], { topics }: Counts) {
+    const teachers = "teachers" in c ? c.teachers : [];
     const editor = editorFor(c);
     const lessons = lessonsOf(c.code).length;
+    return {
+      code: c.code,
+      title: c.title,
+      href: base + "&course=" + encodeURIComponent(c.code),
+      facts: [
+        c.code,
+        credits(c.credits),
+        "elective" in c && c.elective && "Elective",
+        lessons && counted(lessons, "lesson"),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      teachers,
+      tools: editor && topics.length > 0 && (
+        <CourseQuickActions
+          code={c.code}
+          editor={editor}
+          teachers={teachers}
+          keys={topics.map((t) => t.key)}
+        />
+      ),
+      note: topics.length
+        ? counted(topics.length, "topic")
+        : c.syllabus?.trim()
+          ? undefined
+          : "No syllabus yet",
+    };
+  }
+
+  function theoryLine(c: (typeof rows)[number], count: Counts): TheoryLine {
+    const line = lineOf(c, count);
+    const { topics, taught, learned, chapters } = count;
+    const total = topics.length;
+    const done = learnedTopics ? learned : taught;
+    const what = learnedTopics ? "learned" : "taught";
+    const id = "id" in c ? c.id : "";
+    const next = nextClass(
+      classes.filter((entry) => entry.courseId === id),
+      now,
+    );
+    const lesson =
+      steps && nextLesson(c.code, chapters, steps, learnedTopics?.get(id));
+    return {
+      ...line,
+      count:
+        here && total
+          ? {
+              done,
+              total,
+              text:
+                (done === total
+                  ? `All ${total} topics ${what}`
+                  : `${done} of ${total} topics ${what}`) +
+                (learnedTopics && editable
+                  ? ` · ${taught} taught in class`
+                  : ""),
+            }
+          : undefined,
+      when: next && "Class " + formatDayPhrase(today, next.date),
+      lesson: lesson && {
+        title: lesson.title,
+        href: line.href + "&lesson=" + lesson.id,
+      },
+    };
+  }
+
+  /** The course with the next class test, or else the next class. */
+  function theoryLead(lines: TheoryLine[], all: Counts[]) {
+    if (!data) return;
+    const upcoming = upcomingTests(data, now.getTime()).find(({ course }) =>
+      lines.some(({ code }) => code === course.code),
+    );
+    const code =
+      upcoming?.course.code ??
+      nextClass(
+        classes.filter(({ courseCode }) =>
+          lines.some((line) => line.code === courseCode && line.lesson),
+        ),
+        now,
+      )?.courseCode;
+    const at = lines.findIndex((line) => line.code === code);
+    if (at < 0) return;
+    const course = lines[at];
+    if (!upcoming)
+      return (
+        course.lesson && {
+          course,
+          button: { label: "Start the next lesson", href: course.lesson.href },
+        }
+      );
+    const day = formatDayPhrase(today, upcoming.date);
+    const known = learnedTopics?.get(upcoming.course.id);
+    const topics = all[at].topics.filter(({ key }) =>
+      upcoming.topicKeys.includes(key),
+    );
+    const ready = topics.filter(({ key }) => known?.has(key)).length;
+    const lesson = testLessons(
+      course.code,
+      all[at].chapters,
+      topics.filter(({ key }) => !known?.has(key)).map(({ key }) => key),
+      steps ?? new Map(),
+    ).next;
+    const questions = bank.some((row) => row.code === course.code);
+    return {
+      course: {
+        ...course,
+        lesson: lesson
+          ? { title: lesson.title, href: course.href + "&lesson=" + lesson.id }
+          : undefined,
+      },
+      test: day,
+      ready: !topics.length
+        ? ""
+        : ready === topics.length
+          ? topics.length === 1
+            ? "The one for the test is ready."
+            : `All ${ready} for the test are ready.`
+          : `${ready || "None"} of the ${topics.length} for the test ${ready === 1 ? "is" : "are"} ready.`,
+      button: lesson
+        ? {
+            label: "Learn for the test",
+            href: course.href + "&lesson=" + lesson.id,
+          }
+        : questions
+          ? {
+              label: "Practise for the test",
+              href: questionsHref({ course: course.code }),
+            }
+          : {
+              label: "See its topics",
+              href: course.href + "&test=" + upcoming.test.id,
+            },
+    };
+  }
+
+  function renderLabs(plain: { title: string; detail: string }, all: Counts[]) {
+    const reports = data
+      ? submissionsOf(data, {
+          group: viewer.ownGroup,
+          own: viewer.ownGroup,
+          now,
+        })
+      : [];
+    const lines = rows.map((row, i) => {
+      const line = lineOf(row, all[i]);
+      const id = "id" in row ? row.id : "";
+      const next = nextClass(
+        classes.filter((entry) => entry.courseId === id),
+        now,
+      );
+      const marks = data ? labMarks(data, id, classes, now) : [];
+      const report = reportNews(
+        reports.filter(({ courseId }) => courseId === id),
+        now,
+      );
+      return {
+        ...line,
+        next,
+        marks: marks.length ? marks : undefined,
+        facts: [line.facts, next?.room].filter(Boolean).join(" · "),
+        note: marks.length ? undefined : line.note,
+        when: next && classTime(next, now),
+        ahead: report.ahead,
+        late: report.late,
+        report: report.next
+          ? {
+              text: report.next.text,
+              tone: report.next.close ? ("test" as const) : ("plain" as const),
+            }
+          : report.late
+            ? {
+                text:
+                  counted(report.late, "report") +
+                  (report.late === 1 ? " is late" : " are late"),
+                tone: "danger" as const,
+              }
+            : undefined,
+      };
+    });
+    const next = nextClass(
+      lines.flatMap((line) => line.next ?? []),
+      now,
+    );
+    const first = lines.find((line) => next && line.next === next);
+    const marks = lines.flatMap((line) => line.marks ?? []);
+    const sum = (mark: string) => marks.filter((one) => one === mark).length;
+    const lesson =
+      first && steps && nextLesson(first.code, [], steps, undefined);
     return (
-      <li key={c.code} className="flex items-center gap-2">
-        <Link
-          href={base + "&course=" + encodeURIComponent(c.code)}
-          data-guide="course"
-          className="group grid min-w-0 flex-1 gap-x-8 gap-y-2 py-4 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-center"
+      <>
+        <PageHeader
+          title={next ? labTitle(next, now) : plain.title}
+          detail={
+            first
+              ? [
+                  first.title + ".",
+                  first.report?.tone !== "danger" &&
+                    first.report &&
+                    first.report.text + ".",
+                ]
+                  .filter(Boolean)
+                  .join(" ")
+              : plain.detail
+          }
+          actions={pickers}
+          facts={
+            marks.length
+              ? [
+                  {
+                    label: "Labs",
+                    value: `${sum("attended")} of ${marks.length}`,
+                  },
+                  { label: "Missed", value: sum("missed") },
+                  {
+                    label: "Reports due",
+                    value: lines.reduce((all, line) => all + line.ahead, 0),
+                  },
+                ]
+              : undefined
+          }
         >
-          <span className="min-w-0">
-            <span className="block text-base font-semibold group-hover:underline group-hover:underline-offset-4">
-              {c.title}
-            </span>
-            <span className="text-muted-foreground block text-sm">
-              {[
-                c.code,
-                credits(c.credits),
-                "elective" in c && c.elective && "Elective",
-                lessons && lessons + (lessons === 1 ? " lesson" : " lessons"),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-            <TeacherNames
-              teachers={assigned}
-              empty=""
-              className="text-muted-foreground mt-1.5 text-sm"
-            />
-          </span>
-          {labs?.total ? (
-            countBar(labs.done, labs.total, "labs", "attended")
-          ) : here && topics.length > 0 ? (
-            learnedTopics ? (
-              countBar(
-                learned,
-                topics.length,
-                "topics",
-                "learned",
-                editable ? taught + " taught in class" : undefined,
-              )
-            ) : (
-              countBar(taught, topics.length, "topics", "taught")
-            )
-          ) : (
-            <span className="text-muted-foreground text-sm">
-              {topics.length
-                ? counted(topics.length, "topic")
-                : c.syllabus?.trim()
-                  ? ""
-                  : "No syllabus yet"}
-            </span>
+          {first && (
+            <>
+              <Button asChild>
+                <Link href="/dashboard/report-cover">
+                  <FileText aria-hidden /> Make a report cover
+                </Link>
+              </Button>
+              {lesson && (
+                <Button asChild variant="outline">
+                  <Link href={first.href + "&lesson=" + lesson.id}>
+                    <Play aria-hidden /> Watch the next lesson
+                  </Link>
+                </Button>
+              )}
+            </>
           )}
-        </Link>
-        {editor && topics.length > 0 && (
-          <CourseQuickActions
-            code={c.code}
-            editor={editor}
-            teachers={assigned}
-            keys={topics.map((t) => t.key)}
-          />
-        )}
-      </li>
+        </PageHeader>
+        {!!rows.length && <LabRows courses={lines} />}
+      </>
     );
   }
 
@@ -557,47 +770,64 @@ export default async function CourseResourceView({
     return (
       <>
         {/* Short, so that the tabs are in sight when the page opens. */}
-        <div className="flex flex-col gap-3">
-          <PageHeader
-            eyebrow={
-              <span className="flex flex-wrap items-center gap-x-4">
-                <Link href={base} className="section-link">
-                  <ArrowLeft aria-hidden className="size-4" />
-                  All {plural} in {selected}
-                </Link>
-                <span>
-                  {[c.code, credits(c.credits), c.contact]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              </span>
-            }
-            title={c.title}
-            actions={
-              (own || editors) && (
-                <>
-                  {own && (
-                    <>
-                      {/* The next lesson is the main button, if there is one. */}
-                      <Button
-                        asChild
-                        variant={plan.next ? "outline" : "default"}
-                      >
-                        <Link href={focus}>
-                          <Timer aria-hidden /> Start focus
-                        </Link>
-                      </Button>
-                      {playable && <SendChallenge course={c.code} />}
-                    </>
-                  )}
-                  {editors}
-                </>
-              )
-            }
-          />
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-            <TeacherNames teachers={assigned} empty="" className="text-base" />
-            {"id" in c && renderOwnLine(c.id, calendar, labs)}
+        <div className="stack">
+          <div className="flex items-start gap-5">
+            <CoursePart
+              code={c.code}
+              lab={type === "lab"}
+              className="size-20 max-lg:hidden"
+            />
+            <div className="min-w-0 flex-1">
+              <PageHeader
+                eyebrow={
+                  <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <Link href={base} className="section-link">
+                      <ArrowLeft aria-hidden className="size-4" />
+                      All {plural} in {selected}
+                    </Link>
+                    <span className="flex items-center gap-2">
+                      <CoursePart
+                        code={c.code}
+                        lab={type === "lab"}
+                        size="sm"
+                        className="lg:hidden"
+                      />
+                      {[c.code, credits(c.credits), c.contact]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                }
+                title={c.title}
+                detail={<TeacherNames teachers={assigned} empty="" />}
+                facts={"id" in c ? ownFacts(c.id, calendar, labs) : undefined}
+              >
+                {(own || editors || calendar) && (
+                  <>
+                    {own && (
+                      <>
+                        {/* The next lesson is the main button, if there is one. */}
+                        <Button
+                          asChild
+                          variant={plan.next ? "outline" : "default"}
+                        >
+                          <Link href={focus}>
+                            <Timer aria-hidden /> Start focus
+                          </Link>
+                        </Button>
+                        {playable && <SendChallenge course={c.code} />}
+                      </>
+                    )}
+                    {!data && calendar && (
+                      <Link href={calendar} className="section-link">
+                        See its classes
+                      </Link>
+                    )}
+                    {editors}
+                  </>
+                )}
+              </PageHeader>
+            </div>
           </div>
           {data && upcoming && (
             <CourseTest
@@ -606,7 +836,7 @@ export default async function CourseResourceView({
               topics={testTopics}
               study={study}
               href={page}
-              today={todayInDhaka(now)}
+              today={today}
               now={now.getTime()}
             />
           )}
@@ -672,7 +902,7 @@ export default async function CourseResourceView({
             )
           }
           materials={
-            <div className="border-line divide-line divide-y border-y">
+            <div className="stack">
               <LectureSlides
                 key={slide}
                 slides={courseSlides}
@@ -716,7 +946,7 @@ export default async function CourseResourceView({
           }
           syllabus={
             topics.length ? (
-              <>
+              <Block className="flex flex-col gap-6">
                 {here && (
                   <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
                     {study ? (
@@ -757,11 +987,13 @@ export default async function CourseResourceView({
                       : undefined
                   }
                 />
-              </>
+              </Block>
             ) : (
-              <p className="text-muted-foreground max-w-prose text-base whitespace-pre-line">
-                {c.syllabus?.trim() || "No syllabus yet."}
-              </p>
+              <Block>
+                <p className="max-w-prose text-base whitespace-pre-line">
+                  {c.syllabus?.trim() || "No syllabus yet."}
+                </p>
+              </Block>
             )
           }
         />
@@ -769,26 +1001,16 @@ export default async function CourseResourceView({
     );
   }
 
-  /**
-   * What the student keeps about this course, each where it is changed. A
-   * sessional has its attendance in the bar below.
-   */
-  function renderOwnLine(
+  /** What the student keeps about this course, each where it is changed. */
+  function ownFacts(
     id: string,
     calendar: string,
     labs: ReturnType<typeof counts>["labs"],
-  ) {
-    if (!data)
-      return (
-        calendar && (
-          <Link href={calendar} className="section-link w-fit text-base">
-            See its classes
-          </Link>
-        )
-      );
+  ): Fact[] | undefined {
+    if (!data) return;
     const { attended, recorded } = attendanceStats(
       courseSessions(data, id, classes, now),
-      todayInDhaka(now),
+      today,
       0,
     );
     const tests = visibleTests(data).filter(
@@ -798,50 +1020,64 @@ export default async function CourseResourceView({
       tests.map((test) => test.id),
       data.results,
     );
-    const today = todayInDhaka(now);
     const marked = new Set(data.results.map((result) => result.classTestId));
     const over = tests
       .map((test) => ({ ...test, date: testDate(data, test) }))
       .filter((test) => !marksIssue(test.date, today))
       .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
     const unmarked = over.find((test) => !marked.has(test.id));
-    return (
-      <p className="flex flex-wrap gap-x-4 text-base tabular-nums">
-        <Link href={calendar} className="section-link">
-          {labs?.total || (!labs && recorded) ? (
-            <span>
-              <span className="sr-only">You were at </span>
-              {labs
-                ? `${labs.done} of ${counted(labs.total, "lab")}`
-                : `${attended} of ${counted(recorded, "class", "classes")}`}
-            </span>
-          ) : (
-            "See its classes"
-          )}
-        </Link>
-        {over.length > 0 && (
-          <Link
-            href={
-              unmarked
-                ? testHref(unmarked.id)
-                : "/dashboard/schedule/exam-schedule?board=test&list=past"
-            }
-            className="section-link"
-          >
-            {displayAverage
-              ? `${displayAverage} of 20 in tests`
-              : recordedCount
-                ? `${recordedCount} of ${tests.length} test marks`
-                : "Add your test marks"}
-          </Link>
-        )}
-        {minutes > 0 && (
-          <span className="text-muted-foreground flex min-h-8 items-center text-sm max-lg:min-h-11">
-            {duration(minutes)} of study
-          </span>
-        )}
-      </p>
+    const link = (href: string, text: string, name?: string) => (
+      <Link
+        href={href}
+        className="text-action inline-flex items-center hover:underline max-lg:min-h-11"
+      >
+        {name && <span className="sr-only">{name} </span>}
+        {text}
+      </Link>
     );
+    return [
+      {
+        label: labs ? "Labs" : "Classes",
+        value: link(
+          calendar,
+          labs?.total
+            ? `${labs.done} of ${labs.total}`
+            : !labs && recorded
+              ? `${attended} of ${recorded}`
+              : "See them",
+          labs?.total || (!labs && recorded) ? "You were at" : undefined,
+        ),
+      },
+      ...(over.length
+        ? [
+            {
+              label: displayAverage ? "In tests" : "Test marks",
+              value: link(
+                unmarked
+                  ? testHref(unmarked.id)
+                  : "/dashboard/schedule/exam-schedule?board=test&list=past",
+                displayAverage
+                  ? `${displayAverage} of 20`
+                  : recordedCount
+                    ? `${recordedCount} of ${tests.length}`
+                    : "Add them",
+              ),
+            },
+          ]
+        : []),
+      ...(minutes > 0
+        ? [
+            {
+              label: "Studied",
+              value: (
+                <span className="inline-flex items-center max-lg:min-h-11">
+                  {duration(minutes)}
+                </span>
+              ),
+            },
+          ]
+        : []),
+    ];
   }
 
   function noSlides(alone: boolean) {
@@ -859,25 +1095,4 @@ export default async function CourseResourceView({
 function credits(value: string | number | null | undefined) {
   if (!value) return null;
   return Number(value) + (Number(value) === 1 ? " credit" : " credits");
-}
-
-/** How far a course is, for a row of the list. */
-function countBar(
-  done: number,
-  total: number,
-  things: string,
-  what: string,
-  note?: string,
-) {
-  return (
-    <span className="flex flex-col gap-1.5">
-      <span className="text-muted-foreground text-sm tabular-nums">
-        {done === total
-          ? `All ${total} ${things} ${what}`
-          : `${done} of ${total} ${things} ${what}`}
-        {note && " · " + note}
-      </span>
-      <ProgressTrack plain done={done} total={total} />
-    </span>
-  );
 }

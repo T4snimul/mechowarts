@@ -141,6 +141,97 @@
 .opening[data-live] .still {
   opacity: 0;
 }
+/* Three cards on the same square as the gears, each with a line to its part.
+   They go as soon as the gears start to close. */
+.facts {
+  display: none;
+}
+@media (min-width: 1200px) and (min-height: 37rem) and (min-aspect-ratio: 3/2) {
+  .facts {
+    display: block;
+    position: absolute;
+    left: 73%;
+    top: 50%;
+    height: 112%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    opacity: calc(1 - var(--p) * 8);
+    pointer-events: none;
+  }
+  .opening[data-past] .facts {
+    visibility: hidden;
+  }
+  .facts li {
+    position: absolute;
+    display: grid;
+    gap: 0.125rem;
+    width: 13.5rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--foreground);
+    border-radius: 4px;
+    background: var(--card);
+    font-size: 0.875rem;
+  }
+  .facts span {
+    color: var(--muted-foreground);
+  }
+  .facts strong {
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+  .facts li::before {
+    content: "";
+    position: absolute;
+    height: 1px;
+    width: var(--reach);
+    background: var(--foreground);
+    transform-origin: 0 50%;
+    transform: rotate(var(--turn));
+  }
+  .facts li::after {
+    content: "";
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    margin: -4px;
+    border-radius: 50%;
+    background: var(--foreground);
+    transform: rotate(var(--turn)) translateX(var(--reach));
+  }
+  .facts li:nth-child(1) {
+    --turn: 32deg;
+    --reach: 8rem;
+    left: 7%;
+    top: 14%;
+  }
+  .facts li:nth-child(1)::before,
+  .facts li:nth-child(1)::after {
+    left: 75%;
+    top: 100%;
+  }
+  .facts li:nth-child(2) {
+    --turn: 150deg;
+    --reach: 7rem;
+    right: 17%;
+    top: 37%;
+  }
+  .facts li:nth-child(2)::before,
+  .facts li:nth-child(2)::after {
+    left: 0;
+    top: 70%;
+  }
+  .facts li:nth-child(3) {
+    --turn: -24deg;
+    --reach: 8rem;
+    left: 9%;
+    top: 76%;
+  }
+  .facts li:nth-child(3)::before,
+  .facts li:nth-child(3)::after {
+    left: 100%;
+    top: 40%;
+  }
+}
 @media (min-width: 640px) {
   .intro {
     padding-inline: 2.5rem;

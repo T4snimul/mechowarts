@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { checkoutHref } from "@/lib/course-access/rules";
 import { Play, LockKeyhole } from "lucide-react";
+import Block from "@/components/shared/block";
 import LessonPicture from "@/components/lessons/lesson-picture";
 import StayLink from "@/components/shared/stay-link";
 import { TopicMark } from "@/components/shared/topic-row";
@@ -56,18 +57,20 @@ export default function CourseLessons({
   );
   if (!shelves.length)
     return (
-      <p className="text-muted-foreground max-w-prose text-base">
-        This course has no lessons yet. Look under Materials for slides and
-        books.
-      </p>
+      <Block>
+        <p className="text-muted-foreground max-w-prose text-base">
+          This course has no lessons yet. Look under Materials for slides and
+          books.
+        </p>
+      </Block>
     );
   const finished = (lessons: StudyLesson[]) =>
     lessons.filter(({ done, steps }) => done === steps).length;
   const all = shelves.flatMap(({ lessons }) => lessons);
   return (
     <>
-      <div
-        data-guide="next-lesson"
+      <Block
+        guide="next-lesson"
         className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4"
       >
         <div className="flex w-full max-w-xl flex-col gap-3">
@@ -100,7 +103,7 @@ export default function CourseLessons({
             </Link>
           </Button>
         )}
-      </div>
+      </Block>
       {children}
       <LessonGroups
         shelves={shelves.map(({ title, lessons }) => ({
@@ -138,16 +141,12 @@ export default function CourseLessons({
       <li
         key={id}
         // On a phone the picture is small, and the topics are below it.
-        className="group/lesson relative grid content-start gap-x-4 gap-y-1 max-sm:grid-cols-[7.5rem_minmax(0,1fr)]"
+        className={cn(
+          "group/lesson relative grid content-start gap-x-3.5 overflow-hidden rounded-xl border pb-2.5 max-sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:pb-3.5",
+          isNext ? "border-action" : "border-line hover:border-dash",
+        )}
       >
-        <div
-          className={cn(
-            "bg-page relative mb-2 self-start overflow-hidden rounded-xl border p-2 sm:p-4",
-            isNext
-              ? "border-action"
-              : "border-line group-hover/lesson:border-dash",
-          )}
-        >
+        <div className="border-line relative self-start overflow-hidden p-2 max-sm:border-r max-sm:border-b sm:mb-3 sm:border-b sm:p-4">
           {pictures.get(id)}
           {over && (
             <span className="absolute top-1 left-1 origin-top-left max-sm:scale-75 sm:top-2 sm:left-2">
@@ -166,7 +165,7 @@ export default function CourseLessons({
             </span>
           )}
         </div>
-        <div className="grid min-w-0 content-start gap-1">
+        <div className="grid min-w-0 content-start gap-1 max-sm:py-2.5 max-sm:pr-3 sm:px-3.5">
           <h3 className="text-base font-semibold wrap-anywhere">
             <Link
               href={target(id)}
@@ -203,7 +202,7 @@ export default function CourseLessons({
           <ul
             aria-label="Topics"
             data-guide={topics[0].key && "lesson-topics"}
-            className="relative w-fit max-sm:col-span-2"
+            className="relative mt-1 w-fit px-3.5 max-sm:col-span-2"
           >
             {topics.map(({ key, text }) => {
               if (!key)

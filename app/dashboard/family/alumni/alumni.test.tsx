@@ -78,7 +78,7 @@ const cards = () => screen.queryAllByText(/ card$/).map((e) => e.textContent);
 it("shows every workplace as a pin and in a list, even without the drawing", async () => {
   const user = userEvent.setup();
   render(<AlumniView groups={groups} map />);
-  expect(screen.getByText("3 graduates in 2 countries")).toBeTruthy();
+  expect(screen.getByText("3 graduates")).toBeTruthy();
   // Somebody without a workplace is only in the other view.
   expect(cards()).toEqual(["Arif card", "Mim card", "Rakib card"]);
   const dhaka = screen.getByRole("button", {

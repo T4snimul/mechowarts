@@ -1,6 +1,7 @@
 "use client";
 import ConfirmAction from "@/components/shared/confirm-action";
-import FoldSection from "@/components/shared/fold";
+import Block from "@/components/shared/block";
+import Tag from "@/components/shared/tag";
 import {
   Dialog,
   DialogContent,
@@ -10,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 
 import { GraduationCap, UserPlus, Plus, X } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +23,9 @@ import {
   deleteSeriesAction,
   removeRoleAction,
 } from "@/lib/schedule/actions";
-import type { RoleAssignment } from "@/lib/schedule/types";
+import { isWaiting } from "@/lib/roll-rules";
+import type { RoleAssignment, StudentRole } from "@/lib/schedule/types";
+import { cn } from "@/lib/utils";
 import type { RegisteredUser } from "@/lib/student-directory";
 
 import ActionError from "@/components/schedule/action-error";
@@ -36,6 +39,7 @@ export default function AdminPanel({
   graduated = [],
   roles,
   users,
+  onOpen,
 }: {
   series: string[];
   /** Series with nothing in them, which can be deleted. */
@@ -44,171 +48,181 @@ export default function AdminPanel({
   graduated?: string[];
   roles: RoleAssignment[];
   users: RegisteredUser[];
+  /** Shows the accounts of a series. */
+  onOpen?: (code: string) => void;
 }) {
   const [creating, setCreating] = useState(false);
   const [typed, setTyped] = useState("");
   const [notice, setNotice] = useState("");
   const action = useScheduleAction(typed);
   const people = new Map(users.map((user) => [user.roll, user]));
-  const groups = series.map((code) => ({
-    code,
-    members: roles.filter((role) => role.seriesCode === code),
-  }));
+  const groups = [...series]
+    .sort()
+    .reverse()
+    .map((code) => ({
+      code,
+      members: roles.filter((role) => role.seriesCode === code),
+    }));
   return (
-    <FoldSection
+    <Block
       id="series"
-      name="users-series"
-      title="Who runs each series"
-      note={series.length ? `${series.length} series` : undefined}
+      title="Series and who runs them"
       guide="roles"
-      className="flex flex-col gap-4"
+      className="scroll-mt-4"
+      aside={
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              action.setError(null);
+              setTyped("");
+              setCreating(true);
+              setNotice("");
+            }}
+          >
+            <Plus aria-hidden />
+            Add series
+          </Button>
+          {!!series.length && (
+            <AssignRole users={users} series={series} onAssigned={setNotice}>
+              <Button size="sm" variant="outline">
+                <UserPlus aria-hidden />
+                Assign role
+              </Button>
+            </AssignRole>
+          )}
+        </div>
+      }
     >
-      <div className="flex flex-wrap gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            action.setError(null);
-            setTyped("");
-            setCreating(true);
-            setNotice("");
-          }}
-        >
-          <Plus />
-          Add series
-        </Button>
-        {!!series.length && (
-          <AssignRole users={users} series={series} onAssigned={setNotice}>
-            <Button size="sm" variant="outline">
-              <UserPlus />
-              Assign role
-            </Button>
-          </AssignRole>
-        )}
-      </div>
       {!creating && <ActionError error={action.error} />}
       {notice && (
-        <p role="status" className="text-primary text-sm">
+        <p role="status" className="text-action pb-3 text-sm">
           {notice}
         </p>
       )}
       {!series.length ? (
-        <p className="text-muted-foreground border-line border-y py-6 text-base">
+        <p className="text-muted-foreground py-4 text-base">
           Add a series to get started.
         </p>
       ) : (
-        <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1">
-          {groups.map(({ code, members }) => (
-            <section key={code} className="border-line rounded-xl border p-4">
-              <h3 className="text-ink mb-2 text-base font-semibold">
-                {code} Series
-              </h3>
-              {!members.length && (
-                <p className="text-muted-foreground text-base">
-                  Nobody has a role yet.
-                </p>
-              )}
-              <div className="flex flex-wrap items-center gap-x-3">
-                <Graduated
-                  code={code}
-                  graduated={graduated.includes(code)}
-                  action={action}
-                  onDone={setNotice}
-                />
-                {empty.includes(code) && (
-                  <ConfirmAction
-                    title={`Delete ${code} Series?`}
-                    description="It has no semester, account or role. You can add it again."
-                    confirm="Delete"
-                    onConfirm={() => {
-                      setNotice("");
-                      void action.run(
-                        () => deleteSeriesAction({ code }),
-                        () => setNotice(`${code} Series is deleted.`),
-                      );
-                    }}
-                  >
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="text-destructive -ml-3"
-                      disabled={action.pending}
-                    >
-                      Delete series
-                    </Button>
-                  </ConfirmAction>
-                )}
-              </div>
-              <ul className="grid gap-1 empty:hidden">
-                {members.map(({ roll, role }) => {
-                  const label = ROLE_LABELS[role];
-                  const person = people.get(roll);
-                  const name = person?.name ?? roll;
-                  return (
-                    <li
-                      key={role + roll}
-                      className="flex items-center gap-3 py-1 text-base"
-                    >
-                      <TeacherAvatar
-                        size="md"
-                        name={name}
-                        photo={person?.image ?? undefined}
-                      />
-                      <span className="min-w-0 flex-1 wrap-anywhere">
-                        <span className="font-medium">{name}</span>
-                        <span className="text-muted-foreground block text-sm tabular-nums">
-                          {label}
-                        </span>
-                      </span>
-                      <ConfirmAction
-                        title={"Remove " + label.toLowerCase() + "?"}
-                        description={
-                          name +
-                          " will lose this role for " +
-                          code +
-                          " Series. Their account stays active."
+        <div className="@container">
+          <div
+            aria-hidden
+            className={cn(
+              columns,
+              "text-muted-foreground border-ink border-b px-3 pb-2 text-sm font-medium @max-4xl:hidden",
+            )}
+          >
+            <span>Series</span>
+            <span>Accounts</span>
+            <span>Class representative</span>
+            <span>Lessons and slides</span>
+          </div>
+          <ul className="divide-line divide-y">
+            {groups.map(({ code, members }) => {
+              const gone = graduated.includes(code);
+              const count = users.filter(
+                (user) => !isWaiting(user) && user.roll.startsWith(code),
+              ).length;
+              return (
+                <li
+                  key={code}
+                  className={cn(
+                    columns,
+                    "flex flex-wrap gap-x-4 gap-y-2 py-3 text-base @4xl:px-3",
+                  )}
+                >
+                  <h3 className="text-ink text-base font-semibold">
+                    {code} Series
+                  </h3>
+                  <p className="text-muted-foreground tabular-nums @max-4xl:ml-auto">
+                    {count}
+                    <span className="@4xl:sr-only">
+                      {count === 1 ? " account" : " accounts"}
+                    </span>
+                  </p>
+                  {(["cr", "cm"] as const).map((role) => (
+                    <div key={role} className="w-full min-w-0">
+                      <p className="text-muted-foreground text-sm @4xl:sr-only">
+                        {ROLE_LABELS[role]}
+                      </p>
+                      <Holders
+                        code={code}
+                        role={role}
+                        rolls={members
+                          .filter((member) => member.role === role)
+                          .map(({ roll }) => roll)}
+                        people={people}
+                        needed={!gone}
+                        action={action}
+                        onNotice={setNotice}
+                        choose={
+                          <AssignRole
+                            users={users}
+                            series={series}
+                            role={role}
+                            seriesCode={code}
+                            onAssigned={setNotice}
+                          >
+                            <button
+                              type="button"
+                              className="section-link text-base"
+                              aria-label={`Choose a ${ROLE_LABELS[role].toLowerCase()} for ${code} Series`}
+                            >
+                              Choose someone
+                            </button>
+                          </AssignRole>
                         }
-                        confirm="Remove"
+                      />
+                    </div>
+                  ))}
+                  <div className="flex flex-wrap items-center gap-x-1 @max-4xl:w-full @4xl:justify-end">
+                    {empty.includes(code) && (
+                      <ConfirmAction
+                        title={`Delete ${code} Series?`}
+                        description="It has no semester, account or role. You can add it again."
+                        confirm="Delete"
                         onConfirm={() => {
                           setNotice("");
                           void action.run(
-                            () =>
-                              removeRoleAction({
-                                roll,
-                                role,
-                                seriesCode: code,
-                              }),
-                            () =>
-                              setNotice(
-                                name +
-                                  " is no longer a " +
-                                  label.toLowerCase() +
-                                  " for " +
-                                  code +
-                                  " Series.",
-                              ),
+                            () => deleteSeriesAction({ code }),
+                            () => setNotice(`${code} Series is deleted.`),
                           );
                         }}
                       >
                         <Button
-                          size="icon"
+                          size="sm"
                           variant="ghost"
-                          className="text-muted-foreground"
+                          className="text-danger @max-4xl:-ml-3"
                           disabled={action.pending}
-                          title="Remove"
-                          aria-label={
-                            "Remove " + name + " as " + label.toLowerCase()
-                          }
                         >
-                          <X />
+                          Delete series
                         </Button>
                       </ConfirmAction>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
+                    )}
+                    <Graduated
+                      code={code}
+                      graduated={gone}
+                      action={action}
+                      onDone={setNotice}
+                    />
+                    {onOpen && count > 0 && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-action"
+                        aria-label={`Open the list of ${code} Series`}
+                        onClick={() => onOpen(code)}
+                      >
+                        Open list
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
       <Dialog
@@ -261,7 +275,80 @@ export default function AdminPanel({
           </form>
         </DialogContent>
       </Dialog>
-    </FoldSection>
+    </Block>
+  );
+}
+
+const columns =
+  "@4xl:grid @4xl:grid-cols-[6rem_5rem_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(15rem,1fr)] @4xl:items-center @4xl:gap-4";
+
+/** Who has one role in a series, or the way to choose them. */
+function Holders({
+  code,
+  role,
+  rolls,
+  people,
+  needed,
+  choose,
+  action,
+  onNotice,
+}: {
+  code: string;
+  role: StudentRole;
+  rolls: string[];
+  people: Map<string, RegisteredUser>;
+  /** A series that graduated needs nobody new. */
+  needed: boolean;
+  choose: ReactNode;
+  action: ReturnType<typeof useScheduleAction>;
+  onNotice: (notice: string) => void;
+}) {
+  const label = ROLE_LABELS[role].toLowerCase();
+  if (!rolls.length)
+    return needed ? (
+      choose
+    ) : (
+      <p className="text-muted-foreground">Not needed</p>
+    );
+  return (
+    <ul className="grid gap-1">
+      {rolls.map((roll) => {
+        const person = people.get(roll);
+        const name = person?.name ?? roll;
+        return (
+          <li key={roll} className="flex items-center gap-2">
+            <TeacherAvatar name={name} photo={person?.image ?? undefined} />
+            <span className="min-w-0 wrap-anywhere">{name}</span>
+            <ConfirmAction
+              title={"Remove " + label + "?"}
+              description={`${name} will lose this role for ${code} Series. Their account stays active.`}
+              confirm="Remove"
+              onConfirm={() => {
+                onNotice("");
+                void action.run(
+                  () => removeRoleAction({ roll, role, seriesCode: code }),
+                  () =>
+                    onNotice(
+                      `${name} is no longer a ${label} for ${code} Series.`,
+                    ),
+                );
+              }}
+            >
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                className="text-muted-foreground max-lg:size-11"
+                disabled={action.pending}
+                title="Remove"
+                aria-label={"Remove " + name + " as " + label}
+              >
+                <X />
+              </Button>
+            </ConfirmAction>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -291,9 +378,8 @@ function Graduated({
   };
   if (graduated)
     return (
-      <p className="flex flex-wrap items-center gap-x-2 text-base">
-        <GraduationCap aria-hidden className="text-muted-foreground size-5" />
-        Graduated
+      <span className="flex flex-wrap items-center gap-x-1">
+        <Tag>Graduated</Tag>
         <Button
           size="sm"
           variant="ghost"
@@ -303,7 +389,7 @@ function Graduated({
         >
           Undo
         </Button>
-      </p>
+      </span>
     );
   return (
     <ConfirmAction
@@ -316,7 +402,7 @@ function Graduated({
       <Button
         size="sm"
         variant="ghost"
-        className="text-action -ml-3"
+        className="text-muted-foreground @max-4xl:-ml-3"
         disabled={action.pending}
         aria-label={`Mark ${code} Series as graduated`}
       >

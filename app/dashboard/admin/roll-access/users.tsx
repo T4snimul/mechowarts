@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import {
   BookOpen,
   KeyRound,
@@ -24,9 +24,9 @@ import FilterPills from "@/components/shared/filter-pills";
 import FoldSection, { FoldAll } from "@/components/shared/fold";
 import PersonCard from "@/components/shared/person-card";
 import PersonDetails from "@/components/shared/person-details";
-import TeacherAvatar from "@/components/schedule/teacher-avatar";
+import AdminPanel from "@/components/admin/admin-panel";
+import Block from "@/components/shared/block";
 import { ROLE_LABELS } from "@/constants";
-import { cn } from "@/lib/utils";
 import AssignRole from "@/components/admin/assign-role";
 import PlaceStudent, {
   placeName,
@@ -36,12 +36,13 @@ import { resetRollPassword } from "@/lib/roll-actions";
 import { ADMIN_PASSWORD_LENGTH, isWaiting } from "@/lib/roll-rules";
 import type { OpenSale } from "@/lib/notes/buyers";
 import { placeOf } from "@/lib/schedule/groups";
-import { counted, listed } from "@/lib/schedule/names";
+import { counted } from "@/lib/schedule/names";
 import type { Placement, RoleAssignment } from "@/lib/schedule/types";
 import type { RegisteredUser } from "@/lib/student-directory";
 import { genderNames } from "@/lib/gender";
 import RollReview, { DeleteAccount } from "./roll-review";
 import StudentGender from "./student-gender";
+import Waiting from "./waiting";
 
 const seriesFold = (code: string) => "users-" + code;
 
@@ -61,7 +62,8 @@ export default function Users({
   incomplete,
   admin,
   me,
-  children,
+  empty,
+  graduated,
 }: {
   users: RegisteredUser[];
   roles: RoleAssignment[];
@@ -76,8 +78,9 @@ export default function Users({
   admin: boolean;
   /** The roll number of whoever is looking. */
   me: string;
-  /** Who runs each series. It sits beside the accounts on wide screens. */
-  children?: ReactNode;
+  /** Series with nothing in them, and those that graduated. */
+  empty?: string[];
+  graduated?: string[];
 }) {
   const [search, setSearch] = useState("");
   const [series, setSeries] = useState("");
@@ -85,6 +88,7 @@ export default function Users({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [opened, setOpened] = useState("");
+  const accounts = useRef<HTMLDivElement>(null);
   const pending = users.filter(isWaiting);
   const known = users.filter((user) => !isWaiting(user));
   const words = search.trim().toLowerCase();
@@ -114,141 +118,92 @@ export default function Users({
     ),
   ];
   return (
-    <div
-      className={cn(
-        "grid gap-10",
-        children &&
-          "xl:grid-cols-[minmax(0,1fr)_18rem] xl:grid-rows-[auto_1fr] xl:gap-x-8",
-      )}
-    >
+    <div className="stack">
       {incomplete && (
-        <p role="status" className="text-warning col-span-full text-sm">
+        <p role="status" className="text-warning text-sm">
           Some Google accounts could not be loaded. Refresh to try again.
         </p>
       )}
       {!!pending.length && (
-        <FoldSection
-          name="users-waiting"
-          title="Waiting for approval"
-          note={counted(pending.length, "student")}
-          className="pt-0"
+        <Waiting users={pending} me={me} rolesOf={rolesOf} />
+      )}
+      {admin && (
+        <AdminPanel
+          series={seriesCodes}
+          empty={empty}
+          graduated={graduated}
+          roles={roles}
+          users={users}
+          onOpen={(code) => {
+            setSearch("");
+            setSeries(code);
+            accounts.current?.scrollIntoView({ block: "start" });
+            accounts.current?.focus({ preventScroll: true });
+          }}
+        />
+      )}
+      <div ref={accounts} tabIndex={-1} className="scroll-mt-4 outline-none">
+        <Block
+          title="Everyone with an account"
+          aside={folds && <FoldAll names={codes.map(seriesFold)} />}
         >
-          <p className="text-muted-foreground mb-4 text-base">
-            Check the name and roll against the student’s ID before you approve.
-          </p>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
-            {pending.map((user) => (
-              <li
-                key={user.roll}
-                className="border-dash flex flex-col gap-4 rounded-xl border border-dashed p-4"
-              >
-                <div className="flex items-center gap-3">
-                  <TeacherAvatar
-                    size="md"
-                    name={user.name}
-                    photo={user.image ?? undefined}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-base font-semibold wrap-anywhere">
-                      {user.name}
-                    </p>
-                    <p className="text-muted-foreground text-sm tabular-nums">
-                      {user.roll}
-                      {user.gender && ` · ${genderNames[user.gender]}`}
-                    </p>
-                  </div>
-                </div>
-                {user.account?.shared && (
-                  <p className="text-sm">
-                    Another account used this roll before. Approving opens its
-                    marks and messages, so make sure it is the same student.
-                  </p>
-                )}
-                {!user.google && !!rolesOf(user.roll).length && (
-                  <p className="text-sm">
-                    This roll is still {listed(rolesOf(user.roll))}. Approving
-                    gives this student that role.
-                  </p>
-                )}
-                <RollReview
-                  user={user}
-                  own={user.roll === me}
-                  roles={rolesOf(user.roll)}
+          <div className="grid grid-cols-1 gap-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <Input
+                aria-label="Search users"
+                type="search"
+                className="sm:w-72"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by name or roll"
+              />
+              {codes.length > 1 && (
+                <FilterPills
+                  label="Series"
+                  value={series}
+                  onChange={setSeries}
+                  options={[
+                    { value: "", label: "Every series", count: found.length },
+                    ...codes.map((code) => ({
+                      value: code,
+                      label: code + " Series",
+                      count: found.filter((user) => user.roll.startsWith(code))
+                        .length,
+                    })),
+                  ]}
                 />
-              </li>
-            ))}
-          </ul>
-        </FoldSection>
-      )}
-      {children && (
-        <div className="xl:col-start-2 xl:row-span-2 xl:row-start-1">
-          {children}
-        </div>
-      )}
-      <section
-        aria-labelledby="users-title"
-        className="flex min-w-0 flex-col gap-4 xl:col-start-1"
-      >
-        <div className="flex min-h-11 items-center justify-between gap-4">
-          <h2 id="users-title" className="text-section">
-            Everyone with an account
-          </h2>
-          {folds && <FoldAll names={codes.map(seriesFold)} />}
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Input
-            aria-label="Search users"
-            type="search"
-            className="sm:w-72"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name or roll"
-          />
-          {codes.length > 1 && (
-            <FilterPills
-              label="Series"
-              value={series}
-              onChange={setSeries}
-              options={[
-                { value: "", label: "Every series", count: found.length },
-                ...codes.map((code) => ({
-                  value: code,
-                  label: code + " Series",
-                  count: found.filter((user) => user.roll.startsWith(code))
-                    .length,
-                })),
-              ]}
-            />
-          )}
-        </div>
-        {notice && (
-          <p role="status" className="text-primary text-sm">
-            {notice}
-          </p>
-        )}
-        {folds ? (
-          codes.map((code) => {
-            const some = rows.filter((user) => user.roll.startsWith(code));
-            return (
-              <FoldSection
-                key={code}
-                name={seriesFold(code)}
-                title={code + " Series"}
-                note={counted(some.length, "student")}
-                look="part"
-              >
-                {cards(some)}
-              </FoldSection>
-            );
-          })
-        ) : rows.length ? (
-          cards(rows)
-        ) : (
-          <p className="text-muted-foreground border-line border-y py-6 text-base">
-            {known.length ? "No matching users." : "No accounts yet."}
-          </p>
-        )}
-      </section>
+              )}
+            </div>
+            {notice && (
+              <p role="status" className="text-action text-sm">
+                {notice}
+              </p>
+            )}
+            {folds ? (
+              codes.map((code) => {
+                const some = rows.filter((user) => user.roll.startsWith(code));
+                return (
+                  <FoldSection
+                    key={code}
+                    name={seriesFold(code)}
+                    title={code + " Series"}
+                    note={counted(some.length, "student")}
+                    look="part"
+                  >
+                    {cards(some)}
+                  </FoldSection>
+                );
+              })
+            ) : rows.length ? (
+              cards(rows)
+            ) : (
+              <p className="text-muted-foreground py-4 text-base">
+                {known.length ? "No matching users." : "No accounts yet."}
+              </p>
+            )}
+          </div>
+        </Block>
+      </div>
       <Dialog
         open={!!target}
         onOpenChange={(open) => {

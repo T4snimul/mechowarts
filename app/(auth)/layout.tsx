@@ -8,7 +8,7 @@ export default function AuthLayout({
 }) {
   return (
     <main className="login-page safe-bottom grid min-h-dvh pt-[env(safe-area-inset-top)] lg:grid-cols-2 lg:pb-0">
-      <div className="flex min-w-0 items-center justify-center px-5 py-8 sm:px-10">
+      <div className="bg-page flex min-w-0 items-center justify-center px-5 py-8 sm:px-10">
         <Suspense fallback={<p role="status">Loading sign in…</p>}>
           {children}
         </Suspense>

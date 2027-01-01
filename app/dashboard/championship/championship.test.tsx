@@ -566,7 +566,7 @@ async function open(params: { day?: string; series?: string } = {}) {
 const main = () =>
   [...document.querySelectorAll('[data-slot="button"]')]
     .filter((e) => /(^| )bg-(primary|action)( |$)/.test(e.className))
-    .map((e) => e.textContent);
+    .map((e) => e.textContent?.trim());
 
 it("says when it is, what it covers and how it works", async () => {
   vi.mocked(loadChampionship).mockResolvedValue({

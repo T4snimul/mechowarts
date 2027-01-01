@@ -9,6 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { exams, examsName, questionsHref } from "@/lib/questions/marking";
 import type { CourseQuestions as Questions } from "@/lib/questions/practice";
+import Block from "@/components/shared/block";
 import Meter from "./meter";
 import QuestionViews from "./question-views";
 
@@ -34,7 +35,7 @@ export default function CourseQuestions({
   const list = { course, questions, from: "course" as const };
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+      <Block className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <Meter
           label="Tried by you"
           done={tried}
@@ -53,7 +54,7 @@ export default function CourseQuestions({
             {tried ? "Keep practising" : "Start practising"}
           </Link>
         </Button>
-      </div>
+      </Block>
       <QuestionViews
         href={href + "&tab=questions"}
         views={[

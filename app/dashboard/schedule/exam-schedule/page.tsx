@@ -4,7 +4,7 @@ import { locate } from "@/components/dashboard/places";
 import ExamActions from "@/components/schedule/exam-actions";
 import NoSemester from "@/components/schedule/no-semester";
 import SemesterNote from "@/components/schedule/semester-note";
-import BoardToolbar from "@/components/schedule/board-toolbar";
+import SchedulePickers from "@/components/schedule/schedule-pickers";
 import { buildExamViewNow } from "@/lib/schedule/exam";
 import { getSchedulePageContext, isArchived } from "@/lib/schedule/page-data";
 
@@ -58,19 +58,21 @@ export default async function ExamSchedulePage({ searchParams }: Props) {
   );
   if (!seriesOptions.length) return empty;
 
-  const toolbar = (
-    <BoardToolbar
-      series={selectedSeries}
-      options={seriesOptions}
-      semesters={semesterOptions}
-      semester={data?.semester ?? selectedSemester ?? undefined}
+  const pickers = (
+    <SchedulePickers
+      seriesOptions={seriesOptions}
+      selectedSeries={selectedSeries}
+      semesterOptions={semesterOptions}
+      selectedSemesterId={(data?.semester ?? selectedSemester)?.id}
     />
   );
 
   if (!data || !selectedSemester)
     return (
       <>
-        {toolbar}
+        <div className="flex flex-wrap gap-2 px-4.5 pt-6 empty:hidden lg:px-7.5">
+          {pickers}
+        </div>
         {empty}
       </>
     );
@@ -91,8 +93,6 @@ export default async function ExamSchedulePage({ searchParams }: Props) {
   const view = buildExamViewNow(visible);
   return (
     <div className="flex h-full min-w-0 flex-col">
-      {toolbar}
-
       <SemesterNote
         semester={data.semester}
         empty={!data.weeklyMeetings.length}
@@ -147,6 +147,7 @@ export default async function ExamSchedulePage({ searchParams }: Props) {
               : [],
         }}
         key={data.semester.id}
+        pickers={pickers}
         view={view}
         personal={!access.isAdmin && access.ownSeries === selectedSeries}
         seesAll={readsAll}

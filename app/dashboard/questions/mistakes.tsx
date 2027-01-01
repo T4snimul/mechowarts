@@ -30,10 +30,12 @@ export default function MistakeList({
           questions={here}
         />
       ) : (
-        <EmptyNote title="No reports in this course">
-          If a question looks wrong, report it from its page. Another student
-          looks at it.
-        </EmptyNote>
+        <div className="sheet">
+          <EmptyNote title="No reports in this course">
+            If a question looks wrong, report it from its page. Another student
+            looks at it.
+          </EmptyNote>
+        </div>
       )}
       <Reported
         fold="mistakes-elsewhere"

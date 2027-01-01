@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check, Palette } from "lucide-react";
+import { Check } from "lucide-react";
 import ActionError from "@/components/schedule/action-error";
 import { useScheduleAction } from "@/components/schedule/use-schedule-action";
 import { chooseColours } from "@/lib/donations/actions";
@@ -19,11 +19,7 @@ export default function ColourChoice({
   const [shown, setShown] = useState(chosen);
   const action = useScheduleAction();
   return (
-    <div className="flex items-start gap-3 py-3">
-      <Palette
-        aria-hidden
-        className="text-muted-foreground mt-0.5 size-5 shrink-0"
-      />
+    <div className="mt-4">
       <div className="grid min-w-0 flex-1 gap-2">
         <div>
           <p id="colours-title" className="text-base">

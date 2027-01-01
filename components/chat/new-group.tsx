@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { UsersRound } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   Dialog,
   DialogTrigger,
@@ -38,12 +38,13 @@ export default function NewGroup({
     >
       <DialogTrigger asChild>
         <Button
-          variant="ghost"
+          variant="outline"
           data-guide="new-group"
-          className="my-1 w-full justify-start"
+          aria-label="New group"
+          className="max-lg:h-11"
         >
-          <UsersRound />
-          New group
+          <Plus />
+          New
         </Button>
       </DialogTrigger>
       <DialogContent className="overflow-y-auto">

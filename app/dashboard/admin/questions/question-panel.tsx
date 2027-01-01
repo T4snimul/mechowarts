@@ -79,56 +79,77 @@ export default function QuestionPanel({
         </SheetHeader>
         <SheetBody>
           <Reports reports={reports} />
-          <QuestionForm
-            topics={topics}
-            texts={opened}
-            asked
-            save={({ topicKey, question, exams, figures, form }, version) =>
-              saveQuestion({
-                id,
-                version,
-                course,
-                topicKey,
-                question,
-                exams,
-                figures,
-                answers:
-                  form.get("answers") === "yes"
-                    ? reports.map((report) => report.id)
-                    : [],
-              })
-            }
-            reload={() => showAnswer(id)}
-            onDone={onClose}
-          >
-            {!!reports.length && (
-              <fieldset className="grid gap-1">
-                <legend className="mb-1 text-sm font-medium">
-                  {reports.length === 1
-                    ? "Does your change answer the report?"
-                    : "Does your change answer the reports?"}
-                </legend>
-                {[
-                  ["yes", "Yes, it is fixed. Whoever reported it hears that."],
-                  ["no", "No, someone still has to look at it."],
-                ].map(([value, text]) => (
-                  <label
-                    key={value}
-                    className="flex min-h-11 cursor-pointer items-center gap-3 text-base"
-                  >
-                    <input
-                      type="radio"
-                      name="answers"
-                      value={value}
-                      required
-                      className="accent-action size-4 shrink-0"
-                    />
-                    {text}
-                  </label>
-                ))}
-              </fieldset>
-            )}
-          </QuestionForm>
+          <div className="@container">
+            <div className="grid grid-cols-1 items-start gap-6 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+              <section className="grid grid-cols-1 gap-2">
+                <h3 className="text-base font-semibold">Solution now</h3>
+                <div className="border-line rounded-lg border p-3 text-base wrap-anywhere">
+                  <QuestionText pieces={opened.drawn.solution} />
+                </div>
+              </section>
+              <div className="min-w-0">
+                <h3 className="mb-3 text-base font-semibold @max-2xl:sr-only">
+                  Your change
+                </h3>
+                <QuestionForm
+                  topics={topics}
+                  texts={opened}
+                  asked
+                  save={(
+                    { topicKey, question, exams, figures, form },
+                    version,
+                  ) =>
+                    saveQuestion({
+                      id,
+                      version,
+                      course,
+                      topicKey,
+                      question,
+                      exams,
+                      figures,
+                      answers:
+                        form.get("answers") === "yes"
+                          ? reports.map((report) => report.id)
+                          : [],
+                    })
+                  }
+                  reload={() => showAnswer(id)}
+                  onDone={onClose}
+                >
+                  {!!reports.length && (
+                    <fieldset className="grid gap-1">
+                      <legend className="mb-1 text-sm font-medium">
+                        {reports.length === 1
+                          ? "Does your change answer the report?"
+                          : "Does your change answer the reports?"}
+                      </legend>
+                      {[
+                        [
+                          "yes",
+                          "Yes, it is fixed. Whoever reported it hears that.",
+                        ],
+                        ["no", "No, someone still has to look at it."],
+                      ].map(([value, text]) => (
+                        <label
+                          key={value}
+                          className="flex min-h-11 cursor-pointer items-center gap-3 text-base"
+                        >
+                          <input
+                            type="radio"
+                            name="answers"
+                            value={value}
+                            required
+                            className="accent-action size-4 shrink-0"
+                          />
+                          {text}
+                        </label>
+                      ))}
+                    </fieldset>
+                  )}
+                </QuestionForm>
+              </div>
+            </div>
+          </div>
         </SheetBody>
       </>
     );
@@ -289,7 +310,7 @@ function Reports({ reports }: { reports: Report[] }) {
   return (
     <section
       aria-label="Reports"
-      className="border-line grid grid-cols-1 gap-3 border-y py-4"
+      className="bg-warning-surface grid grid-cols-1 gap-2 rounded-sm p-4"
     >
       <h3 className="text-base font-semibold">
         {reports.length === 1
@@ -300,7 +321,7 @@ function Reports({ reports }: { reports: Report[] }) {
         {reports.map(({ id, by, mine, reason, note }) => (
           <li key={id}>
             {note || "You can read it after tonight’s championship."}
-            <span className="text-muted-foreground block text-sm">
+            <span className="text-ink block text-sm">
               {mine ? "You" : by} · {reasons[reason]}
             </span>
           </li>

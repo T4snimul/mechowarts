@@ -33,7 +33,7 @@ export default async function MemoriesPage({
       </EmptyNote>
     );
   return (
-    <div className="mx-auto flex max-w-[90rem] flex-col gap-6">
+    <div className="flex flex-col gap-6">
       {codes.length > 1 && (
         <div className="no-scrollbar -mx-4.5 -my-1 overflow-x-auto px-4.5 py-1 *:w-max lg:-mx-1 lg:px-1">
           <ViewLinks

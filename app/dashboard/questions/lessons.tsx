@@ -42,7 +42,7 @@ export const lessonCounts = (course: string, chapters: Chapter[]) =>
 /** More than this is no help while practising. */
 const MOST = 3;
 
-/** Where to learn what is being practised, below the question. */
+/** Where to learn what is being practised, along the bottom of its sheet. */
 export function LearnFrom({
   course,
   chapters,
@@ -60,7 +60,7 @@ export function LearnFrom({
   );
   if (!lessons.size) return null;
   return (
-    <p className="border-line flex flex-wrap items-start gap-x-4 gap-y-1 border-t pt-4 text-base">
+    <div className="bg-page border-line -mx-4 -mb-4 flex flex-wrap items-start gap-x-4 gap-y-1 rounded-b-xl border-t px-4 py-3 text-base sm:-mx-5 sm:-mb-5 sm:px-5">
       <span className="text-muted-foreground">
         {lessons.size === 1 ? "Lesson on this topic" : "Lessons on this"}
       </span>
@@ -74,6 +74,6 @@ export function LearnFrom({
           {lesson.title}
         </Link>
       ))}
-    </p>
+    </div>
   );
 }

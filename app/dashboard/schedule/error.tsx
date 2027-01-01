@@ -16,13 +16,15 @@ export default function ScheduleError({
   }, [error]);
 
   return (
-    <div role="alert" className="px-4.5 lg:px-7.5">
-      <EmptyNote
-        title="The schedule did not load"
-        action={<Button onClick={reset}>Try again</Button>}
-      >
-        Your saved data is safe. Try again in a moment.
-      </EmptyNote>
+    <div role="alert" className="px-4.5 py-6 lg:px-7.5">
+      <div className="sheet">
+        <EmptyNote
+          title="The schedule did not load"
+          action={<Button onClick={reset}>Try again</Button>}
+        >
+          Your saved data is safe. Try again in a moment.
+        </EmptyNote>
+      </div>
     </div>
   );
 }

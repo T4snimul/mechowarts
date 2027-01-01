@@ -5,7 +5,6 @@ import { openSales } from "@/lib/notes/buyers";
 import { getScheduleAccess } from "@/lib/schedule/access";
 import Users from "./users";
 import PageHeader from "@/components/shared/page-header";
-import AdminPanel from "@/components/admin/admin-panel";
 import {
   getCurrentLevels,
   getEmptySeries,
@@ -40,19 +39,21 @@ export default async function RollAccessPage() {
   const administrator =
     users.find((user) => user.google && isAdminRoll(user.roll))?.roll ?? null;
   return (
-    <div className="mx-auto flex max-w-[90rem] flex-col gap-8">
+    <div className="stack mx-auto max-w-[90rem]">
       <PageHeader
         title={
           pending
             ? pending +
               (pending === 1 ? " student is" : " students are") +
-              " waiting for approval"
+              " waiting"
             : "Users"
         }
         detail={
-          access.isAdmin
-            ? "Approve accounts, choose representatives, and set the semester of a student who took a re-add."
-            : "Approve the accounts of your series."
+          pending
+            ? "Check each name and roll against the student ID first."
+            : access.isAdmin
+              ? "Approve accounts, choose representatives, and set the semester of a student who took a re-add."
+              : "Approve the accounts of your series."
         }
       />
       <Users
@@ -66,17 +67,9 @@ export default async function RollAccessPage() {
         incomplete={incomplete}
         admin={access.isAdmin}
         me={me}
-      >
-        {access.isAdmin && (
-          <AdminPanel
-            series={access.configuredSeriesCodes}
-            empty={empty}
-            graduated={access.graduatedSeries}
-            roles={roles}
-            users={users}
-          />
-        )}
-      </Users>
+        empty={empty}
+        graduated={access.graduatedSeries}
+      />
     </div>
   );
 }

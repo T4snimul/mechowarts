@@ -2,12 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
+import { Dialog } from "radix-ui";
 import { FileUp, Plus, Search } from "lucide-react";
+import Block from "@/components/shared/block";
 import Choice from "@/components/shared/choice";
+import CoursePart from "@/components/shared/course-part";
 import EmptyNote from "@/components/shared/empty-note";
 import FilterPills from "@/components/shared/filter-pills";
 import PageHeader from "@/components/shared/page-header";
+import { useAskFirst } from "@/components/shared/use-ask-first";
 import FormSheet from "@/components/questions/form-sheet";
 import QuestionForm, { type Topic } from "@/components/questions/question-form";
 import QuestionText from "@/components/questions/question-text";
@@ -26,8 +30,9 @@ import type {
   QuestionView,
 } from "@/lib/questions/manage";
 import { askedWhere, gist, manageHref, reasons } from "@/lib/questions/marking";
-import { counted } from "@/lib/schedule/names";
+import { counted, listed } from "@/lib/schedule/names";
 import { cn } from "@/lib/utils";
+import { useWide } from "../use-wide";
 import ImportQuestions from "./import";
 import QuestionPanel from "./question-panel";
 
@@ -57,7 +62,11 @@ const empty: Record<BankList, { title: string; text: string }> = {
   },
 };
 
-function title(ready: number) {
+function title(ready: number, reported: number) {
+  if (reported)
+    return reported === 1
+      ? "1 question was reported"
+      : `${reported} questions were reported`;
   if (!ready) return "No questions for this course yet";
   return ready === 1 ? "1 question is ready" : `${ready} questions are ready`;
 }
@@ -112,33 +121,70 @@ export default function QuestionBank({
   const clear = { topic: undefined, kind: undefined, q: undefined };
   // It can leave the list while it is open, and what was typed has to stay.
   const index = questions.findIndex(({ id }) => id === open?.id);
-  const question = open && (questions[index] ?? open);
+  const wide = useWide();
+  // With room for it, a question is always open beside the list.
+  const question =
+    (open && (questions[index] ?? open)) ||
+    (wide ? (questions[0] ?? null) : null);
+  const at = questions.findIndex(({ id }) => id === question?.id);
+  /** Goes up to show the same question from its start again. */
+  const [round, setRound] = useState(0);
+  const wanted = useRef<QuestionView | null>(null);
+  const turnTo = (next: QuestionView | null) => {
+    setOpen(next);
+    setRound((n) => n + 1);
+  };
+  const ask = useAskFirst(
+    wide,
+    () => turnTo(wanted.current),
+    `${question?.id} ${round}`,
+  );
+  const leaveFor = (next: QuestionView | null) => {
+    wanted.current = next;
+    ask.onOpenChange(false);
+  };
+  const here = reported.find(({ code }) => code === course)?.count ?? 0;
+  const name = courses.find(({ code }) => code === course)?.title ?? course;
   const all = reported.reduce((sum, { count }) => sum + count, 0);
   const levels = new Map(courses.map(({ code, level }) => [code, level]));
 
   return (
-    <div className="page-width flex flex-col gap-8">
-      <Choice
-        label="Course"
-        value={course}
-        onChange={(code) => show({ course: code, state: undefined, ...clear })}
-        options={courses.map(
-          ({ code, title }) => [code, code + " · " + title] as const,
-        )}
-        group={(code) => "Semester " + levels.get(code)}
-        className="max-w-full self-start"
-      />
+    <div className="stack page-width">
       <PageHeader
-        title={title(ready)}
-        detail="Students practise on every question that isn’t retired. They report mistakes and fix them together."
+        title={title(ready, here)}
+        detail={
+          here
+            ? `Students can still practise on all ${counted(ready, "question")} of ${name}.`
+            : "Students practise on every question that isn’t retired. They report mistakes and fix them together."
+        }
         actions={
-          <div className="flex flex-wrap gap-2" data-guide="add-questions">
-            <Button variant="outline" onClick={() => setAdding("many")}>
-              <FileUp aria-hidden /> Import
-            </Button>
-            <Button onClick={() => setAdding("one")}>
-              <Plus aria-hidden /> Add a question
-            </Button>
+          <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+            <div className="flex min-w-0 items-center gap-2 max-sm:w-full">
+              <CoursePart code={course} size="sm" />
+              <Choice
+                label="Course"
+                value={course}
+                onChange={(code) =>
+                  show({ course: code, state: undefined, ...clear })
+                }
+                options={courses.map(
+                  ({ code, title }) => [code, code + " · " + title] as const,
+                )}
+                group={(code) => "Semester " + levels.get(code)}
+                className="max-w-full min-w-0 max-sm:flex-1 sm:max-w-72"
+              />
+            </div>
+            <div className="flex flex-wrap gap-2" data-guide="add-questions">
+              <Button variant="outline" onClick={() => setAdding("many")}>
+                <FileUp aria-hidden /> Import
+              </Button>
+              <Button
+                variant={here ? "outline" : "default"}
+                onClick={() => setAdding("one")}
+              >
+                <Plus aria-hidden /> Add a question
+              </Button>
+            </div>
           </div>
         }
       />
@@ -161,7 +207,7 @@ export default function QuestionBank({
           ))}
         </p>
       )}
-      <div data-guide="questions" className="flex flex-col gap-4">
+      <div data-guide="questions" className="stack">
         <FilterPills
           label="Show"
           value={list}
@@ -226,98 +272,132 @@ export default function QuestionBank({
           />
         </div>
         {questions.length ? (
-          <>
-            <ul
-              aria-busy={loading}
-              className={cn(
-                "border-line divide-line divide-y border-y",
-                loading && "opacity-60",
-              )}
-            >
-              {questions.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => setOpen(item)}
-                    className="hover:bg-muted flex w-full flex-col gap-1 px-2 py-3 text-left"
-                  >
-                    <span className="line-clamp-2 w-full text-base wrap-anywhere [&_.katex-display]:my-0! [&_.katex-display>.katex]:text-left!">
-                      {gist(item.body).length ? (
-                        <QuestionText pieces={gist(item.body)} />
-                      ) : (
-                        "A picture or a table"
-                      )}
-                    </span>
-                    <span className="text-muted-foreground text-sm wrap-anywhere">
-                      {about(
-                        item,
-                        item.askedIn.length
-                          ? ["asked in " + item.askedIn.toReversed().join(", ")]
-                          : [],
-                      )}
-                    </span>
-                    {!!item.reports.length && (
-                      <span className="text-destructive text-sm">
-                        Reported:{" "}
-                        {[
-                          ...new Set(
-                            item.reports.map(({ reason }) => reasons[reason]),
-                          ),
-                        ].join(", ")}
-                      </span>
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {count[list] > questions.length && (
-              <Button
-                variant="outline"
-                className="self-start"
-                disabled={loading}
-                onClick={() => show({ most: questions.length + 60 })}
-              >
-                Show more
-              </Button>
+          <div
+            className={cn(
+              "grid items-start gap-4.5",
+              wide && "grid-cols-[minmax(0,22rem)_minmax(0,1fr)]",
             )}
-          </>
-        ) : topic || kind || text ? (
-          <EmptyNote
-            title="Nothing found in this list"
-            action={
-              <Button variant="outline" onClick={() => show(clear)}>
-                Show all questions
-              </Button>
-            }
           >
-            Look in the other lists above, or clear the search and the filters.
-          </EmptyNote>
+            <Block aria-label="Questions" className="p-2!">
+              <ul
+                aria-busy={loading}
+                className={cn("divide-line divide-y", loading && "opacity-60")}
+              >
+                {questions.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      aria-current={wide && item.id === question?.id}
+                      onClick={() => (wide ? leaveFor(item) : setOpen(item))}
+                      className={cn(
+                        "flex w-full flex-col gap-1 rounded-sm p-3 text-left",
+                        wide && item.id === question?.id
+                          ? "bg-selected"
+                          : "hover:bg-muted",
+                      )}
+                    >
+                      {!!item.reports.length && (
+                        <span className="text-ink text-base font-semibold">
+                          {[
+                            ...new Set(
+                              item.reports.map(({ reason }) => reasons[reason]),
+                            ),
+                          ].join(", ")}
+                        </span>
+                      )}
+                      <span className="text-ink line-clamp-2 w-full text-base font-normal wrap-anywhere [&_.katex-display]:my-0! [&_.katex-display>.katex]:text-left!">
+                        {gist(item.body).length ? (
+                          <QuestionText pieces={gist(item.body)} />
+                        ) : (
+                          "A picture or a table"
+                        )}
+                      </span>
+                      <span className="text-muted-foreground text-sm font-normal wrap-anywhere">
+                        {item.reports.length
+                          ? "Reported by " +
+                            listed([
+                              ...new Set(
+                                item.reports.map(({ by, mine }) =>
+                                  mine ? "you" : by,
+                                ),
+                              ),
+                            ])
+                          : about(
+                              item,
+                              item.askedIn.length
+                                ? [
+                                    "asked in " +
+                                      item.askedIn.toReversed().join(", "),
+                                  ]
+                                : [],
+                            )}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {count[list] > questions.length && (
+                <Button
+                  variant="outline"
+                  className="m-2"
+                  disabled={loading}
+                  onClick={() => show({ most: questions.length + 60 })}
+                >
+                  Show more
+                </Button>
+              )}
+            </Block>
+            {wide && question && (
+              // The same panel as on a phone, only without covering the page.
+              <Dialog.Root
+                open
+                modal={false}
+                onOpenChange={() => leaveFor(question)}
+              >
+                <Dialog.Content
+                  className="sheet flex flex-col p-0! text-sm outline-none"
+                  onOpenAutoFocus={(event) => event.preventDefault()}
+                  onInteractOutside={(event) => event.preventDefault()}
+                  onEscapeKeyDown={(event) => event.preventDefault()}
+                  onChange={ask.onChange}
+                >
+                  {panel(question)}
+                  {ask.question}
+                </Dialog.Content>
+              </Dialog.Root>
+            )}
+          </div>
+        ) : topic || kind || text ? (
+          <Block>
+            <EmptyNote
+              title="Nothing found in this list"
+              action={
+                <Button variant="outline" onClick={() => show(clear)}>
+                  Show all questions
+                </Button>
+              }
+            >
+              Look in the other lists above, or clear the search and the
+              filters.
+            </EmptyNote>
+          </Block>
         ) : (
-          <EmptyNote title={empty[list].title}>{empty[list].text}</EmptyNote>
+          <Block>
+            <EmptyNote title={empty[list].title}>{empty[list].text}</EmptyNote>
+          </Block>
         )}
       </div>
 
-      <FormSheet
-        open={!!question}
-        onOpenChange={() => setOpen(null)}
-        about={question?.id}
-        className="sm:max-w-xl"
-      >
-        {question && (
-          <QuestionPanel
-            key={question.id}
-            question={question}
-            course={course}
-            topics={topics}
-            about={about(question, askedWhere(question))}
-            // Checking many in a row is common, so the next one opens.
-            onDone={() =>
-              setOpen(index < 0 ? null : (questions[index + 1] ?? null))
-            }
-            onClose={() => setOpen(null)}
-          />
-        )}
-      </FormSheet>
+      {!wide && (
+        <FormSheet
+          open={!!question}
+          onOpenChange={() => setOpen(null)}
+          about={question?.id}
+          className="sm:max-w-xl"
+        >
+          {question && panel(question)}
+        </FormSheet>
+      )}
       <FormSheet
         open={!!adding}
         onOpenChange={() => setAdding(null)}
@@ -360,4 +440,19 @@ export default function QuestionBank({
       </FormSheet>
     </div>
   );
+
+  function panel(question: QuestionView) {
+    return (
+      <QuestionPanel
+        key={question.id + round}
+        question={question}
+        course={course}
+        topics={topics}
+        about={about(question, askedWhere(question))}
+        // Checking many in a row is common, so the next one opens.
+        onDone={() => turnTo(at < 0 ? null : (questions[at + 1] ?? null))}
+        onClose={() => turnTo(null)}
+      />
+    );
+  }
 }

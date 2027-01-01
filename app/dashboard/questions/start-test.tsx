@@ -90,8 +90,8 @@ export default function StartTest({
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="outline" data-guide="take-test" className={className}>
-          <Timer aria-hidden /> Take a test
+        <Button data-guide="take-test" className={className}>
+          <Timer aria-hidden /> Start a test
         </Button>
       </SheetTrigger>
       <SheetContent className="overflow-y-auto sm:max-w-lg">

@@ -98,7 +98,7 @@ function PageSheet({
   }, [id, near, page, failed]);
 
   return (
-    <li className="border-line relative overflow-hidden rounded-lg border bg-white">
+    <li className="border-line relative overflow-hidden rounded-xl border bg-white">
       <canvas
         ref={canvas}
         role="img"

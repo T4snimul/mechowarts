@@ -57,7 +57,10 @@ export default function Cover({
 
   return (
     <header
-      className={cn(css.cover, "relative isolate overflow-hidden rounded-xl")}
+      className={cn(
+        css.cover,
+        "relative isolate -mx-4.5 overflow-hidden first:-mt-6 lg:-mx-7.5",
+      )}
       style={{ backgroundImage: `url("${slides[0].blur}")` }}
     >
       <div aria-hidden>
@@ -94,7 +97,7 @@ export default function Cover({
           {paused ? <Play aria-hidden /> : <Pause aria-hidden />}
         </Button>
       )}
-      <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 p-5 text-white lg:p-8">
+      <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 px-4.5 py-5 text-white lg:px-7.5 lg:py-8">
         <div>
           <h1 className={css.name}>{name}</h1>
           <p className="mt-2 text-base text-white/85 tabular-nums">{detail}</p>

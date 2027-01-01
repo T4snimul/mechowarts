@@ -36,7 +36,7 @@ export default function CourseTest({
   return (
     <section
       aria-label="Next class test"
-      className="bg-warning-surface flex flex-col rounded-lg px-4 py-2"
+      className="bg-warning-surface flex flex-col rounded-xl px-4 py-2 sm:px-5"
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <h2 className="text-section">

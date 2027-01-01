@@ -1,13 +1,21 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Check, Palette, Sparkles, Vote, type LucideIcon } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Flag,
+  Palette,
+  Sparkles,
+  Vote,
+  type LucideIcon,
+} from "lucide-react";
+import PersonAvatar from "@/components/schedule/teacher-avatar";
 import { badgeIcons } from "@/components/shared/badge-icons";
-import FoldSection, { FoldAll } from "@/components/shared/fold";
-import { ListSection } from "@/components/shared/list-row";
+import Bench from "@/components/shared/bench";
+import Block from "@/components/shared/block";
 import PageHeader from "@/components/shared/page-header";
-import ProgressTrack from "@/components/shared/progress-track";
+import Tag from "@/components/shared/tag";
 import { Skeleton } from "@/components/ui/skeleton";
-import { progressWords } from "@/lib/donations/ask";
 import {
   loadDonations,
   loadDonationWork,
@@ -28,6 +36,7 @@ import { formatShortDate, todayInDhaka } from "@/lib/schedule/dates";
 import { counted, listed } from "@/lib/schedule/names";
 import { siteUrl } from "@/lib/site";
 import { requireStudent } from "@/lib/student-session";
+import { cn } from "@/lib/utils";
 import AdminWork from "./admin-work";
 import { Donate, Vote as VoteButton, Withdraw } from "./donate-tools";
 import Meters from "./meters";
@@ -46,180 +55,170 @@ export default async function DonatePage() {
   const next = nextUpgrade(data.votes, paid);
   const people = data.donors.length + data.unnamed;
   return (
-    <div className="page-width flex flex-col gap-10">
-      <div className="flex flex-col gap-4">
-        <PageHeader
-          title={headline(data, next)}
-          detail="Mechowarts runs on four free plans, and each has a limit. Donations pay for the next step, and everyone who gave votes on which one comes first."
-          actions={data.number && <Donate number={data.number} />}
-        />
-        {next && data.left > 0 && (
-          <div className="max-w-prose">
-            <ProgressTrack
-              plain
-              done={Math.min(data.left, next.cost)}
-              total={next.cost}
-            />
-          </div>
-        )}
-        <p className="text-base tabular-nums">
-          <strong>{taka(data.given)}</strong> donated so far
-          {people > 0 && ` by ${counted(people, "person", "people")}`}
-          {data.given > data.left &&
-            `, and ${taka(data.given - data.left)} spent on upgrades`}
-          .
-        </p>
-        {!data.number && (
-          <p className="text-muted-foreground text-base">
-            Donations are not open yet.
+    <div className="stack page-width">
+      <PageHeader
+        title={headline(data, next)}
+        detail="Mechowarts runs on four free plans, and each has a limit. Donations pay for the next step, and everyone who gave votes on which one comes first."
+      />
+      <Bench>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <p className="text-base tabular-nums">
+            <strong className="text-title text-ink">{taka(data.given)}</strong>{" "}
+            donated so far
+            {people > 0 && ` by ${counted(people, "person", "people")}`}
+            {data.given > data.left &&
+              `, and ${taka(data.given - data.left)} spent on upgrades`}
           </p>
-        )}
-      </div>
-
-      {!!data.own.length && (
-        <Own rows={data.own} autoVerify={data.autoVerify} />
-      )}
-
-      <FoldSection
-        name="donate-perks"
-        title={data.perks ? "Yours, with our thanks" : "What you get"}
-      >
-        <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
-          {perks.map(({ icon: Icon, name, text, own }) => (
-            <li key={name} className="flex gap-3">
-              <Icon
-                aria-hidden
-                className="text-muted-foreground mt-0.5 size-5 shrink-0"
-              />
-              <div className="grid content-start gap-1">
-                <h3 className="text-base font-semibold">{name}</h3>
-                <p className="text-muted-foreground text-base">{text}</p>
-                {data.perks && own && (
-                  <Link
-                    href={own.href}
-                    className="text-action text-base underline max-lg:py-2.5"
-                  >
-                    {own.label}
-                  </Link>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </FoldSection>
-
-      <section aria-labelledby="services" className="grid gap-3">
-        <div className="grid gap-1" data-guide="services">
-          <div className="flex items-center justify-between gap-4">
-            <h2 id="services" className="text-section">
-              What the app runs on
-            </h2>
-            <FoldAll names={services.map(serviceFold)} />
-          </div>
-          <p className="text-muted-foreground max-w-prose text-base">
-            All of it together would cost about {taka(all("month"))} a month and{" "}
-            {taka(all("year"))} a year.{" "}
-            {data.perks
-              ? "You have one vote, and can change it at any time."
-              : "Any donation gives you one vote for what comes first."}
-          </p>
+          {data.number ? (
+            <Donate number={data.number} />
+          ) : (
+            <p className="text-muted-foreground text-base">
+              Donations are not open yet.
+            </p>
+          )}
         </div>
-        <ul className="border-line divide-line divide-y border-y">
-          {services.map((service) => (
-            <li key={service.id} className="py-2">
-              <FoldSection
-                name={serviceFold(service)}
-                title={service.name}
-                look="part"
-                className="grid gap-x-12 gap-y-6 pt-0 pb-4 lg:grid-cols-2"
-              >
-                <div className="flex flex-col gap-4">
-                  <p className="text-muted-foreground text-base">
-                    {service.does}
-                  </p>
+        <Steps data={data} paid={paid} />
+      </Bench>
+
+      <div className="rail">
+        <div className="stack">
+          <Block title="How full is each service?" guide="services">
+            <ul className="border-line divide-line divide-y border-t">
+              {services.map(({ id, name, does, full, period }) => (
+                <li
+                  key={id}
+                  className="grid gap-x-8 gap-y-3 py-4 md:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]"
+                >
+                  <div className="grid content-start gap-1">
+                    <h3 className="text-ink text-base font-semibold">{name}</h3>
+                    <p className="text-muted-foreground text-base">{does}</p>
+                    <p className="text-muted-foreground text-sm">{full}</p>
+                  </div>
                   <Suspense fallback={<Skeleton className="h-16 w-full" />}>
-                    <Meters
-                      usage={loadUsage(service.id)}
-                      period={service.period}
-                    />
+                    <Meters usage={loadUsage(id)} period={period} />
                   </Suspense>
-                  <p className="text-base">{service.full}</p>
-                </div>
-                <ul className="grid content-start gap-6">
-                  {upgrades
-                    .filter((upgrade) => upgrade.service === service.id)
-                    .map((upgrade) => (
-                      <UpgradeItem
-                        key={upgrade.id}
-                        upgrade={upgrade}
-                        data={data}
-                        first={upgrade === next && !!data.votes[upgrade.id]}
-                        paid={paid.includes(upgrade.id)}
-                      />
-                    ))}
-                </ul>
-              </FoldSection>
-            </li>
-          ))}
-        </ul>
-        <p className="text-muted-foreground max-w-prose text-sm">
-          Prices are rounded, from {PRICES_FROM}, on the pages of{" "}
-          {services.map(({ id, name, pricing }, i) => (
-            <span key={id}>
-              {i > 0 && (i === services.length - 1 ? " and " : ", ")}
-              <a
-                href={pricing}
-                target="_blank"
-                rel="noreferrer"
-                className="text-primary underline"
-              >
-                {name}
-              </a>
-            </span>
-          ))}
-          .
-        </p>
-      </section>
-
-      {!!data.costs.length && (
-        <ListSection title="Where the money went" fold="donate-costs">
-          {data.costs.map(({ id, upgrade, amount, createdAt }) => (
-            <li
-              key={id}
-              className="flex justify-between gap-4 py-4 text-base lg:px-2"
-            >
-              <span>
-                {upgradeOf(upgrade)?.name ?? "Another service"}
-                <span className="text-muted-foreground block text-sm">
-                  {formatShortDate(todayInDhaka(createdAt))}
+                </li>
+              ))}
+            </ul>
+            <p className="border-line text-muted-foreground border-t pt-4 text-sm">
+              Prices are rounded, from {PRICES_FROM}, on the pages of{" "}
+              {services.map(({ id, name, pricing }, i) => (
+                <span key={id}>
+                  {i > 0 && (i === services.length - 1 ? " and " : ", ")}
+                  <a
+                    href={pricing}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-action underline"
+                  >
+                    {name}
+                  </a>
                 </span>
-              </span>
-              <span className="tabular-nums">{taka(amount)}</span>
-            </li>
-          ))}
-        </ListSection>
-      )}
-
-      {people > 0 && (
-        <FoldSection
-          name="donate-donors"
-          title="Thank you"
-          note={counted(people, "person", "people")}
-        >
-          <p className="max-w-prose text-base wrap-anywhere">
-            {listed([
-              ...data.donors,
-              ...(data.unnamed
-                ? [
-                    counted(data.unnamed, "person", "people") +
-                      " who gave without a name",
-                  ]
-                : []),
-            ])}
-            .
-          </p>
-        </FoldSection>
-      )}
+              ))}
+              .
+            </p>
+          </Block>
+          {!!data.own.length && (
+            <Own rows={data.own} autoVerify={data.autoVerify} />
+          )}
+          {!!data.costs.length && (
+            <Block title="Where the money went">
+              <ul className="divide-line divide-y">
+                {data.costs.map(({ id, upgrade, amount, createdAt }) => (
+                  <li
+                    key={id}
+                    className="flex justify-between gap-4 py-3 text-base"
+                  >
+                    <span>
+                      {upgradeOf(upgrade)?.name ?? "Another service"}
+                      <span className="text-muted-foreground block text-sm">
+                        {formatShortDate(todayInDhaka(createdAt))}
+                      </span>
+                    </span>
+                    <span className="tabular-nums">{taka(amount)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Block>
+          )}
+        </div>
+        <div className="stack">
+          <Block title="What should come first?">
+            <p className="text-muted-foreground text-sm">
+              {data.perks
+                ? "You have one vote, and can change it at any time."
+                : "Any donation gives you one vote."}{" "}
+              All of it together would cost about {taka(all("month"))} a month
+              and {taka(all("year"))} a year.
+            </p>
+            <ul className="divide-line divide-y">
+              {upgrades
+                .toSorted(
+                  (a, b) => (data.votes[b.id] ?? 0) - (data.votes[a.id] ?? 0),
+                )
+                .map((upgrade) => (
+                  <UpgradeItem
+                    key={upgrade.id}
+                    upgrade={upgrade}
+                    data={data}
+                    paid={paid.includes(upgrade.id)}
+                  />
+                ))}
+            </ul>
+          </Block>
+          <Block title={data.perks ? "Yours, with our thanks" : "What you get"}>
+            <ul className="grid gap-4">
+              {perks.map(({ icon: Icon, name, text, own }) => (
+                <li key={name} className="flex gap-3">
+                  <Icon
+                    aria-hidden
+                    className="text-muted-foreground mt-0.5 size-5 shrink-0"
+                  />
+                  <div className="grid content-start">
+                    <h3 className="text-base font-semibold">{name}</h3>
+                    <p className="text-muted-foreground text-sm">{text}</p>
+                    {data.perks && own && (
+                      <Link
+                        href={own.href}
+                        className="text-action text-sm underline max-lg:py-3"
+                      >
+                        {own.label}
+                      </Link>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Block>
+          {people > 0 && (
+            <Block title="Thank you" aside={people}>
+              <ul className="grid gap-3">
+                {data.donors.slice(0, FACES).map((name, i) => (
+                  <li key={i} className="flex items-center gap-3 text-base">
+                    <PersonAvatar name={name} />
+                    <span className="min-w-0 wrap-anywhere">{name}</span>
+                  </li>
+                ))}
+              </ul>
+              {people > Math.min(FACES, data.donors.length) && (
+                <p className="text-muted-foreground mt-3 text-base wrap-anywhere">
+                  {data.donors.length > 0 && "And "}
+                  {listed([
+                    ...data.donors.slice(FACES),
+                    ...(data.unnamed
+                      ? [
+                          counted(data.unnamed, "person", "people") +
+                            " who gave without a name",
+                        ]
+                      : []),
+                  ])}
+                  .
+                </p>
+              )}
+            </Block>
+          )}
+        </div>
+      </div>
 
       {work && (
         <AdminWork
@@ -239,7 +238,67 @@ export default async function DonatePage() {
   );
 }
 
-const serviceFold = ({ id }: (typeof services)[number]) => "donate-" + id;
+/** So many donors have a line of their own. */
+const FACES = 6;
+
+/** The next upgrades on one line, filled as far as the money goes. */
+function Steps({ data, paid }: { data: Donations; paid: string[] }) {
+  const steps = upgrades
+    .filter(({ id }) => !paid.includes(id))
+    .toSorted((a, b) => (data.votes[b.id] ?? 0) - (data.votes[a.id] ?? 0))
+    .slice(0, 3);
+  // What is there when it is the turn of each one.
+  const before = steps.map((_, i) =>
+    steps.slice(0, i).reduce((sum, { cost }) => sum + cost, 0),
+  );
+  if (!steps.length) return null;
+  return (
+    <ol className="mt-7 grid gap-y-5 @2xl:grid-cols-3">
+      {steps.map(({ id, name, cost, every }, i) => {
+        const there = Math.min(cost, Math.max(0, data.left - before[i]));
+        const full = there >= cost;
+        return (
+          <li key={id} className="grid content-start gap-3">
+            <span aria-hidden className="relative flex items-center">
+              <span className="bg-steel h-3 flex-1 overflow-hidden">
+                <span
+                  className="bg-earned block h-full"
+                  style={{ width: (there * 100) / cost + "%" }}
+                />
+              </span>
+              <span
+                className={cn(
+                  "-ml-px grid size-8 shrink-0 place-items-center rounded-full border-[1.5px]",
+                  full
+                    ? "border-earned bg-earned text-on-action"
+                    : i
+                      ? "border-dash"
+                      : "border-earned text-ink",
+                )}
+              >
+                {full ? (
+                  <Check className="size-4" />
+                ) : (
+                  !i && <Flag className="size-4" />
+                )}
+              </span>
+            </span>
+            <span className="@2xl:pl-4 @2xl:text-right">
+              <span className="text-ink block text-base font-semibold">
+                {name}
+              </span>
+              <span className="text-muted-foreground block text-sm tabular-nums">
+                {i || !there
+                  ? `About ${taka(cost)} a ${every}`
+                  : `${there.toLocaleString("en")} of ${taka(cost)}`}
+              </span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 /** What a donor gets. The links are for whoever has it. */
 const perks: {
@@ -251,7 +310,7 @@ const perks: {
   {
     icon: Vote,
     name: "A vote",
-    text: "Say which upgrade below comes first.",
+    text: "Say which upgrade comes first.",
   },
   {
     icon: badgeIcons.supporter,
@@ -277,53 +336,55 @@ function headline({ given, left }: Donations, next: Upgrade | undefined) {
   if (!next) return "Everything is paid for";
   if (!given) return "Help keep Mechowarts running";
   if (left >= next.cost) return `There is enough for ${next.goal}`;
-  return progressWords({ ...next, left: Math.max(0, left) });
+  return `${taka(next.cost - Math.max(0, left))} to ${next.goal}`;
 }
 
+/** An upgrade with its votes. What it gives opens below it. */
 function UpgradeItem({
   upgrade: { id, name, cost, every, gets, note },
   data,
-  first,
   paid,
 }: {
   upgrade: Upgrade;
   data: Donations;
-  first: boolean;
   paid: boolean;
 }) {
   const votes = data.votes[id] ?? 0;
   return (
-    <li className="flex flex-col gap-3">
-      <div>
-        <h4 className="text-base font-semibold">{name}</h4>
-        <p className="text-base tabular-nums">
-          About {taka(cost)} a {every}
-        </p>
-      </div>
-      <ul className="grid gap-1.5">
-        {gets.map((get) => (
-          <li key={get} className="flex gap-2 text-base">
-            <Check aria-hidden className="mt-1 size-4 shrink-0" />
-            {get}
-          </li>
-        ))}
-      </ul>
-      {note && <p className="text-muted-foreground text-sm">{note}</p>}
-      <div className="flex flex-wrap items-center gap-3">
-        {paid ? (
-          <p className="text-base font-semibold">Paid for by donations</p>
-        ) : (
-          <>
-            {data.perks && (
-              <VoteButton upgrade={id} name={name} mine={data.vote === id} />
-            )}
-            <p className="text-muted-foreground text-base tabular-nums">
-              {votes ? counted(votes, "vote") : "No votes yet"}
-              {first && ", comes first"}
-            </p>
-          </>
+    <li className="py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-1 basis-36">
+          <h3 className="text-ink text-base font-semibold">{name}</h3>
+          <p className="text-muted-foreground text-sm tabular-nums">
+            {paid
+              ? "Paid for by donations"
+              : votes
+                ? counted(votes, "vote")
+                : "No votes yet"}
+          </p>
+        </div>
+        {!paid && data.perks && (
+          <VoteButton upgrade={id} name={name} mine={data.vote === id} />
         )}
       </div>
+      <details className="group/more">
+        <summary className="text-muted-foreground hover:text-ink flex w-fit cursor-pointer list-none items-center gap-1 py-1 text-sm max-lg:min-h-11 [&::-webkit-details-marker]:hidden">
+          About {taka(cost)} a {every}
+          <ChevronDown
+            aria-hidden
+            className="size-4 transition-transform group-open/more:rotate-180"
+          />
+        </summary>
+        <ul className="grid gap-1.5 pt-1">
+          {gets.map((get) => (
+            <li key={get} className="flex gap-2 text-sm">
+              <Check aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {get}
+            </li>
+          ))}
+        </ul>
+        {note && <p className="text-muted-foreground mt-2 text-sm">{note}</p>}
+      </details>
     </li>
   );
 }
@@ -342,35 +403,33 @@ function Own({
   autoVerify: boolean;
 }) {
   const states = {
-    waiting: autoVerify ? "Being checked" : "Waiting for approval",
-    verified: "Arrived",
-    refused: "Not found",
-  };
+    waiting: ["plain", autoVerify ? "Being checked" : "Waiting for approval"],
+    verified: ["on", "Arrived"],
+    refused: ["danger", "Not found"],
+  } as const;
   return (
-    <ListSection
-      title="Your donations"
-      fold="donate-own"
-      note={counted(rows.length, "donation")}
-    >
-      {rows.map(({ id, amount, trxId, state, at }) => (
-        <li
-          key={id}
-          className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 lg:px-2"
-        >
-          <div className="min-w-0 flex-1 basis-56">
-            <p className="text-base font-semibold tabular-nums">
-              {taka(amount)}
-            </p>
-            <p className="text-muted-foreground text-sm">
-              {trxId}, {formatShortDate(todayInDhaka(at))}
-              {state === "refused" &&
-                ". Check the transaction ID and send it again."}
-            </p>
-          </div>
-          <p className="text-base">{states[state]}</p>
-          {state === "waiting" && <Withdraw id={id} />}
-        </li>
-      ))}
-    </ListSection>
+    <Block title="Your donations">
+      <ul className="divide-line divide-y">
+        {rows.map(({ id, amount, trxId, state, at }) => (
+          <li
+            key={id}
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"
+          >
+            <div className="min-w-0 flex-1 basis-44">
+              <p className="text-base font-semibold tabular-nums">
+                {taka(amount)}
+              </p>
+              <p className="text-muted-foreground text-sm">
+                {trxId}, {formatShortDate(todayInDhaka(at))}
+                {state === "refused" &&
+                  ". Check the transaction ID and send it again."}
+              </p>
+            </div>
+            <Tag tone={states[state][0]}>{states[state][1]}</Tag>
+            {state === "waiting" && <Withdraw id={id} />}
+          </li>
+        ))}
+      </ul>
+    </Block>
   );
 }

@@ -8,10 +8,11 @@ import {
   Lightbulb,
   LogOut,
   Moon,
+  Sun,
   UserRoundCog,
 } from "lucide-react";
 import { setGuides, useGuides } from "@/components/guide/store";
-import FoldSection from "@/components/shared/fold";
+import Block from "@/components/shared/block";
 import { Switch } from "@/components/ui/switch";
 import { useHydrated } from "@/lib/use-hydrated";
 import type { CalendarSetting } from "@/lib/google-calendar/data";
@@ -56,93 +57,114 @@ export default function ProfileSettings({
   const guides = useGuides();
   const clerk = useClerk();
   return (
-    <FoldSection
-      name="profile-settings"
-      title="Settings"
-      guide="settings"
-      aside={
-        editing !== undefined && (
-          <EditingShield editing={editing} toggleEditing={toggleEditing} />
-        )
-      }
-    >
-      <ul className="border-line divide-line divide-y border-y">
-        <li>
-          <label className={row + " cursor-pointer"}>
-            <Moon aria-hidden />
-            <span className="flex-1">Dark mode</span>
-            <Switch
-              checked={hydrated && resolvedTheme === "dark"}
-              onCheckedChange={(dark) => setTheme(dark ? "dark" : "light")}
-            />
-          </label>
-        </li>
-        {colours && (
-          <li id="colours" className="scroll-mt-24">
-            <ColourChoice {...colours} />
-          </li>
-        )}
-        <li>
-          <label className={row + " cursor-pointer"}>
-            <Lightbulb aria-hidden />
-            <span className="flex-1 py-2">
-              Page guides
-              <span className="text-muted-foreground block text-sm">
-                At most one a day. Turn on again to see them all
-              </span>
-            </span>
-            <Switch
-              checked={hydrated && !guides.off}
-              onCheckedChange={setGuides}
-            />
-          </label>
-        </li>
-        {calendar && (
-          <li id="google-calendar" className="scroll-mt-24">
-            <CalendarAddress setting={calendar} className={row + " group"} />
-          </li>
-        )}
-        {google && (
-          <li>
-            <button
-              type="button"
-              className={row + " group"}
-              onClick={() => clerk.openUserProfile()}
+    <>
+      <Block title="Look">
+        <div
+          role="radiogroup"
+          aria-label="Look"
+          className="grid grid-cols-2 gap-2"
+        >
+          {(
+            [
+              ["light", "Light", Sun],
+              ["dark", "Dark", Moon],
+            ] as const
+          ).map(([value, label, Icon]) => (
+            <label
+              key={value}
+              className="border-line has-checked:border-action has-checked:text-action has-checked:bg-selected has-focus-visible:outline-ring flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border text-base has-checked:font-semibold has-focus-visible:outline-2"
             >
-              <UserRoundCog aria-hidden />
-              <span className="flex-1 group-hover:underline">
-                Google account
+              <input
+                type="radio"
+                name="look"
+                value={value}
+                checked={
+                  hydrated && (resolvedTheme === "dark") === (value === "dark")
+                }
+                onChange={() => setTheme(value)}
+                className="sr-only"
+              />
+              <Icon aria-hidden className="size-5" />
+              {label}
+            </label>
+          ))}
+        </div>
+        {colours && (
+          <div id="colours" className="scroll-mt-24">
+            <ColourChoice {...colours} />
+          </div>
+        )}
+      </Block>
+      <Block
+        title="Settings"
+        guide="settings"
+        aside={
+          editing !== undefined && (
+            <EditingShield editing={editing} toggleEditing={toggleEditing} />
+          )
+        }
+      >
+        <ul className="divide-line divide-y">
+          <li>
+            <label className={row + " cursor-pointer"}>
+              <Lightbulb aria-hidden />
+              <span className="flex-1 py-2">
+                Page guides
+                <span className="text-muted-foreground block text-sm">
+                  At most one a day. Turn on again to see them all
+                </span>
               </span>
-              <ChevronRight aria-hidden />
-            </button>
+              <Switch
+                checked={hydrated && !guides.off}
+                onCheckedChange={setGuides}
+              />
+            </label>
           </li>
-        )}
-        {google && (
+          {calendar && (
+            <li id="google-calendar" className="scroll-mt-24">
+              <CalendarAddress setting={calendar} className={row + " group"} />
+            </li>
+          )}
+          {google && (
+            <li>
+              <button
+                type="button"
+                className={row + " group"}
+                onClick={() => clerk.openUserProfile()}
+              >
+                <UserRoundCog aria-hidden />
+                <span className="flex-1 group-hover:underline">
+                  Google account
+                </span>
+                <ChevronRight aria-hidden />
+              </button>
+            </li>
+          )}
+          {google && (
+            <li>
+              <OwnPassword
+                roll={google.roll}
+                chosen={google.password}
+                admin={admin}
+                className={row + " group"}
+              />
+            </li>
+          )}
           <li>
-            <OwnPassword
-              roll={google.roll}
-              chosen={google.password}
-              admin={admin}
-              className={row + " group"}
-            />
+            <SignOut google={!!google} className={row + " group"}>
+              <LogOut aria-hidden />
+              <span className="flex-1 group-hover:underline">Sign out</span>
+            </SignOut>
           </li>
-        )}
-        <li>
-          <SignOut google={!!google} className={row + " group"}>
-            <LogOut aria-hidden />
-            <span className="flex-1 group-hover:underline">Sign out</span>
-          </SignOut>
-        </li>
-        {roll && (
-          <li>
-            <DeleteOwnAccount
-              roll={roll}
-              google={!!google}
-              className={row + " group"}
-            />
-          </li>
-        )}
-      </ul>
-    </FoldSection>
+        </ul>
+      </Block>
+      {roll && (
+        <DeleteOwnAccount
+          roll={roll}
+          google={!!google}
+          className={row + " group px-5"}
+        />
+      )}
+    </>
   );
 }

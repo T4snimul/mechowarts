@@ -8,6 +8,7 @@ import {
   tags,
 } from "@/lib/focus/data";
 import { todayInDhaka } from "@/lib/schedule/dates";
+import { courseNames } from "./course-names";
 import FocusTimer from "./timer";
 
 export const metadata = { title: "Focus timer" };
@@ -30,10 +31,14 @@ export default async function Pomodoro({
     searchParams,
   ]);
   const selected = courses.find((c) => c.id === course)?.id;
+  const names = [...courses, ...people, ...sessions].flatMap((one) =>
+    "code" in one ? one.code : (one.course ?? []),
+  );
   return (
     <FocusTimer
       roll={roll}
       courses={courses}
+      names={courseNames(names)}
       initial={active.session}
       selected={selected}
       today={focusToday(sessions)}

@@ -34,7 +34,7 @@ export default function QuickCheck({
       ref={box}
       tabIndex={-1}
       aria-label="Quick question"
-      className={cn("grid grid-cols-1 gap-4 outline-none", ABOVE_TABS)}
+      className={cn("sheet grid grid-cols-1 gap-4 outline-none", ABOVE_TABS)}
     >
       <div className="flex items-start gap-2">
         <p className={cn(SLIDES, "text-section flex-1")}>

@@ -39,7 +39,7 @@ export default function AdminWork({
   return (
     <section
       aria-labelledby="work"
-      className="grid gap-4"
+      className="sheet grid gap-4"
       data-guide="donation-work"
     >
       <div className="grid gap-1">
@@ -60,7 +60,7 @@ export default function AdminWork({
       </Link>
       <AutoVerify on={autoVerify} />
       <WaitingList rows={waiting} />
-      <div className="border-line divide-line divide-y border-y">
+      <div className="border-line divide-line divide-y border-t">
         <Fold title="Setup guide" open={!number || !heardAt}>
           <SetupGuide work={work} address={address} connected={connected} />
         </Fold>

@@ -256,7 +256,7 @@ export default function Player({
         ref={frame}
         onKeyDown={keys}
         // `clip` and not `hidden`, or the controls could not stick to the page.
-        className="border-line scroll-my-3 overflow-clip rounded-xl border"
+        className="border-line bg-sheet scroll-my-3 overflow-clip rounded-xl border"
       >
         <div
           ref={stage}

@@ -1,7 +1,9 @@
 import PageHeader from "@/components/shared/page-header";
 import EmptyNote from "@/components/shared/empty-note";
 import { Button } from "@/components/ui/button";
+import Block from "@/components/shared/block";
 import { asc } from "drizzle-orm";
+import { CalendarCog } from "lucide-react";
 import Link from "next/link";
 import NoAccess from "@/components/dashboard/no-access";
 import { getScheduleDb } from "@/db";
@@ -11,7 +13,9 @@ import { getScheduleAccess } from "@/lib/schedule/access";
 import { DHAKA_TIME_ZONE, todayInDhaka } from "@/lib/schedule/dates";
 import { getSchedulePageContext } from "@/lib/schedule/page-data";
 import { loadSemesterData } from "@/lib/schedule/queries";
-import { semesterSteps } from "@/lib/schedule/semester-rules";
+import { listed } from "@/lib/schedule/names";
+import { semesterProgress, semesterSteps } from "@/lib/schedule/semester-rules";
+import { timetableGaps } from "@/lib/schedule/timetable";
 import SchedulePickers from "@/components/schedule/schedule-pickers";
 import NewSemesterButton from "@/components/schedule/new-semester-button";
 import SemesterSetup from "@/components/schedule/semester-setup";
@@ -81,26 +85,51 @@ export default async function SemesterPage({
     data && active && active.id !== data.semester.id
       ? await loadSemesterData(active, null, true)
       : null;
-  const next =
-    data?.semester.state === "draft"
-      ? semesterSteps(data).find(({ done }) => !done)?.key
-      : undefined;
   const query = new URLSearchParams({
     series: selectedSeries,
     semester: data?.semester.id ?? "",
   });
+  const timetable = "/dashboard/schedule/exam-schedule?" + query;
+  const level = data?.semester.level;
+  const state = data?.semester.state;
+  const steps =
+    !data || state === "archived"
+      ? []
+      : semesterSteps(data).filter(({ done }) => !done);
+  const next = steps[0]?.key;
+  const gaps = data?.weeklyMeetings.length
+    ? data.courses.filter(
+        (course) => timetableGaps({ ...data, courses: [course] }).length,
+      )
+    : [];
   return (
-    <div className="page-width flex flex-col gap-8">
+    <div className="stack page-width">
       <PageHeader
+        eyebrow={selectedSeries + " Series"}
         title={
-          selectedSeries +
-          " Series" +
-          (data ? ", semester " + data.semester.level : "")
+          !data
+            ? "No semester yet"
+            : state === "archived"
+              ? `Semester ${level} is in the archive`
+              : steps.length
+                ? `${steps.length === 1 ? "One thing is" : steps.length + " things are"} left for ${level}`
+                : state === "draft"
+                  ? `Semester ${level} is ready to start`
+                  : `Semester ${level} has all it needs`
         }
         detail={
-          data
-            ? undefined
-            : "Create a semester to load its courses and syllabuses."
+          !data
+            ? "Create a semester to load its courses and syllabuses."
+            : state === "archived"
+              ? "It can only be read. Make it current again to change something."
+              : next === "timetable" && gaps.length
+                ? `${listed(gaps.map(({ code }) => code))} ${gaps.length === 1 ? "needs" : "need"} a slot in the timetable.`
+                : next === "publish"
+                  ? "Its timetable is not published."
+                  : (steps[0]?.gap ??
+                    (state === "draft"
+                      ? "Students see nothing of a draft. Activate it when the new semester begins."
+                      : semesterProgress(data, today)))
         }
         actions={
           <>
@@ -120,11 +149,29 @@ export default async function SemesterPage({
                 .map(({ level, code, title }) => ({ level, code, title }))}
               latest={latest}
               today={today}
-              quiet={!!data && data.semester.state !== "active"}
+              quiet={!!data && (state !== "active" || steps.length > 0)}
             />
           </>
         }
-      />
+      >
+        {data && (
+          <Button
+            asChild
+            variant={
+              next === "timetable" || next === "publish" ? "default" : "outline"
+            }
+          >
+            <Link href={timetable}>
+              <CalendarCog aria-hidden />
+              {next === "timetable"
+                ? "Finish the timetable"
+                : next === "publish"
+                  ? "Publish the timetable"
+                  : "Open timetable"}
+            </Link>
+          </Button>
+        )}
+      </PageHeader>
       {data ? (
         <SemesterSetup
           key={data.semester.id}
@@ -134,22 +181,14 @@ export default async function SemesterPage({
           seriesCode={selectedSeries}
           directory={directory}
           catalog={catalog}
-        >
-          <Button
-            asChild
-            variant={
-              next === "timetable" || next === "publish" ? "default" : "outline"
-            }
-          >
-            <Link href={"/dashboard/schedule/exam-schedule?" + query}>
-              Open timetable
-            </Link>
-          </Button>
-        </SemesterSetup>
+          timetable={timetable}
+        />
       ) : (
-        <EmptyNote title="No semester yet">
-          Choose New semester to start from the curriculum.
-        </EmptyNote>
+        <Block>
+          <EmptyNote title="Start from the curriculum">
+            Choose New semester. Its courses and syllabuses come with it.
+          </EmptyNote>
+        </Block>
       )}
       {google && (
         <GoogleCalendar

@@ -14,11 +14,12 @@ import {
   TopicList,
   triedOf,
 } from "@/components/questions/question-lists";
+import Bench from "@/components/shared/bench";
+import Block from "@/components/shared/block";
 import EmptyNote from "@/components/shared/empty-note";
-import ListRow, { ListSection } from "@/components/shared/list-row";
+import ListRow from "@/components/shared/list-row";
 import PageHeader from "@/components/shared/page-header";
 import PageLinks from "@/components/shared/page-links";
-import ProgressTrack from "@/components/shared/progress-track";
 import ViewLinks from "@/components/shared/view-links";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -77,8 +78,10 @@ import QuestionCard, { RetiredQuestion } from "./question-card";
 import ReadList from "./read-list";
 import RunningTest from "./running-test";
 import StartTest from "./start-test";
+import { PaperPage } from "./paper-page";
 import TestPaper from "./test-paper";
 import TestResult from "./test-result";
+import Yours, { own } from "./yours";
 
 export const metadata = { title: "Question bank" };
 
@@ -100,6 +103,8 @@ type Params = {
   since?: string;
   q?: string;
   question?: string;
+  /** The one on the first page, which stays there once it is answered. */
+  on?: string;
   test?: string;
   challenge?: string;
 };
@@ -117,7 +122,7 @@ export default async function QuestionsPage({
   if (!access) return null;
   const running = params.test ? null : await runningMock(access);
   return (
-    <div className="page-width flex flex-col gap-8">
+    <div className="stack page-width">
       {running && <RunningTest key={running.id} {...running} />}
       {params.test ? (
         <Test access={access} id={params.test} />
@@ -150,12 +155,6 @@ const lists: Record<string, string | undefined> = {
   saved: "Saved questions",
 };
 
-/** Lists under Yours, each a page of its own. */
-const own = {
-  tests: "My tests",
-  challenges: "Challenges",
-  reported: "Reported mistakes",
-};
 const isOwn = (view = ""): view is keyof typeof own => Object.hasOwn(own, view);
 
 function Back({ href, children }: { href: string; children: string }) {
@@ -194,7 +193,7 @@ async function Test({ access, id }: { access: ScheduleAccess; id: string }) {
   const challenge =
     test.challenge && (await loadChallenge(access, test.challenge));
   return (
-    <>
+    <PaperPage>
       {challenge ? (
         <Back href={challengeHref(challenge.id)}>The challenge</Back>
       ) : (
@@ -205,7 +204,7 @@ async function Test({ access, id }: { access: ScheduleAccess; id: string }) {
       <TestResult test={test}>
         {challenge && <Players view={challenge} />}
       </TestResult>
-    </>
+    </PaperPage>
   );
 }
 
@@ -234,14 +233,14 @@ async function OneChallenge({
       </EmptyNote>
     );
   return (
-    <>
+    <PaperPage>
       <Back
         href={questionsHref({ course: view.course.code, view: "challenges" })}
       >
         Challenges
       </Back>
       <Challenge view={view} now={openedNow()} />
-    </>
+    </PaperPage>
   );
 }
 
@@ -259,7 +258,7 @@ async function OneQuestion({
   if (!question) return <Gone />;
   if (question.retired)
     return (
-      <>
+      <PaperPage>
         <EmptyNote
           level="h1"
           title="This question was taken out of the bank"
@@ -272,10 +271,10 @@ async function OneQuestion({
           Nobody practises it any more, so you can’t answer or report it.
         </EmptyNote>
         <RetiredQuestion question={question} />
-      </>
+      </PaperPage>
     );
   return (
-    <>
+    <PaperPage>
       {/* Whoever looks after a course opens its questions from any semester. */}
       {courses.some(({ code }) => code === question.course.code) ? (
         <Back href={questionsHref({ course: question.course.code })}>
@@ -286,7 +285,7 @@ async function OneQuestion({
       )}
       <h1 className="sr-only">Question</h1>
       <QuestionCard key={id} question={question} alone />
-    </>
+    </PaperPage>
   );
 }
 
@@ -415,9 +414,17 @@ async function Practice({
       name: "Written only",
     },
   ];
+  const learn = about && (
+    <LearnFrom
+      course={about}
+      chapters={chapters}
+      // Of the question on the page, or of every topic they read.
+      keys={read ? chosen.map(({ key }) => key) : [shown[0].topicKey ?? ""]}
+    />
+  );
   return (
-    <>
-      <div className="grid gap-4">
+    <PaperPage>
+      <div className="grid gap-2">
         <div className="flex items-center justify-between gap-4">
           {view === "wrong" || view === "saved" ? (
             <Back href={questionsHref({ course, view: "yours" })}>Yours</Back>
@@ -498,22 +505,18 @@ async function Practice({
             )}
           </Options>
         </div>
-        <div className="flex items-end justify-between gap-6">
-          <div className="grid min-w-0 gap-1">
-            <h1 className="text-section wrap-anywhere">{name}</h1>
-            {chosen.length > 1 && (
-              <p className="text-muted-foreground line-clamp-2 text-sm wrap-anywhere">
-                {chosen.map(({ name }) => name).join(" · ")}
-              </p>
-            )}
-          </div>
-          {!read && (
-            <p className="text-muted-foreground shrink-0 text-base tabular-nums">
-              {at + 1} of {list.length}
-            </p>
-          )}
-        </div>
-        {!read && <ProgressTrack plain done={at + 1} total={list.length} />}
+        <PageHeader
+          title={name}
+          detail={
+            chosen.length > 1 && chosen.map(({ name }) => name).join(" · ")
+          }
+          facts={[
+            read
+              ? { label: "Questions", value: list.length }
+              : { label: "Question", value: `${at + 1} of ${list.length}` },
+            { label: "Tried", value: triedOf(list) },
+          ]}
+        />
       </div>
       {read ? (
         <>
@@ -522,7 +525,9 @@ async function Practice({
             questions={shown}
             first={from + 1}
             total={list.length}
-          />
+          >
+            {learn}
+          </ReadList>
           <PageLinks
             label="Pages of questions"
             page={page + 1}
@@ -536,32 +541,23 @@ async function Practice({
             key={shown[0].id}
             question={shown[0]}
             next={at + 1 < list.length ? step(at + 1) : undefined}
-          />
+          >
+            {learn}
+          </QuestionCard>
           <Steps
             back={at > 0 && step(at - 1)}
             next={at + 1 < list.length && step(at + 1)}
           />
         </>
       )}
-      {about && (
-        <LearnFrom
-          course={about}
-          chapters={chapters}
-          // Of the question on the page, or of every topic they read.
-          keys={read ? chosen.map(({ key }) => key) : [shown[0].topicKey ?? ""]}
-        />
-      )}
-    </>
+    </PaperPage>
   );
 }
 
 function Steps({ back, next }: { back: string | false; next: string | false }) {
   if (!back && !next) return null;
   return (
-    <nav
-      aria-label="Questions"
-      className="border-line flex justify-between gap-4 border-t pt-4"
-    >
+    <nav aria-label="Questions" className="-mt-2 flex justify-between gap-4">
       {back ? (
         <Button asChild variant="ghost">
           <Link href={back}>
@@ -631,36 +627,39 @@ async function Found({
 }) {
   const { found, more } = await searchQuestions(access, text, course);
   return (
-    <>
-      <div className="grid gap-4">
+    <PaperPage>
+      <div className="grid gap-2">
         <Back href={questionsHref({ course })}>Question bank</Back>
-        <h1 className="text-section">
-          {found.length
-            ? (more ? "The first " : "") + many(found.length)
-            : "Nothing found"}
-        </h1>
-        <SearchBox course={course} text={text} />
+        <PageHeader
+          title={
+            found.length
+              ? (more ? "The first " : "") +
+                many(found.length) +
+                ` with “${text}”`
+              : `Nothing found for “${text}”`
+          }
+          detail={!found.length && "Try fewer words, or the name of a topic."}
+          actions={<SearchBox course={course} text={text} />}
+        />
       </div>
-      {found.length ? (
-        <ul className="border-line divide-line divide-y border-y">
-          {found.map(({ id, body, course, topic }) => (
-            <li
-              key={id}
-              className="hover:bg-muted relative grid grid-cols-1 gap-1 py-4 lg:px-2"
-            >
-              <Gist id={id} body={body} />
-              <p className="text-muted-foreground text-sm wrap-anywhere">
-                {[course, topic].filter(Boolean).join(" · ")}
-              </p>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-muted-foreground max-w-prose text-base">
-          Try fewer words, or the name of a topic.
-        </p>
+      {found.length > 0 && (
+        <section aria-label="Questions" className="sheet">
+          <ul className="divide-line -my-3 divide-y">
+            {found.map(({ id, body, course, topic }) => (
+              <li
+                key={id}
+                className="hover:bg-muted relative grid grid-cols-1 gap-1 py-4"
+              >
+                <Gist id={id} body={body} />
+                <p className="text-muted-foreground text-sm wrap-anywhere">
+                  {[course, topic].filter(Boolean).join(" · ")}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
-    </>
+    </PaperPage>
   );
 }
 
@@ -702,18 +701,22 @@ async function Bank({
   const { code } = course;
   if (isOwn(params.view))
     return (
-      <>
-        <Back href={questionsHref({ course: code, view: "yours" })}>Yours</Back>
-        <PageHeader
-          title={own[params.view]}
-          detail={
-            params.view === "reported" &&
-            `Fix one and you earn ${FIX_XP} XP. Report one and you earn ${REPORT_XP} once it is fixed.`
-          }
-          actions={
-            params.view === "challenges" && <SendChallenge course={code} />
-          }
-        />
+      <PaperPage>
+        <div className="grid gap-2">
+          <Back href={questionsHref({ course: code, view: "yours" })}>
+            Yours
+          </Back>
+          <PageHeader
+            title={own[params.view]}
+            detail={
+              params.view === "reported" &&
+              `Fix one and you earn ${FIX_XP} XP. Report one and you earn ${REPORT_XP} once it is fixed.`
+            }
+            actions={
+              params.view === "challenges" && <SendChallenge course={code} />
+            }
+          />
+        </div>
         {params.view === "tests" ? (
           <Tests rows={await listMocks(access)} />
         ) : params.view === "reported" ? (
@@ -721,14 +724,14 @@ async function Bank({
         ) : (
           <ChallengeList views={challenges} />
         )}
-      </>
+      </PaperPage>
     );
   // The lessons were a view of this page before.
   if (params.view === "lessons") redirect(lessonsHref(course));
-  const yours = params.view === "yours";
   const [questions, tests, full] = await Promise.all([
     courseQuestions(access, code),
-    yours ? listMocks(access) : [],
+    // They are long, so the first page doesn't say how many there are.
+    params.view === "yours" ? listMocks(access) : null,
     unlocked(access, code),
   ]);
   const { topics, rows } = questions;
@@ -741,14 +744,45 @@ async function Bank({
     params.view === "papers"
       ? asked[0]
       : asked.find((exam) => exam === params.view);
-  const view = yours ? "yours" : exam;
   const tried = triedOf(rows);
+  const right = rows.filter((row) => row.right).length;
   const quick = rows.filter(isQuick).length;
-  const wrongs = pickRows(rows, topics, { view: "wrong" });
-  const saved = pickRows(rows, topics, { view: "saved" });
-  const since = openedNow();
   const toLearn = lessonsOf(code).length;
-  const turns = challenges.filter(isTurn).length;
+  const yours = (
+    <Yours
+      whole={params.view === "yours"}
+      counts={{
+        course: code,
+        since: openedNow(),
+        wrong: pickRows(rows, topics, { view: "wrong" }).length,
+        saved: pickRows(rows, topics, { view: "saved" }).length,
+        tests: tests?.length,
+        challenges: challenges.length,
+        turns: challenges.filter(isTurn).length,
+        reported,
+      }}
+    />
+  );
+  if (params.view === "yours")
+    return (
+      <PaperPage>
+        <div className="grid gap-2">
+          <Back href={questionsHref({ course: code })}>{course.title}</Back>
+          <PageHeader
+            title="Yours"
+            detail="Only you see your tests, and what you got wrong or saved."
+          />
+        </div>
+        {yours}
+      </PaperPage>
+    );
+  const parts = partsOf(questions);
+  // The one they just answered stays, with its solution below it.
+  const kept = rows.findIndex(({ id }) => id === params.on);
+  const at = kept < 0 ? goOn(rows) - 1 : kept;
+  const [next] = rows[at] ? await loadQuestions(access, [rows[at].id]) : [];
+  const topic = parts.find(({ rows: own }) => own.includes(rows[at]));
+  const all = (n: number) => questionsHref({ course: code, view: "all", n });
   /** The names of the topics that have some of these questions. */
   const topicsWith = (some: typeof rows) => [
     ...new Set(
@@ -760,141 +794,146 @@ async function Bank({
   return (
     <>
       <Invitations views={challenges} />
-      <div className="flex items-center justify-between gap-x-6 max-sm:gap-x-2">
-        <CoursePicker courses={courses} course={code} view={view} />
-        <SearchBox course={code} />
-      </div>
-      {!full &&
-        (questions.hasLockedQuestions ||
-          toLearn > (await freeLessons(code)).length) && (
-          <Link href={checkoutHref(code)} className="section-link w-fit">
-            Unlock the full {code} question bank{toLearn ? " and lessons" : ""}
-          </Link>
-        )}
-      <div className="grid gap-5">
-        <PageHeader
-          title={
-            tried
-              ? `You tried ${tried} of ${many(rows.length)}`
-              : `${many(rows.length)} to practise`
-          }
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild className="max-sm:w-full">
-            <Link
-              href={questionsHref({ course: code, view: "all", n: goOn(rows) })}
-              data-guide="practise"
-            >
-              {tried ? "Keep practising" : "Start practising"}
+      <PageHeader
+        title={
+          !tried
+            ? `${many(rows.length)} to practise`
+            : tried === rows.length
+              ? `You tried all ${many(rows.length)}`
+              : `Go on with ${topic?.name ?? course.title}`
+        }
+        detail={
+          tried
+            ? `You tried ${tried} of ${many(rows.length)} on ${course.title}${right ? `, and ${right} ${right === 1 ? "was" : "were"} right` : ""}.`
+            : `They are on ${course.title}, each with its solution.`
+        }
+        actions={
+          <div className="flex items-center justify-end gap-2 max-sm:w-full max-sm:justify-between">
+            <CoursePicker courses={courses} course={code} view={exam} />
+            <SearchBox course={code} />
+          </div>
+        }
+      >
+        {!full &&
+          (questions.hasLockedQuestions ||
+            toLearn > (await freeLessons(code)).length) && (
+            <Link href={checkoutHref(code)} className="section-link">
+              Unlock the full {code} question bank
+              {toLearn ? " and lessons" : ""}
             </Link>
-          </Button>
-          <StartTest
-            key={code}
-            course={code}
-            quick={quick}
-            written={rows.length - quick}
-            topics={topicsWith(rows)}
-            papers={papers
-              .filter((paper) => paper.exam === "final")
-              .map((paper) => ({
-                id: paperId(paper),
-                name: `${examName(paper.exam)} ${paper.year}`,
-              }))}
-            className="max-sm:flex-1"
-          />
+          )}
+      </PageHeader>
+      <div className="rail">
+        <div className="stack">
+          {next && (
+            <section
+              aria-labelledby="next-question"
+              data-guide="practise"
+              className="grid grid-cols-1"
+            >
+              <h2 id="next-question" className="sr-only">
+                Your next question
+              </h2>
+              <QuestionCard
+                key={next.id}
+                question={next}
+                next={at + 1 < rows.length ? all(at + 2) : undefined}
+                pin={questionsHref({
+                  course: code,
+                  view: exam,
+                  on: next.id,
+                })}
+              >
+                <LearnFrom
+                  course={course}
+                  chapters={questions.chapters}
+                  keys={[next.topicKey ?? ""]}
+                />
+              </QuestionCard>
+            </section>
+          )}
+          <Block
+            title={exam ? examsName(exam) : "Every chapter"}
+            aside={
+              <div className="no-scrollbar max-w-[calc(100vw-4.5rem)] overflow-x-auto whitespace-nowrap *:w-max">
+                <ViewLinks
+                  label="Question bank"
+                  links={[
+                    { label: "Topics", view: undefined },
+                    ...asked.map((exam) => ({
+                      label: examsName(exam),
+                      view: exam,
+                    })),
+                  ].map((link) => ({
+                    label: link.label,
+                    href: questionsHref({ course: code, view: link.view }),
+                    open: exam === link.view,
+                  }))}
+                />
+              </div>
+            }
+          >
+            {exam ? (
+              <PaperList course={code} questions={questions} exam={exam} />
+            ) : (
+              <TopicList
+                course={code}
+                questions={questions}
+                note={
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <Link href={all(at + 1)} className="section-link">
+                      {tried ? "Keep practising" : "Start practising"}
+                    </Link>
+                    {!!toLearn && (
+                      <Link href={lessonsHref(course)} className="section-link">
+                        See its {counted(toLearn, "lesson")}
+                      </Link>
+                    )}
+                    <PickTopics
+                      key={"topics " + code}
+                      course={code}
+                      topics={pickable(parts)}
+                    />
+                  </div>
+                }
+              />
+            )}
+            {!exam && !!tried && (
+              <p className="text-muted-foreground border-line border-t pt-3 text-sm">
+                One square for each question. A tick was right, an arrow is
+                worth another try.
+              </p>
+            )}
+          </Block>
+        </div>
+        <div className="stack">
+          {rows.length > 0 && (
+            <Bench aria-labelledby="test-title" className="sm:p-5">
+              <h2 id="test-title" className="text-section">
+                Take a test
+              </h2>
+              <p className="text-muted-foreground mt-1 mb-4 text-base">
+                Quick questions, written ones or a whole past paper, against the
+                clock.
+              </p>
+              <StartTest
+                key={code}
+                course={code}
+                quick={quick}
+                written={rows.length - quick}
+                topics={topicsWith(rows)}
+                papers={papers
+                  .filter((paper) => paper.exam === "final")
+                  .map((paper) => ({
+                    id: paperId(paper),
+                    name: `${examName(paper.exam)} ${paper.year}`,
+                  }))}
+              />
+            </Bench>
+          )}
+          {yours}
         </div>
       </div>
-      <div className="no-scrollbar -mx-4.5 overflow-x-auto px-4.5 whitespace-nowrap *:w-max lg:mx-0 lg:px-0">
-        <ViewLinks
-          label="Question bank"
-          guide="question-views"
-          links={[
-            { label: "Topics", view: undefined },
-            ...asked.map((exam) => ({ label: examsName(exam), view: exam })),
-            { label: turns ? `Yours ${turns}` : "Yours", view: "yours" },
-          ].map((link) => ({
-            label: link.label,
-            href: questionsHref({ course: code, view: link.view }),
-            open: view === link.view,
-          }))}
-        />
-      </div>
-      {yours && (
-        <>
-          <ListSection title="Only you see these">
-            <ListRow
-              href={questionsHref({ course: code, view: "wrong", since, n: 1 })}
-              title="To try again"
-              detail="Questions you got wrong"
-              aside={wrongs.length ? many(wrongs.length) : "None now"}
-            />
-            <ListRow
-              href={questionsHref({ course: code, view: "saved", since, n: 1 })}
-              title="Saved"
-              detail="Questions you kept to come back to"
-              aside={saved.length ? many(saved.length) : "None yet"}
-            />
-            <ListRow
-              href={questionsHref({ course: code, view: "tests" })}
-              title={own.tests}
-              detail="Every test you took, with its marks"
-              aside={tests.length ? counted(tests.length, "test") : "None yet"}
-            />
-          </ListSection>
-          <ListSection title="With others">
-            <ListRow
-              href={questionsHref({ course: code, view: "challenges" })}
-              title={own.challenges}
-              detail="Send one, or see how yours went"
-              aside={
-                turns ? (
-                  <span className="text-action font-semibold">
-                    Your turn in {turns}
-                  </span>
-                ) : challenges.length ? (
-                  counted(challenges.length, "challenge")
-                ) : (
-                  "None yet"
-                )
-              }
-            />
-            <ListRow
-              href={questionsHref({ course: code, view: "reported" })}
-              title={own.reported}
-              detail="Answers that students think are wrong"
-              aside={reported ? many(reported) : "None now"}
-            />
-          </ListSection>
-        </>
-      )}
-      {!view && (
-        <TopicList
-          course={code}
-          questions={questions}
-          note={
-            <div className="flex flex-wrap items-center gap-x-4">
-              {toLearn ? (
-                <Link
-                  href={lessonsHref(course)}
-                  className="section-link text-base"
-                >
-                  See its {counted(toLearn, "lesson")}
-                </Link>
-              ) : (
-                <p className="text-muted-foreground text-base">
-                  Open a topic, or practise several together.
-                </p>
-              )}
-              <PickTopics
-                key={"topics " + code}
-                course={code}
-                topics={pickable(partsOf(questions))}
-              />
-            </div>
-          }
-        />
-      )}
-      {exam && <PaperList course={code} questions={questions} exam={exam} />}
     </>
   );
 }
@@ -907,40 +946,42 @@ const openedNow = () => Date.now();
 function Tests({ rows }: { rows: MockRow[] }) {
   if (!rows.length)
     return (
-      <p className="text-muted-foreground max-w-prose text-base">
+      <p className="sheet text-muted-foreground text-base">
         Your tests are kept here with their marks. Only you see them.
       </p>
     );
   return (
-    <ul className="border-line divide-line divide-y border-y">
-      {rows.map(({ id, title, course, count, startedAt, running, marks }) => (
-        <ListRow
-          key={id}
-          href={testHref(id)}
-          title={title}
-          detail={`${course} · ${many(count)} · ${formatShortDate(todayInDhaka(startedAt))}`}
-          aside={
-            running ? (
-              <span className="text-action font-semibold">Still open</span>
-            ) : !marks ? (
-              <span className="text-muted-foreground">Marks at 10 PM</span>
-            ) : marks.left === count ? (
-              <span className="text-muted-foreground">Mark your answers</span>
-            ) : (
-              <>
-                <span className="block font-semibold">
-                  {marks.got} out of {marks.outOf}
-                </span>
-                {!!marks.left && (
-                  <span className="text-muted-foreground">
-                    {marks.left} to mark
+    <section aria-label="Your tests" className="sheet">
+      <ul className="divide-line -my-3 divide-y">
+        {rows.map(({ id, title, course, count, startedAt, running, marks }) => (
+          <ListRow
+            key={id}
+            href={testHref(id)}
+            title={title}
+            detail={`${course} · ${many(count)} · ${formatShortDate(todayInDhaka(startedAt))}`}
+            aside={
+              running ? (
+                <span className="text-action font-semibold">Still open</span>
+              ) : !marks ? (
+                <span className="text-muted-foreground">Marks at 10 PM</span>
+              ) : marks.left === count ? (
+                <span className="text-muted-foreground">Mark your answers</span>
+              ) : (
+                <>
+                  <span className="block font-semibold">
+                    {marks.got} out of {marks.outOf}
                   </span>
-                )}
-              </>
-            )
-          }
-        />
-      ))}
-    </ul>
+                  {!!marks.left && (
+                    <span className="text-muted-foreground">
+                      {marks.left} to mark
+                    </span>
+                  )}
+                </>
+              )
+            }
+          />
+        ))}
+      </ul>
+    </section>
   );
 }

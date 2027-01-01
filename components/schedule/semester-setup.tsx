@@ -8,17 +8,18 @@ import {
   DialogDescription,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Circle, CircleCheck, Settings2 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import { Check } from "lucide-react";
+import { useState } from "react";
 
 import type { DirectoryEntry } from "@/components/admin/teacher-directory";
 import AddCourse, { type CatalogCourse } from "./add-course";
 import AssignTeacher from "./assign-teacher";
 import { CourseFields, readCourseFields, typeNames } from "./course-fields";
-import { stateLabels } from "./schedule-pickers";
 import SemesterState from "./semester-state";
 import ConfirmAction from "@/components/shared/confirm-action";
-import FoldSection from "@/components/shared/fold";
+import Block from "@/components/shared/block";
+import CoursePart from "@/components/shared/course-part";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,7 +42,12 @@ import {
 import { formatDateLabel } from "@/lib/schedule/dates";
 import { counted } from "@/lib/schedule/names";
 import { firstDayRange, semesterSteps } from "@/lib/schedule/semester-rules";
-import { timetableGaps } from "@/lib/schedule/timetable";
+import { alternatingLab, labLabels, splitLab } from "@/lib/schedule/groups";
+import {
+  remainingLabGroup,
+  timetableGaps,
+  waitsForGroup,
+} from "@/lib/schedule/timetable";
 import type { CourseType, SemesterData } from "@/lib/schedule/types";
 
 import { cn } from "@/lib/utils";
@@ -57,7 +63,7 @@ export default function SemesterSetup({
   current,
   today,
   seriesCode,
-  children,
+  timetable,
 }: {
   directory: DirectoryEntry[];
   catalog: CatalogCourse[];
@@ -66,8 +72,8 @@ export default function SemesterSetup({
   current: SemesterData | null;
   today: string;
   seriesCode: string;
-  /** More buttons beside the semester's own. */
-  children?: ReactNode;
+  /** The address of its timetable. */
+  timetable: string;
 }) {
   const semester = data.semester;
   const archived = semester.state === "archived";
@@ -104,134 +110,117 @@ export default function SemesterSetup({
     }
   };
 
-  const waiting = data.courses.filter((c) => !c.teachers.length).length;
   const draft = semester.state === "draft";
-  const missing =
-    !!data.weeklyMeetings.length && timetableGaps(data).join(", ");
-  const steps = draft
-    ? [
-        ...semesterSteps(data),
-        {
-          key: "activate",
-          name: "Activate the semester",
-          done: false,
-          gap: "Students see nothing of a draft.",
-        },
-      ]
-    : archived
-      ? []
-      : semesterSteps(data).filter(({ done }) => !done);
-  return (
-    <div className="flex flex-col gap-10">
-      <datalist id="teachers">
-        {directory.map((t) => (
-          <option key={t.name} value={t.name}>
-            {t.fullName ?? t.name}
-          </option>
-        ))}
-      </datalist>
-      <div data-guide="semester" className="flex flex-col gap-3">
-        <dl className="border-line grid grid-cols-2 gap-x-6 gap-y-4 border-y py-5 text-base lg:grid-cols-4">
-          {(
-            [
-              [
-                "Status",
-                stateLabels[semester.state] + (archived ? ", read only" : ""),
-              ],
-              ["Session", semester.academicSession],
-              ["First class", formatDateLabel(semester.firstTeachingDate)],
-              ["Teaching", semester.targetTeachingWeeks + " weeks"],
-            ] as const
-          ).map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-muted-foreground text-sm">{label}</dt>
-              <dd className="text-section tabular-nums">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="flex flex-wrap items-center gap-2">
-          {saved && (
-            <span role="status" className="text-primary text-sm">
-              Saved
-            </span>
-          )}
-          {!archived && (
-            <Dialog
-              open={details}
-              onOpenChange={(open) => {
-                if (action.pending) return;
-                action.setError(null);
-                if (open) {
-                  setSession(semester.academicSession);
-                  setFirstDate(semester.firstTeachingDate);
-                  setTargetWeeks(String(semester.targetTeachingWeeks));
-                }
-                setDetails(open);
-              }}
-            >
-              <DialogTrigger asChild>
-                <Button variant="outline">
-                  <Settings2 />
-                  Edit semester
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-lg">
-                <DialogHeader>
-                  <DialogTitle>Semester details</DialogTitle>
-                  <DialogDescription>
-                    {seriesCode} Series, semester {semester.level}. The level
-                    can’t change
-                    {semester.state === "draft"
-                      ? ", so delete this draft if it is wrong."
-                      : "."}
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="setup-session">Academic session</Label>
-                    <Input
-                      id="setup-session"
-                      value={session}
-                      onChange={(event) => setSession(event.target.value)}
-                      placeholder="2025-2026"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="setup-first-date">
-                      First teaching date
-                    </Label>
-                    <Input
-                      id="setup-first-date"
-                      type="date"
-                      {...days}
-                      value={firstDate}
-                      onChange={(event) => setFirstDate(event.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="setup-weeks">Target teaching weeks</Label>
-                    <Select value={targetWeeks} onValueChange={setTargetWeeks}>
-                      <SelectTrigger id="setup-weeks" className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem value="13">13 weeks</SelectItem>
-                          <SelectItem value="14">14 weeks</SelectItem>
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </div>
+  const steps = semesterSteps(data);
+  const next = archived ? undefined : steps.find(({ done }) => !done)?.key;
+  const waiting = data.courses.filter((c) => !c.teachers.length).length;
+  const open = openSlots(data);
+  const said: Record<string, string> = {
+    courses: data.courses.length
+      ? counted(data.courses.length, "course")
+      : "None yet",
+    teachers: waiting
+      ? waiting + " without a teacher"
+      : data.courses.length
+        ? "All chosen"
+        : "None yet",
+    timetable: !data.weeklyMeetings.length
+      ? "Empty"
+      : open.size
+        ? counted(open.size, "course") + " open"
+        : steps[2].done
+          ? "Complete"
+          : "Classes overlap",
+    publish: semester.routinePublishedAt ? "Students see it" : "Not published",
+    start: draft ? "Still a draft" : "It is the current one",
+  };
+  const controls = (
+    <div data-guide="semester" className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-base">
+        <p className="text-muted-foreground tabular-nums">
+          Session {semester.academicSession}, first class on{" "}
+          {formatDateLabel(semester.firstTeachingDate)},{" "}
+          {semester.targetTeachingWeeks} weeks
+        </p>
+        {!archived && (
+          <Dialog
+            open={details}
+            onOpenChange={(open) => {
+              if (action.pending) return;
+              action.setError(null);
+              if (open) {
+                setSession(semester.academicSession);
+                setFirstDate(semester.firstTeachingDate);
+                setTargetWeeks(String(semester.targetTeachingWeeks));
+              }
+              setDetails(open);
+            }}
+          >
+            <DialogTrigger asChild>
+              <button type="button" className="section-link">
+                Edit semester
+              </button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-lg">
+              <DialogHeader>
+                <DialogTitle>Semester details</DialogTitle>
+                <DialogDescription>
+                  {seriesCode} Series, semester {semester.level}. The level
+                  can’t change
+                  {semester.state === "draft"
+                    ? ", so delete this draft if it is wrong."
+                    : "."}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="setup-session">Academic session</Label>
+                  <Input
+                    id="setup-session"
+                    value={session}
+                    onChange={(event) => setSession(event.target.value)}
+                    placeholder="2025-2026"
+                  />
                 </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="setup-first-date">First teaching date</Label>
+                  <Input
+                    id="setup-first-date"
+                    type="date"
+                    {...days}
+                    value={firstDate}
+                    onChange={(event) => setFirstDate(event.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="setup-weeks">Target teaching weeks</Label>
+                  <Select value={targetWeeks} onValueChange={setTargetWeeks}>
+                    <SelectTrigger id="setup-weeks" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectItem value="13">13 weeks</SelectItem>
+                        <SelectItem value="14">14 weeks</SelectItem>
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
 
-                <ActionError error={action.error} />
-                <Button onClick={saveSemester} disabled={action.pending}>
-                  {action.pending ? "Saving…" : "Save semester details"}
-                </Button>
-              </DialogContent>
-            </Dialog>
-          )}
-          {children}
+              <ActionError error={action.error} />
+              <Button onClick={saveSemester} disabled={action.pending}>
+                {action.pending ? "Saving…" : "Save semester details"}
+              </Button>
+            </DialogContent>
+          </Dialog>
+        )}
+        {saved && (
+          <span role="status" className="text-action text-sm">
+            Saved
+          </span>
+        )}
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           <SemesterState
             data={data}
             current={current}
@@ -239,107 +228,208 @@ export default function SemesterSetup({
             action={action}
           />
         </div>
-        {!details && <ActionError error={action.error} />}
       </div>
-      {!!steps.length && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-section">
-            {draft ? "Before students can use it" : "Still to do"}
-          </h2>
-          <ol className="flex flex-col gap-2 text-base">
-            {steps.map(({ key, name, done, gap }) => (
-              <li key={key} className="flex gap-2.5">
-                {done ? (
-                  <CircleCheck
-                    aria-label="Done"
-                    className="text-action mt-0.5 size-5 shrink-0"
-                  />
-                ) : (
-                  <Circle
-                    aria-label="Still to do"
-                    className="text-muted-foreground mt-0.5 size-5 shrink-0"
-                  />
+      {!details && <ActionError error={action.error} />}
+    </div>
+  );
+  return (
+    <div className="stack">
+      <datalist id="teachers">
+        {directory.map((t) => (
+          <option key={t.name} value={t.name}>
+            {t.fullName ?? t.name}
+          </option>
+        ))}
+      </datalist>
+      {!archived && (
+        <ol
+          aria-label="What the semester needs"
+          className="sheet divide-line grid overflow-hidden p-0! max-lg:divide-y lg:grid-cols-5 lg:divide-x"
+        >
+          {[...steps, { key: "start", name: "Start", done: !draft }].map(
+            ({ key, done }, i) => (
+              <li
+                key={key}
+                className={cn(
+                  "flex items-start gap-3 px-4 py-3 lg:py-4",
+                  key === next && "bg-warning-surface",
                 )}
-                <span className={done ? "text-muted-foreground" : undefined}>
-                  {name}
-                  {gap && key !== "publish" && (
-                    <span className="text-muted-foreground block text-sm">
-                      {gap}
-                      {key === "timetable" && missing && ` ${missing}.`}
-                    </span>
+              >
+                <span
+                  role="img"
+                  aria-label={done ? "Done" : "Still to do"}
+                  className={cn(
+                    "grid size-6.5 shrink-0 place-items-center rounded-full text-sm font-semibold",
+                    done
+                      ? "bg-earned text-sheet"
+                      : "border-ink text-ink border border-dashed",
                   )}
+                >
+                  {done ? <Check aria-hidden className="size-4" /> : i + 1}
+                </span>
+                <span className="min-w-0 max-lg:flex max-lg:flex-1 max-lg:flex-wrap max-lg:justify-between max-lg:gap-x-4">
+                  <span className="text-ink block text-base font-semibold">
+                    {stepNames[key as keyof typeof stepNames]}
+                  </span>
+                  <span
+                    className={cn(
+                      "block text-sm tabular-nums",
+                      key === next ? "text-ink" : "text-muted-foreground",
+                    )}
+                  >
+                    {said[key]}
+                  </span>
                 </span>
               </li>
-            ))}
-          </ol>
-        </section>
+            ),
+          )}
+        </ol>
       )}
-      <section data-guide="semester-courses" className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-section">Courses and teachers</h2>
-            <p className="text-muted-foreground text-base">
-              {waiting
-                ? waiting +
-                  (waiting === 1 ? " course has" : " courses have") +
-                  " no teacher yet."
-                : data.courses.length
-                  ? counted(data.courses.length, "course") +
-                    ", all with a teacher."
-                  : "No courses yet."}
-            </p>
-          </div>
-          {!archived && (
+      {draft && controls}
+      <Block
+        title="Courses"
+        guide="semester-courses"
+        aside={
+          !archived && (
             <div className="flex flex-wrap items-center gap-3">
               {data.courses.some(({ code }) => code === added) && (
-                <p role="status" className="text-primary text-sm">
+                <p role="status" className="text-action text-sm">
                   {added} added.
                 </p>
               )}
               <AddCourse data={data} catalog={catalog} onAdded={setAdded} />
             </div>
-          )}
-        </div>
-        {(["theory", "lab"] as const).map((type) => {
-          const courses = data.courses.filter((c) => c.type === type);
-          return (
-            !!courses.length && (
-              <FoldSection
-                key={type}
-                name={"setup-" + type}
-                title={type === "lab" ? "Sessionals" : "Theories"}
-                note={counted(courses.length, "course")}
-                look="part"
-              >
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {courses.map((course) => (
-                    <CourseCard
-                      key={course.id}
-                      course={course}
-                      marked={[...data.classTests, ...data.finalExams].some(
-                        (item) => item.marked && item.courseId === course.id,
-                      )}
-                      semester={semester}
-                      directory={directory}
-                    />
-                  ))}
-                </div>
-              </FoldSection>
-            )
-          );
-        })}
-      </section>
+          )
+        }
+      >
+        {data.courses.length ? (
+          <>
+            <div
+              aria-hidden
+              className={cn(
+                columns,
+                "text-muted-foreground border-ink border-b px-3 pb-2 text-sm font-medium max-xl:hidden",
+              )}
+            >
+              <span>Course</span>
+              <span>Teachers</span>
+              <span>Each week</span>
+              <span>Class tests</span>
+            </div>
+            <ul className="divide-line divide-y max-lg:-mx-1">
+              {[...data.courses]
+                .sort((a, b) => b.type.localeCompare(a.type))
+                .map((course) => (
+                  <CourseRow
+                    key={course.id}
+                    course={course}
+                    week={eachWeek(course, data)}
+                    gap={
+                      data.weeklyMeetings.length
+                        ? open.get(course.id)
+                        : undefined
+                    }
+                    tests={
+                      data.classTests.filter((t) => t.courseId === course.id)
+                        .length
+                    }
+                    timetable={timetable}
+                    marked={[...data.classTests, ...data.finalExams].some(
+                      (item) => item.marked && item.courseId === course.id,
+                    )}
+                    semester={semester}
+                    directory={directory}
+                  />
+                ))}
+            </ul>
+          </>
+        ) : (
+          <p className="text-muted-foreground pb-2 text-base">
+            No courses yet. Add the first one.
+          </p>
+        )}
+      </Block>
+      {!draft && controls}
     </div>
   );
 }
 
-function CourseCard({
+const columns =
+  "xl:grid xl:grid-cols-[minmax(0,2.3fr)_minmax(0,1.9fr)_minmax(0,1.3fr)_6.5rem_5.5rem] xl:items-center xl:gap-4";
+
+const stepNames = {
+  courses: "Courses",
+  teachers: "Teachers",
+  timetable: "Timetable",
+  publish: "Publish",
+  start: "Start",
+};
+
+/** What is missing on the timetable, by course. */
+function openSlots(data: SemesterData) {
+  const open = new Map<string, string>();
+  for (const course of data.courses) {
+    const [gap] = timetableGaps({ ...data, courses: [course] });
+    if (!gap) continue;
+    const slots = data.weeklyMeetings.filter((m) => m.courseId === course.id);
+    const half = remainingLabGroup(course, slots);
+    const reason = gap.slice(course.code.length + 2, -1);
+    open.set(
+      course.id,
+      half
+        ? labLabels[half] + " has no slot"
+        : !slots.length
+          ? "No slot yet"
+          : splitLab(course)
+            ? waitsForGroup(course, slots)
+              ? "No half chosen for its slot"
+              : slots.length > 2
+                ? "Too many slots"
+                : "One half has no slot"
+            : "Needs " +
+              reason.replace(
+                /^(\d)\/(\d) periods/,
+                (_, has, all) => `${all} periods, has ${has}`,
+              ),
+    );
+  }
+  return open;
+}
+
+/** What a course has on the timetable, such as "3 periods". */
+function eachWeek(
+  course: SemesterData["courses"][number],
+  { weeklyMeetings }: SemesterData,
+) {
+  const slots = weeklyMeetings.filter((m) => m.courseId === course.id);
+  if (!slots.length) return "No slot yet";
+  const halves = new Set(slots.map((m) => m.labGroup)).size > 1;
+  const total = slots.reduce((sum, m) => sum + m.periodCount, 0);
+  const periods = counted(halves ? slots[0].periodCount : total, "period");
+  return alternatingLab(course)
+    ? "Every other week, " + periods
+    : halves
+      ? periods + " for each half"
+      : periods;
+}
+
+function CourseRow({
   course,
+  week,
+  gap,
+  tests,
+  timetable,
   marked,
   semester,
   directory,
 }: {
   course: SemesterData["courses"][number];
+  week: string;
+  /** What it still misses on the timetable. */
+  gap?: string;
+  /** How many class tests are planned. */
+  tests: number;
+  timetable: string;
   /** Students saved marks in it, so it has to stay. */
   marked: boolean;
   semester: SemesterData["semester"];
@@ -367,35 +457,77 @@ function CourseCard({
         }
       }}
     >
-      <DialogTrigger asChild>
-        <button
-          type="button"
+      <li
+        className={cn(
+          columns,
+          "group relative flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3 text-base",
+          !archived && (gap || !course.teachers.length)
+            ? "bg-warning-surface"
+            : "hover:bg-muted",
+        )}
+      >
+        <div className="flex w-full min-w-0 items-center gap-3">
+          <CoursePart code={course.code} lab={course.type === "lab"} />
+          <DialogTrigger asChild>
+            <button
+              type="button"
+              className="min-w-0 text-left text-base after:absolute after:inset-0"
+            >
+              <span className="text-ink block leading-snug font-semibold wrap-anywhere group-hover:underline group-hover:underline-offset-4">
+                {course.title}
+              </span>
+              <span className="text-muted-foreground block text-sm font-normal tabular-nums">
+                {[
+                  course.code,
+                  course.credits && counted(Number(course.credits), "credit"),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </button>
+          </DialogTrigger>
+        </div>
+        <TeacherNames
+          teachers={course.teachers}
+          empty="No teacher yet"
           className={cn(
-            "group hover:border-action flex w-full flex-col justify-between gap-4 rounded-xl border p-4 text-left text-base",
-            course.teachers.length
-              ? "border-line"
-              : "border-dash border-dashed",
+            "max-xl:w-full max-xl:pl-14",
+            !course.teachers.length && "text-danger font-medium",
+          )}
+        />
+        <span
+          className={cn(
+            "tabular-nums max-xl:pl-14",
+            gap && !archived && "text-danger font-medium",
           )}
         >
-          <span>
-            <span className="text-muted-foreground block text-sm">
-              {[
-                course.code,
-                course.credits && counted(Number(course.credits), "credit"),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+          {(!archived && gap) || week}
+        </span>
+        <span className="text-muted-foreground tabular-nums">
+          {tests ? counted(tests, "test") : course.type === "theory" && "None"}
+        </span>
+        <span className="flex justify-end max-xl:ml-auto">
+          {gap && !archived ? (
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="relative z-10"
+            >
+              <Link
+                href={timetable}
+                aria-label={"Add a slot for " + course.code}
+              >
+                Add slot
+              </Link>
+            </Button>
+          ) : (
+            <span aria-hidden className="text-action text-sm font-medium">
+              {archived ? "Open" : "Edit"}
             </span>
-            <span className="mt-0.5 block font-semibold group-hover:underline group-hover:underline-offset-4">
-              {course.title}
-            </span>
-          </span>
-          <TeacherNames
-            teachers={course.teachers}
-            className="text-muted-foreground text-sm"
-          />
-        </button>
-      </DialogTrigger>
+          )}
+        </span>
+      </li>
       <DialogContent className="overflow-y-auto sm:max-w-2xl">
         <DialogHeader className="pr-8">
           <DialogTitle>{course.code}</DialogTitle>

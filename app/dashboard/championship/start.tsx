@@ -3,11 +3,11 @@
 import { useState } from "react";
 import ActionError from "@/components/schedule/action-error";
 import { useScheduleAction } from "@/components/schedule/use-schedule-action";
-import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { startChampionship } from "@/lib/championship/actions";
 import { endOf, MINUTES } from "@/lib/championship/rules";
 import { useServerTime } from "@/lib/use-server-time";
+import Night from "./night";
 
 /** The championship is open: how long they have, and the way in. */
 export default function Start({
@@ -31,7 +31,7 @@ export default function Start({
       : `only ${minutes === 1 ? "1 minute" : minutes + " minutes"}`;
   return (
     <>
-      <PageHeader
+      <Night
         eyebrow="Open until 10 PM"
         title="The championship is open"
         detail={
@@ -39,17 +39,19 @@ export default function Start({
             ? `${count} questions. It closes at 10 PM, so you have ${time}. You can start once.`
             : `${count} questions in ${MINUTES} minutes. You can start once, and the time runs on when you leave the page.`
         }
-        actions={
-          <Button
-            disabled={busy}
-            onClick={() =>
-              void action.run(startChampionship, () => setStarted(true))
-            }
-          >
-            {busy ? "Getting your paper…" : "Start"}
-          </Button>
-        }
-      />
+        until={{ label: "Time until it closes", to: closesAt, serverNow }}
+      >
+        <Button
+          size="lg"
+          className="text-base max-sm:w-full"
+          disabled={busy}
+          onClick={() =>
+            void action.run(startChampionship, () => setStarted(true))
+          }
+        >
+          {busy ? "Getting your paper…" : "Start"}
+        </Button>
+      </Night>
       <ActionError error={action.error} />
     </>
   );

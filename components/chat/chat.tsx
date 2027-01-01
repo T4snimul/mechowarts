@@ -10,6 +10,7 @@ import SendIntro from "./send-intro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
+  ChevronDown,
   MessageSquareText,
   Search,
   Send,
@@ -100,7 +101,14 @@ function previewTime(date: Date) {
 function Face({ person, online }: { person: Person; online?: boolean }) {
   if (isRoom(person.roll))
     return (
-      <span className="bg-primary text-primary-foreground grid size-10 shrink-0 place-items-center rounded-xl">
+      <span
+        className={cn(
+          "grid size-10 shrink-0 place-items-center rounded-lg border",
+          person.roll === GROUP
+            ? "bg-action text-on-action border-transparent"
+            : "border-line bg-sheet text-ink",
+        )}
+      >
         <Users aria-hidden className="size-5" />
       </span>
     );
@@ -110,7 +118,7 @@ function Face({ person, online }: { person: Person; online?: boolean }) {
       <AvatarFallback>
         {initials(person.name) || person.roll.slice(-3)}
       </AvatarFallback>
-      {online && <AvatarBadge aria-hidden className="bg-online ring-card" />}
+      {online && <AvatarBadge aria-hidden className="bg-online ring-paper" />}
     </Avatar>
   );
 }
@@ -221,11 +229,30 @@ export default function Chat({
         (p.name.toLowerCase().includes(query) || p.roll.includes(query)),
     )
     .sort((a, b) => latest(b.roll) - latest(a.roll));
-  const recent = contacts.filter((p) => previews.has(p.roll));
+  const isUnread = ({ roll }: Person) => {
+    const preview = previews.get(roll);
+    return (
+      !!read &&
+      !!preview &&
+      preview.sender !== me &&
+      preview.id > (read[roll] ?? 0)
+    );
+  };
+  const chats = [
+    ...[room, ...rooms].filter((g) => g.name.toLowerCase().includes(query)),
+    ...contacts.filter((p) => previews.has(p.roll)),
+  ];
+  const unread = chats
+    .filter(isUnread)
+    .sort((a, b) => latest(b.roll) - latest(a.roll));
+  const seen = chats.filter((p) => !isUnread(p));
   const others = contacts.filter((p) => !previews.has(p.roll));
-  const classmates = [...online].filter(
-    (roll) => roll !== me && roll.startsWith(series),
-  ).length;
+  // Somebody who searches looks for one person, and not for who is there.
+  const here = query ? [] : others.filter((p) => online.has(p.roll));
+  const rest = query ? others : others.filter((p) => !online.has(p.roll));
+  const inSeries = (roll: string) => roll !== me && roll.startsWith(series);
+  const classmates = people.filter(({ roll }) => inSeries(roll)).length;
+  const classmatesOnline = [...online].filter(inSeries).length;
   function open(roll: string) {
     const url = CHAT + "?thread=" + roll;
     if (sideBySide() || mobileOpen)
@@ -251,16 +278,12 @@ export default function Chat({
   function row(person: Person) {
     const preview = previews.get(person.roll);
     const group = isRoom(person.roll);
-    const unread =
-      !!read &&
-      !!preview &&
-      preview.sender !== me &&
-      preview.id > (read[person.roll] ?? 0);
+    const unread = isUnread(person);
     const prefix =
       preview?.sender === me
-        ? "You · "
+        ? "You: "
         : group && preview
-          ? (directory.get(preview.sender)?.name ?? preview.sender) + " · "
+          ? (directory.get(preview.sender)?.name ?? preview.sender) + ": "
           : "";
     return (
       <button
@@ -269,23 +292,25 @@ export default function Chat({
         onClick={() => open(person.roll)}
         aria-current={thread === person.roll ? "true" : undefined}
         className={cn(
-          "hover:bg-muted/60 focus-visible:ring-ring flex w-full min-w-0 items-center gap-3 rounded-xl p-3 text-left focus-visible:ring-2 focus-visible:ring-inset",
+          "hover:bg-steel/60 focus-visible:ring-ring flex w-full min-w-0 items-center gap-3 rounded-lg p-2.5 text-left focus-visible:ring-2 focus-visible:ring-inset",
           // A phone shows this list only while nothing is open.
-          thread === person.roll &&
-            "lg:bg-secondary lg:text-secondary-foreground",
+          thread === person.roll && "lg:bg-selected",
         )}
       >
         <Face person={person} online={online.has(person.roll)} />
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex items-baseline gap-2">
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+            <span className="text-ink min-w-0 flex-1 truncate text-base font-semibold">
               {person.name}
             </span>
             {preview && (
               <time
                 dateTime={preview.createdAt}
                 title={day.format(new Date(preview.createdAt))}
-                className="text-muted-foreground text-sm"
+                className={cn(
+                  "text-sm tabular-nums",
+                  unread ? "text-action" : "text-muted-foreground",
+                )}
               >
                 {previewTime(new Date(preview.createdAt))}
               </time>
@@ -295,7 +320,7 @@ export default function Chat({
             <span
               className={cn(
                 "min-w-0 flex-1 truncate",
-                unread && "text-foreground font-semibold",
+                unread && "text-ink font-semibold",
               )}
             >
               {preview
@@ -308,7 +333,7 @@ export default function Chat({
             </span>
             {online.has(person.roll) && <span className="text-sm">Online</span>}
             {unread && (
-              <span className="bg-primary size-2 shrink-0 rounded-full">
+              <span className="bg-action size-2.5 shrink-0 rounded-full">
                 <span className="sr-only">Unread</span>
               </span>
             )}
@@ -362,16 +387,30 @@ export default function Chat({
       ? introText(intro.details, intro.calls[thread])
       : "";
   return (
-    <div className="bg-card flex h-full min-h-0">
+    <div className="flex h-full min-h-0">
       <aside
         aria-label="Conversations"
         className={cn(
-          "min-h-0 w-full shrink-0 flex-col border-r lg:flex lg:w-64 xl:w-72 2xl:w-80",
+          "border-line min-h-0 w-full shrink-0 flex-col border-r lg:flex lg:w-72 xl:w-80",
           mobileOpen ? "max-lg:hidden" : "max-lg:flex",
         )}
       >
-        <div className="p-3">
-          <div className="relative">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 pt-5 pb-3">
+          {/* The bar of a phone says it already. */}
+          <h1 className="text-title text-ink max-lg:sr-only">Chat</h1>
+          <NewGroup
+            people={mayPick}
+            me={me}
+            created={(g) => {
+              setGroups((prev) => [
+                g,
+                ...prev.filter((p) => p.roll !== g.roll),
+              ]);
+              setSearch("");
+              open(g.roll);
+            }}
+          />
+          <div className="relative max-lg:-order-1 lg:col-span-2">
             <label className="sr-only" htmlFor="chat-search">
               Search by name or roll
             </label>
@@ -379,8 +418,8 @@ export default function Chat({
             <Input
               id="chat-search"
               type="search"
-              className="rounded-lg pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden"
-              placeholder="Search by name or roll"
+              className="bg-sheet rounded-lg pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden"
+              placeholder="Name or roll"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -397,47 +436,71 @@ export default function Chat({
             )}
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-          {(!query || room.name.toLowerCase().includes(query)) && row(room)}
-          <NewGroup
-            people={mayPick}
-            me={me}
-            created={(g) => {
-              setGroups((prev) => [
-                g,
-                ...prev.filter((p) => p.roll !== g.roll),
-              ]);
-              setSearch("");
-              open(g.roll);
-            }}
-          />
-          {rooms.filter((g) => g.name.toLowerCase().includes(query)).map(row)}
+        <div className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-4">
+          <Rows title="Unread">{unread.map(row)}</Rows>
+          <Rows title="Groups">
+            {seen.filter((p) => isRoom(p.roll)).map(row)}
+          </Rows>
+          <Rows title="Messages">
+            {seen.filter((p) => !isRoom(p.roll)).map(row)}
+          </Rows>
           {incomplete && (
             <p
               role="status"
-              className="text-muted-foreground px-3 py-2 text-sm"
+              className="text-muted-foreground px-2.5 py-2 text-sm"
             >
               Some students could not be loaded. Refresh to try again.
             </p>
           )}
-          {recent.length > 0 && (
-            <>
-              <h2 className="text-muted-foreground px-3 pt-5 pb-1 text-sm font-semibold">
-                Direct messages
+          {here.length > 0 && (
+            <div role="group" aria-labelledby="online-now">
+              <h2 id="online-now" className={rowsTitle}>
+                Online now
               </h2>
-              {recent.map(row)}
-            </>
+              <ul className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-y-2 pt-1">
+                {here.map((person) => (
+                  <li key={person.roll} className="min-w-0">
+                    <button
+                      type="button"
+                      title={person.name}
+                      aria-current={thread === person.roll ? "true" : undefined}
+                      onClick={() => open(person.roll)}
+                      className={cn(
+                        "hover:bg-steel/60 focus-visible:ring-ring flex w-full flex-col items-center gap-1 rounded-lg px-1 py-2 focus-visible:ring-2 focus-visible:ring-inset",
+                        thread === person.roll && "lg:bg-selected",
+                      )}
+                    >
+                      <Face person={person} online />
+                      <span className="text-ink w-full truncate text-center text-sm">
+                        {person.name}
+                      </span>
+                      <span className="sr-only">Online</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
-          {others.length > 0 && (
-            <>
-              <h2 className="text-muted-foreground px-3 pt-5 pb-1 text-sm font-semibold">
-                Students
-              </h2>
-              {others.map(row)}
-            </>
+          {query ? (
+            <Rows title="Students">{rest.map(row)}</Rows>
+          ) : (
+            rest.length > 0 && (
+              <details className="group">
+                <summary className="text-action focus-visible:ring-ring mt-3 flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2.5 text-base focus-visible:ring-2 focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
+                  {rest.length === 1
+                    ? "1 more student"
+                    : rest.length + " more students"}
+                  <ChevronDown
+                    aria-hidden
+                    className="size-5 shrink-0 transition-transform group-open:rotate-180"
+                  />
+                </summary>
+                {rest.map(row)}
+              </details>
+            )
           )}
           {!contacts.length && (
-            <p className="text-muted-foreground px-3 py-6 text-sm">
+            <p className="text-muted-foreground px-2.5 py-6 text-sm">
               {query
                 ? "Nobody in your series or among your friends matches."
                 : "Your series and your friends will appear here."}
@@ -452,7 +515,7 @@ export default function Chat({
           mobileOpen ? "max-lg:flex" : "max-lg:hidden",
         )}
       >
-        <div className="flex shrink-0 items-center gap-3 border-b px-3 py-3 md:px-5">
+        <div className="border-line mx-4 flex min-h-18 shrink-0 items-center gap-3 border-b py-3 lg:mx-6">
           <Button
             className="lg:hidden"
             variant="ghost"
@@ -466,17 +529,20 @@ export default function Chat({
             <h2 className="font-semibold">Chat</h2>
           ) : (
             <>
-              <Face person={active} online={online.has(active.roll)} />
+              {!isRoom(thread) && (
+                <Face person={active} online={online.has(active.roll)} />
+              )}
               <div className="min-w-0 flex-1">
-                <h2 className="truncate font-semibold">{active.name}</h2>
+                <h2 className="text-section text-ink truncate">
+                  {active.name}
+                </h2>
                 <p className="text-muted-foreground text-sm">
                   {thread === GROUP ? (
-                    "Class group · " +
-                    (classmates
-                      ? classmates +
-                        (classmates === 1 ? " classmate" : " classmates") +
-                        " online"
-                      : "Mechatronics Engineering")
+                    classmates ? (
+                      `${classmates} ${classmates === 1 ? "classmate" : "classmates"}, ${classmatesOnline || "nobody"} online`
+                    ) : (
+                      "Class group"
+                    )
                   ) : group ? (
                     <GroupMembers
                       key={group.roll}
@@ -507,7 +573,7 @@ export default function Chat({
                     />
                   ) : (
                     active.roll +
-                    (online.has(active.roll) ? " · Online" : " · Offline")
+                    (online.has(active.roll) ? ", online" : ", offline")
                   )}
                 </p>
               </div>
@@ -524,7 +590,7 @@ export default function Chat({
           )}
         </div>
         {closed ? (
-          <div className="px-4.5 lg:px-8">
+          <div className="px-4.5 py-5 lg:px-6">
             <EmptyNote
               title={
                 isRoom(thread)
@@ -574,7 +640,7 @@ export default function Chat({
             />
             <form
               data-bottom-bar
-              className="flex flex-col gap-2 border-t p-3 md:p-4"
+              className="flex flex-col gap-2 px-4 pt-1 pb-4 lg:px-6"
               onSubmit={(event) => {
                 event.preventDefault();
                 void send();
@@ -586,16 +652,16 @@ export default function Chat({
                   <SignInAgain message={failed[thread]} />
                 </Alert>
               )}
-              <div className="flex items-end gap-2">
-                <Field className="min-w-0 flex-1">
+              <div className="relative">
+                <Field>
                   <FieldLabel htmlFor="chat-message" className="sr-only">
                     Message {active.name}
                   </FieldLabel>
                   <Textarea
                     id="chat-message"
-                    className="max-h-36 min-h-11 rounded-xl"
+                    className="bg-sheet max-h-36 min-h-13 rounded-lg py-3.5 pr-14"
                     rows={1}
-                    placeholder={"Message " + active.name}
+                    placeholder={"Write to " + active.name}
                     maxLength={MESSAGE_LIMIT}
                     value={draft}
                     enterKeyHint="send"
@@ -618,7 +684,8 @@ export default function Chat({
                 </Field>
                 <Button
                   size="icon"
-                  className="size-11 rounded-lg"
+                  variant="ghost"
+                  className="text-action absolute right-1 bottom-1 size-11 rounded-lg"
                   type="submit"
                   aria-label="Send message"
                   disabled={!draft.trim()}
@@ -648,29 +715,39 @@ function ScrollToSent({ sending }: { sending: string | undefined }) {
   }, [sending, scrollToEnd]);
   return null;
 }
-function TextBubble({
-  mine,
-  body,
+const rowsTitle =
+  "text-muted-foreground px-2.5 pt-4 pb-1 text-sm font-semibold";
+/** One part of the list, which is left out when nothing is in it. */
+function Rows({
+  title,
   children,
 }: {
-  mine: boolean;
-  body: string;
-  children: React.ReactNode;
+  title: string;
+  children: React.ReactNode[];
 }) {
-  const align = mine ? "end" : "start";
+  if (!children.length) return null;
   return (
-    <Bubble align={align} variant={mine ? "default" : "outline"}>
+    <div role="group" aria-label={title}>
+      <h2 className={rowsTitle}>{title}</h2>
+      {children}
+    </div>
+  );
+}
+function TextBubble({ mine, body }: { mine: boolean; body: string }) {
+  return (
+    <Bubble
+      align={mine ? "end" : "start"}
+      variant={mine ? "default" : "outline"}
+      className="max-w-[min(85%,38rem)]"
+    >
       <BubbleContent
         className={cn(
-          "rounded-xl px-3 py-2 wrap-anywhere whitespace-pre-wrap",
-          mine ? "rounded-br-sm" : "rounded-bl-sm",
+          "rounded-xl px-3.5 py-2.5 text-base wrap-anywhere whitespace-pre-wrap",
+          mine ? "rounded-tr-sm" : "rounded-tl-sm",
         )}
       >
         <LinkedText>{body}</LinkedText>
       </BubbleContent>
-      <span className={cn("text-muted-foreground text-sm", mine && "self-end")}>
-        {children}
-      </span>
     </Bubble>
   );
 }
@@ -832,7 +909,7 @@ function Transcript({
   return (
     <>
       {offline && (
-        <Alert>
+        <Alert className="mx-4 mt-3 w-auto lg:mx-6">
           <AlertDescription>
             Couldn’t refresh messages. Retrying automatically.
           </AlertDescription>
@@ -874,7 +951,7 @@ function Transcript({
               preserveScrollOnPrepend
               aria-label="Messages"
             >
-              <MessageScrollerContent className="gap-3 p-4 md:p-6">
+              <MessageScrollerContent className="gap-1.5 px-4 py-5 lg:px-6">
                 {page?.more && (
                   <Button
                     variant="outline"
@@ -898,42 +975,72 @@ function Transcript({
                     !i ||
                     day.format(date) !==
                       day.format(new Date(messages[i - 1].createdAt));
-                  const showSender =
-                    isRoom(thread) &&
-                    !mine &&
-                    (newDay || messages[i - 1].sender !== message.sender);
+                  const last = messages[i - 1];
+                  const room = isRoom(thread);
+                  const starts = newDay || last.sender !== message.sender;
+                  const showSender = room && !mine && starts;
+                  // Messages of the same minute share one time.
+                  const showTime =
+                    starts ||
+                    time.format(date) !== time.format(new Date(last.createdAt));
                   return (
                     <MessageScrollerItem
                       messageId={String(message.id)}
                       key={message.id}
                     >
                       {newDay && (
-                        <Marker variant="separator" className="my-4">
+                        <Marker variant="separator" className="my-2">
                           <MarkerContent>{dayLabel(date)}</MarkerContent>
                         </Marker>
                       )}
-                      <Message align={mine ? "end" : "start"}>
+                      <Message
+                        align={mine ? "end" : "start"}
+                        className={cn("gap-3", starts && !newDay && "mt-3")}
+                      >
+                        {room && !mine && (
+                          <span aria-hidden className="w-10 shrink-0">
+                            {showSender && (
+                              <Face
+                                person={
+                                  person ?? {
+                                    roll: message.sender,
+                                    name: "",
+                                    image: null,
+                                  }
+                                }
+                              />
+                            )}
+                          </span>
+                        )}
                         <MessageContent className="gap-1">
-                          {showSender &&
-                            (person ? (
-                              <button
-                                type="button"
-                                className="hover:text-primary flex items-center gap-2 self-start text-sm font-semibold"
-                                onClick={() => open(person.roll)}
+                          {(showSender || showTime) && (
+                            <p className="text-muted-foreground flex flex-wrap items-baseline gap-x-2 text-sm">
+                              {showSender &&
+                                (person ? (
+                                  <button
+                                    type="button"
+                                    className="text-ink hover:text-action relative text-base font-semibold after:absolute after:-inset-x-1 after:-inset-y-2.5"
+                                    onClick={() => open(person.roll)}
+                                  >
+                                    {person.name}
+                                  </button>
+                                ) : (
+                                  <span className="text-ink text-base font-semibold">
+                                    {message.sender}
+                                  </span>
+                                ))}
+                              <time
+                                dateTime={message.createdAt}
+                                className={cn(
+                                  "tabular-nums",
+                                  mine && "ml-auto",
+                                )}
                               >
-                                <Face person={person} />
-                                {person.name}
-                              </button>
-                            ) : (
-                              <span className="text-sm font-semibold">
-                                {message.sender}
-                              </span>
-                            ))}
-                          <TextBubble mine={mine} body={message.body}>
-                            <time dateTime={message.createdAt}>
-                              {time.format(date)}
-                            </time>
-                          </TextBubble>
+                                {time.format(date)}
+                              </time>
+                            </p>
+                          )}
+                          <TextBubble mine={mine} body={message.body} />
                         </MessageContent>
                       </Message>
                     </MessageScrollerItem>
@@ -946,9 +1053,10 @@ function Transcript({
                   >
                     <Message align="end">
                       <MessageContent className="gap-1">
-                        <TextBubble mine body={message.body}>
+                        <p className="text-muted-foreground text-right text-sm">
                           Sending…
-                        </TextBubble>
+                        </p>
+                        <TextBubble mine body={message.body} />
                       </MessageContent>
                     </Message>
                   </MessageScrollerItem>

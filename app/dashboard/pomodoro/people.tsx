@@ -8,6 +8,8 @@ import { SheetBody, SheetFooter } from "@/components/ui/sheet";
 import type { FocusPerson } from "@/lib/focus/data";
 import { minutesLeft, SHORTEST } from "@/lib/focus/format";
 import { andOthers } from "@/lib/schedule/names";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 /** The pictures of a few people, one over the other, and how many more. */
@@ -28,7 +30,7 @@ export function Faces({ people }: { people: FocusPerson[] }) {
       {more > 0 && (
         <span
           className={cn(
-            "bg-selected text-action z-10 grid size-8 place-items-center rounded-full text-sm font-semibold tabular-nums",
+            "bg-sheet text-ink z-10 grid size-8 place-items-center rounded-full text-sm font-semibold tabular-nums",
             ring,
           )}
         >
@@ -103,6 +105,7 @@ export default function People({
   open,
   pending,
   onJoin,
+  onOpen,
   inPanel,
 }: {
   people: FocusPerson[];
@@ -116,6 +119,8 @@ export default function People({
   open: boolean;
   pending: boolean;
   onJoin: (person: FocusPerson) => void;
+  /** They let others join, or not any more. */
+  onOpen: (open: boolean) => void;
   /** It fills a side panel, as on phones. */
   inPanel?: boolean;
 }) {
@@ -148,7 +153,7 @@ export default function People({
   const Body = inPanel ? SheetBody : "div";
   const Foot = inPanel ? SheetFooter : "div";
   return (
-    <Body className={cn("text-base", !inPanel && "grid gap-6")}>
+    <Body className={cn("text-base", !inPanel && "grid gap-5")}>
       <List label="With you" people={together} detail={courseOf} />
       {active ? (
         <List
@@ -172,10 +177,26 @@ export default function People({
         {!people.length && (
           <h2 className="text-section">Nobody else is focusing now</h2>
         )}
+        {!inPanel && (
+          <Label
+            data-guide="who-can-join"
+            className="border-line min-h-11 w-full justify-between gap-4 border-t pt-3 text-base font-normal"
+          >
+            Let your series join you
+            <Switch
+              checked={open}
+              disabled={pending}
+              onCheckedChange={onOpen}
+            />
+          </Label>
+        )}
         <p className="text-muted-foreground text-sm">
           {open
             ? `While your timer runs, ${series} Series sees your name, course and time left, and can join you.`
-            : `Only you can see your timer. To let others join, change “Just me” to “${series} Series”.`}
+            : "Only you can see your timer" +
+              (inPanel
+                ? `. To let others join, change “Just me” to “${series} Series”.`
+                : ".")}
         </p>
       </div>
       {open && (

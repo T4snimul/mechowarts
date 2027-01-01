@@ -24,7 +24,9 @@ const directory = [
 it("searches the RUET profiles and deletes only an unused teacher", async () => {
   const user = userEvent.setup();
   render(<TeacherDirectory directory={directory} canEdit />);
-  await user.click(screen.getByRole("button", { name: /Faisal Rahman/ }));
+  await user.click(
+    screen.getByRole("button", { name: "Edit Faisal Rahman Badal" }),
+  );
   expect(screen.queryByRole("button", { name: "Delete teacher" })).toBeNull();
   await user.click(screen.getByLabelText("RUET profile"));
   await user.type(screen.getByLabelText("Search RUET profiles"), "sarkar ajay");
@@ -40,7 +42,7 @@ it("searches the RUET profiles and deletes only an unused teacher", async () => 
     }),
   );
 
-  await user.click(screen.getByRole("button", { name: /Anika Rahmen/ }));
+  await user.click(screen.getByRole("button", { name: "Edit Anika Rahmen" }));
   await user.click(screen.getByRole("button", { name: "Delete teacher" }));
   const question = within(screen.getByRole("alertdialog"));
   await user.click(question.getByRole("button", { name: "Delete" }));

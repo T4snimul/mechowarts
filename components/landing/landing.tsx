@@ -4,6 +4,7 @@ import { ArrowDown, ArrowRight } from "lucide-react";
 import Brand from "@/components/shared/brand";
 import { Button } from "@/components/ui/button";
 import styles from "@/app/home.module.css";
+import { facts } from "./facts";
 import Opening from "./opening";
 import Roads from "./roads";
 import { courses, credits, roads } from "./story";
@@ -16,6 +17,17 @@ export default function Landing() {
   return (
     <main id="main">
       <Opening
+        facts={
+          <ul className={styles.facts} aria-label="A day on Mechowarts">
+            {facts.map(({ when, what, more }) => (
+              <li key={what}>
+                <span>{when}</span>
+                <strong>{what}</strong>
+                <span>{more}</span>
+              </li>
+            ))}
+          </ul>
+        }
         signIn={
           <Button asChild size="sm" variant="outline">
             <Link href="/sign-in">Sign in</Link>

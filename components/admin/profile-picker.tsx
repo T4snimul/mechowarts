@@ -15,21 +15,24 @@ const options = faculty.map(({ profile, fullName, department }) => ({
   ),
 }));
 
-/** Picks one of the RUET profiles by name or department, inside a form. */
+/** Picks one of the RUET profiles by name or department, in a form or a row. */
 export default function ProfilePicker({
   id,
   name,
-  defaultValue,
+  defaultValue = "",
+  onChange,
 }: {
   id: string;
-  name: string;
-  defaultValue: string;
+  /** Of the field, inside a form. */
+  name?: string;
+  defaultValue?: string;
+  onChange?: (profile: string) => void;
 }) {
   const [value, setValue] = useState(defaultValue);
   const chosen = faculty.find(({ profile }) => profile === value);
   return (
     <>
-      <input type="hidden" name={name} value={value} />
+      {name && <input type="hidden" name={name} value={value} />}
       <SearchChoice
         id={id}
         search="Search RUET profiles"
@@ -38,7 +41,10 @@ export default function ProfilePicker({
         none="Not chosen"
         empty="Nobody has this name or department."
         value={value}
-        onChange={setValue}
+        onChange={(next) => {
+          setValue(next);
+          onChange?.(next);
+        }}
       >
         <span className="truncate">
           {chosen ? `${chosen.fullName} · ${chosen.department}` : "Not chosen"}

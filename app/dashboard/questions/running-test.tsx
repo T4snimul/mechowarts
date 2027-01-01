@@ -19,7 +19,7 @@ export default function RunningTest({
 }) {
   const left = useTimeLeft(endsAt, now);
   return (
-    <p className="text-base">
+    <p className="sheet border-l-action border-l-4 text-base">
       {left ? (
         <>
           <span className="font-semibold">{title}</span> is running,{" "}

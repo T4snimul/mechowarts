@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { ArrowRight, Check, X } from "lucide-react";
 import QuestionText from "@/components/questions/question-text";
 import ActionError from "@/components/schedule/action-error";
 import { useScheduleAction } from "@/components/schedule/use-schedule-action";
+import Tag from "@/components/shared/tag";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,18 +18,21 @@ import { cn } from "@/lib/utils";
 import { BetaNote, FixNotice, ReportAnswer, ReportMistake } from "./report";
 import SaveButton from "./save-button";
 
-/** What it is about, what it is worth and where it was asked. */
+/** Where it was asked, what it is worth and what it is about. */
 export function About({ question }: { question: PracticeQuestion }) {
   const { topic, marks, asked } = question;
   return (
-    <p className="text-muted-foreground text-sm wrap-anywhere">
-      {[
-        topic,
-        marks && (marks === 1 ? "1 mark" : marks + " marks"),
-        asked.length && "Asked in " + asked.join("; "),
-      ]
-        .filter(Boolean)
-        .join(" · ")}
+    <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm wrap-anywhere">
+      {asked.map((where) => (
+        <Tag key={where} tone="outline" className="text-ink">
+          {where}
+        </Tag>
+      ))}
+      <span>
+        {[topic, marks && (marks === 1 ? "1 mark" : marks + " marks")]
+          .filter(Boolean)
+          .join(" · ")}
+      </span>
     </p>
   );
 }
@@ -111,7 +115,7 @@ export function NumberAnswer({
 /** A question that was taken out of the bank, for whoever opens a link to it. */
 export function RetiredQuestion({ question }: { question: PracticeQuestion }) {
   return (
-    <article className="grid grid-cols-1 gap-6">
+    <article className="sheet grid grid-cols-1 gap-6">
       <About question={question} />
       <div className="max-w-[48rem] text-lg wrap-anywhere">
         <QuestionText pieces={question.body} />
@@ -131,12 +135,21 @@ export default function QuestionCard({
   question,
   next,
   alone = false,
+  pin,
+  children,
 }: {
   question: PracticeQuestion;
   /** Opened by itself, by someone who may fix it. */
   alone?: boolean;
   /** The address of the question after this one. */
   next?: string;
+  /**
+   * The address that keeps this question on the page, where it would make room
+   * for the next one as soon as it is answered.
+   */
+  pin?: string;
+  /** Stands along the bottom, such as the lesson about it. */
+  children?: ReactNode;
 }) {
   const action = useScheduleAction();
   const [picked, setPicked] = useState<number | null>(null);
@@ -150,7 +163,8 @@ export default function QuestionCard({
   // A solution from before somebody's fix is not the solution any more.
   const result = checked?.version === version ? checked : undefined;
 
-  const check = () =>
+  const check = () => {
+    if (pin) window.history.replaceState(null, "", pin);
     void action.run(
       () =>
         tryQuestion({
@@ -166,21 +180,35 @@ export default function QuestionCard({
         }),
       (data) => data && setChecked({ ...data, version }),
     );
+  };
   const rate = (right: boolean) =>
     void action.run(
       () => rateQuestion({ id, right }),
       () => setRated(right),
     );
+  const reported =
+    question.retired || question.reports.some((report) => report.mine);
   const finished = result && (kind !== "written" || rated !== undefined);
 
   return (
-    <article className="grid grid-cols-1 gap-6">
-      <About question={question} />
+    <article className="sheet grid grid-cols-1 gap-6">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 pt-1.5">
+          <About question={question} />
+        </div>
+        <div className="-mt-1 -mr-2 flex shrink-0">
+          <SaveButton question={question} small />
+          {!reported && <ReportMistake question={question} small />}
+        </div>
+      </div>
       <div className="max-w-[48rem] text-lg wrap-anywhere">
         <QuestionText pieces={question.body} />
       </div>
       <form
-        className="grid max-w-[48rem] grid-cols-1 gap-6"
+        className={cn(
+          "grid max-w-[48rem] grid-cols-1 gap-6",
+          kind === "number" && "sm:flex sm:items-end sm:gap-3",
+        )}
         onSubmit={(event) => {
           event.preventDefault();
           if (!result) check();
@@ -195,7 +223,7 @@ export default function QuestionCard({
           />
         )}
         {kind === "number" && !held && (
-          <div className="grid max-w-xs gap-2">
+          <div className="grid gap-2 sm:w-64">
             <Label htmlFor={field}>
               Your answer{unit ? ", in " + unit : ""}
             </Label>
@@ -301,10 +329,9 @@ export default function QuestionCard({
         )
       )}
       {result && <BetaNote />}
-      <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
-        <ReportMistake question={question} />
-        <SaveButton question={question} />
-      </div>
+      {/* It only says so now, and has no button any more. */}
+      {reported && <ReportMistake question={question} />}
+      {children}
     </article>
   );
 }

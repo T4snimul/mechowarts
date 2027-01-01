@@ -1,10 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import Brand from "@/components/shared/brand";
-import FoldSection, { FoldAll, FoldProvider } from "@/components/shared/fold";
-import { foldName } from "@/components/shared/fold-cookie";
 import PageHeader from "@/components/shared/page-header";
 import RootFooter from "@/components/shared/root-footer";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { publicPage } from "@/lib/site";
 
@@ -14,7 +13,7 @@ const description =
 export const metadata = publicPage(title, description, "/privacy");
 
 const CONTACT = "mechowarts@gmail.com";
-const link = "text-primary underline";
+const link = "text-action underline";
 
 const parts = [
   "What we store",
@@ -24,9 +23,8 @@ const parts = [
   "What stays on your device",
   "Correct or delete it",
 ] as const;
-const fold = (title: string) => foldName("privacy", title);
+const anchor = (title: string) => title.toLowerCase().replaceAll(" ", "-");
 
-/** All of them are open at first, so nobody has to look for a promise. */
 function Section({
   title,
   children,
@@ -35,13 +33,158 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <FoldSection
-      name={fold(title)}
-      title={title}
-      className="flex flex-col gap-3"
+    <section
+      id={anchor(title)}
+      aria-labelledby={anchor(title) + "-title"}
+      className="flex scroll-mt-6 flex-col gap-3"
     >
+      <h2 id={anchor(title) + "-title"} className="text-section text-ink">
+        {title}
+      </h2>
       {children}
-    </FoldSection>
+    </section>
+  );
+}
+
+const readers = ["Your series", "Other students", "Administrator"];
+/**
+ * What the others see, in the order of `readers`. True is everybody, false is
+ * nobody. Each row follows the rule that is named above it.
+ */
+const table: [what: string, about: string, ...seen: (boolean | string)[]][] = [
+  // loadSemesterData in lib/schedule/queries.ts, and lib/results/data.ts
+  ["Marks, grades and CGPA", "What you type in", false, false, false],
+  ["Attendance and submissions", "What you tick", false, false, false],
+  // studentDirectory in lib/student-directory.ts
+  [
+    "Name and roll number",
+    "In lists, leagues and chat, and in short at the sign in",
+    true,
+    true,
+    true,
+  ],
+  // photosFor in lib/gender.ts
+  [
+    "Google photo",
+    "Your picture in the app",
+    "Your gender",
+    "Your gender",
+    "Your gender",
+  ],
+  // registeredUsers, and callFor in lib/chat/intro.ts
+  [
+    "Gender",
+    "Not on your profile",
+    "Your representative",
+    "Juniors, when they write to you",
+    true,
+  ],
+  // visibleDetails in lib/student-profile.ts, and lib/badges/shown.ts
+  [
+    "Profile details and badges",
+    "Blood group, college, contacts",
+    "You choose",
+    "You choose",
+    "You choose",
+  ],
+  // lib/leagues/data.ts
+  [
+    "XP of the week",
+    "In the leagues",
+    true,
+    "Only the first 20",
+    "Only the first 20",
+  ],
+  // loadResults in lib/championship/data.ts
+  [
+    "Marks in a championship",
+    "On Fridays",
+    "Only the first 10",
+    false,
+    "Only the first 10",
+  ],
+  // lib/wall/data.ts
+  ["Posts and photos on the Wall", "What you share there", true, true, true],
+  // offerBlood in lib/wall/actions.ts
+  [
+    "Phone number, if you offer blood",
+    "Sent as a message in Chat",
+    "Whoever asked",
+    "Whoever asked",
+    false,
+  ],
+  // conversation in lib/chat/queries.ts
+  [
+    "Chat messages",
+    "To your series, a group or one person",
+    "Whoever is in the chat",
+    "Whoever is in the chat",
+    false,
+  ],
+  // canSeeAlbum in lib/memories/data.ts
+  ["Photos in an album", "Of your own series", true, false, true],
+  // lib/donations/data.ts and app/dashboard/course-access/manage
+  ["Payments to Mechowarts", "Amount and transaction ID", false, false, true],
+];
+
+/** One row for each thing. A phone puts the three answers below its name. */
+function WhoSees() {
+  const row =
+    "sm:grid sm:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))] sm:items-center sm:gap-4";
+  // The roles stay a table for whoever listens, whatever the layout.
+  return (
+    <div role="table" aria-label="Who can see what" className="sheet px-5 py-2">
+      <div role="rowgroup" className="max-sm:sr-only">
+        <div
+          role="row"
+          className={
+            row +
+            " border-ink text-muted-foreground border-b py-3 text-sm font-medium"
+          }
+        >
+          <span role="columnheader">What</span>
+          {readers.map((reader) => (
+            <span key={reader} role="columnheader">
+              {reader}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div role="rowgroup" className="divide-line divide-y">
+        {table.map(([what, about, ...seen]) => (
+          <div key={what} role="row" className={row + " py-3"}>
+            <div role="rowheader">
+              <p className="text-ink font-semibold">{what}</p>
+              <p className="text-muted-foreground text-sm">{about}</p>
+            </div>
+            {seen.map((answer, i) => (
+              <div
+                key={readers[i]}
+                role="cell"
+                className="flex items-baseline justify-between gap-4 max-sm:mt-1"
+              >
+                <span
+                  aria-hidden
+                  className="text-muted-foreground shrink-0 text-sm sm:hidden"
+                >
+                  {readers[i]}
+                </span>
+                {answer === true ? (
+                  <span className="text-action inline-flex self-center">
+                    <Check aria-hidden className="size-5" />
+                    <span className="sr-only">Yes</span>
+                  </span>
+                ) : answer ? (
+                  <span className="text-ink max-sm:text-right">{answer}</span>
+                ) : (
+                  <span className="text-muted-foreground">No</span>
+                )}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -74,22 +217,45 @@ export default function PrivacyPage() {
         </nav>
         <main
           id="main"
-          className="flex max-w-prose flex-col gap-8 text-base wrap-anywhere"
+          className="mx-auto flex w-full max-w-5xl flex-col gap-8 py-4 text-base wrap-anywhere"
         >
           <PageHeader
-            eyebrow="Last changed on 31 December 2026"
-            title="Your privacy on Mechowarts"
-            detail="What the app stores about you, who can see it, and how to have it deleted."
+            title="Who can see what"
+            detail="We show no ads and never sell your information. You always see your own. This table is the short version, and the full text is below it."
           />
-          <p>
-            Mechowarts is made by students, for students of Mechatronics
-            Engineering at RUET. It is not an official RUET site. It shows no
-            ads, and we do not sell your information.
-          </p>
-          <FoldProvider>
-            <div className="flex flex-col gap-6">
-              <FoldAll names={parts.map(fold)} className="-my-4 self-end" />
-
+          <div className="grid gap-3">
+            <WhoSees />
+            <p className="text-muted-foreground max-w-prose text-sm">
+              The administrator is a student too, and sees their own series and
+              chats like everybody in them. The few people who run the app can
+              reach its database and files. They open them only to keep the app
+              working or to help you.
+            </p>
+          </div>
+          <div className="grid items-start gap-x-12 gap-y-8 pt-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
+            <nav aria-label="On this page" className="lg:sticky lg:top-6">
+              <ul>
+                {parts.map((title) => (
+                  <li key={title}>
+                    <a
+                      href={"#" + anchor(title)}
+                      className="text-action flex min-h-11 items-center hover:underline lg:min-h-9"
+                    >
+                      {title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-muted-foreground mt-3 text-sm">
+                Last changed on 1 January 2027
+              </p>
+            </nav>
+            <div className="flex max-w-prose flex-col gap-10">
+              <p>
+                Mechowarts is made by students, for students of Mechatronics
+                Engineering at RUET. It is not an official RUET site. It shows
+                no ads, and we do not sell your information.
+              </p>
               <Section title="What we store">
                 <Points>
                   <li>
@@ -307,12 +473,12 @@ export default function PrivacyPage() {
                 </p>
                 <p>
                   Write to the same address if something here is unclear or
-                  looks wrong. When this page changes, so does the date at the
-                  top.
+                  looks wrong. When this page changes, so does the date beside
+                  the text.
                 </p>
               </Section>
             </div>
-          </FoldProvider>
+          </div>
         </main>
       </div>
       <RootFooter />

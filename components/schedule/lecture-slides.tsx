@@ -328,7 +328,7 @@ export default function LectureSlides({
                     {resources.length === 1 ? "slide" : "slides"}
                   </span>
                 </h3>
-                <div className="border-line divide-line divide-y border-y">
+                <div className="border-line divide-line divide-y border-t">
                   {groups.map((group) => (
                     <Collapsible
                       key={group.key}

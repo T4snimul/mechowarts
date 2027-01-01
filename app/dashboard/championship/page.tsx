@@ -1,10 +1,14 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Award, LockKeyhole, Target, Timer } from "lucide-react";
+import Block from "@/components/shared/block";
+import CoursePart from "@/components/shared/course-part";
 import EmptyNote from "@/components/shared/empty-note";
-import FoldSection from "@/components/shared/fold";
 import { foldName } from "@/components/shared/fold-cookie";
 import ListRow, { ListSection } from "@/components/shared/list-row";
 import PageHeader from "@/components/shared/page-header";
+import ProgressTrack from "@/components/shared/progress-track";
+import WarmLink from "@/components/shared/warm-link";
 import { Button } from "@/components/ui/button";
 import {
   listFridays,
@@ -37,9 +41,12 @@ import {
 } from "@/lib/schedule/dates";
 import { counted } from "@/lib/schedule/names";
 import { requireStudent } from "@/lib/student-session";
+import { cn } from "@/lib/utils";
 import { ordinal } from "@/lib/leagues/rules";
 import LateAnswers from "../questions/late-answers";
+import Night from "./night";
 import Paper from "./paper";
+import Podium from "./podium";
 import RefreshAt from "./refresh-at";
 import Results from "./results";
 import Start from "./start";
@@ -63,7 +70,7 @@ export default async function ChampionshipPage({
   if (series === access.ownSeries || otherSeries(access).includes(series))
     await settleDue(series);
   return (
-    <div className="page-width flex flex-col gap-8">
+    <div className="stack page-width">
       {params.day ? (
         <OneFriday access={access} day={params.day} series={series} />
       ) : (
@@ -133,7 +140,12 @@ async function ThisWeek({ access }: { access: ScheduleAccess }) {
   if (next.state === "done")
     return (
       <>
-        <PageHeader
+        <Night
+          until={{
+            label: "Time until the results",
+            to: next.closesAt,
+            serverNow: next.now,
+          }}
           eyebrow={next.submitted ? "Your answers are in" : "Your time is up"}
           title="Results at 10 PM"
           detail={`You answered ${next.answered} of ${next.count} questions. You see your mark, your place and every solution when the championship closes.`}
@@ -159,19 +171,17 @@ async function ThisWeek({ access }: { access: ScheduleAccess }) {
       rows: await listFridays(access, series),
     })),
   );
+  const last = fridays[0] && (await loadResults(access, fridays[0].day));
   const past = (
-    <>
-      <Fridays rows={fridays} today={today} />
-      {others.map(({ series, rows }) => (
-        <Fridays key={series} rows={rows} series={series} />
-      ))}
-    </>
+    <Fridays rows={fridays} today={today}>
+      {!!last?.first.length && (
+        <Podium first={last.first} count={last.questions.length} roll={roll} />
+      )}
+    </Fridays>
   );
-  const practise = (
-    <Button asChild>
-      <Link href={questionsHref({})}>Practise questions</Link>
-    </Button>
-  );
+  const elsewhere = others.map(({ series, rows }) => (
+    <Fridays key={series} rows={rows} series={series} />
+  ));
   if (next.state === "no semester")
     return (
       <>
@@ -180,6 +190,7 @@ async function ThisWeek({ access }: { access: ScheduleAccess }) {
           running semester right now.
         </EmptyNote>
         {past}
+        {elsewhere}
       </>
     );
   if (next.state === "skipped" || next.state === "too few")
@@ -196,9 +207,13 @@ async function ThisWeek({ access }: { access: ScheduleAccess }) {
                   ? ` The next one is ${formatDayPhrase(today, next.next)}.`
                   : "")
           }
-          actions={practise}
-        />
+        >
+          <Button asChild className="max-sm:w-full">
+            <Link href={questionsHref({})}>Practise questions</Link>
+          </Button>
+        </PageHeader>
         {past}
+        {elsewhere}
       </>
     );
   const { covers, count } = next;
@@ -208,20 +223,31 @@ async function ThisWeek({ access }: { access: ScheduleAccess }) {
       {next.state === "open" ? (
         <Start count={count} closesAt={next.closesAt} serverNow={next.now} />
       ) : (
-        <PageHeader
+        <Night
           eyebrow={formatShortDate(next.friday) + ", 8 PM to 10 PM"}
           title={`The championship is ${formatDayPhrase(today, next.friday)} at 8 PM`}
           detail={`${count} questions from past papers, about the topics below. Everyone in your series gets the same ones.`}
-          actions={
-            <Button asChild>
-              <Link href={fresh.href}>Practise for Friday</Link>
-            </Button>
-          }
-        />
+          until={{
+            label: "Time until it begins",
+            to: next.opensAt,
+            serverNow: next.now,
+          }}
+        >
+          <Button asChild size="lg" className="text-base max-sm:w-full">
+            <Link href={fresh.href}>
+              <Target aria-hidden /> Practise for Friday
+            </Link>
+          </Button>
+        </Night>
       )}
-      <Covers covers={covers} open={next.state === "open"} />
-      <Rules />
-      {past}
+      <div className={fridays.length ? "rail" : "stack"}>
+        <div className="stack">
+          <Covers covers={covers} open={next.state === "open"} />
+          <Rules />
+        </div>
+        {past}
+      </div>
+      {elsewhere}
       <RefreshAt
         at={
           (next.state === "open" ? next.closesAt + GRACE : next.opensAt) + 1000
@@ -237,123 +263,170 @@ async function ThisWeek({ access }: { access: ScheduleAccess }) {
  * solutions in those lists would show which questions are in the paper.
  */
 function Covers({ covers, open }: { covers: Cover[]; open: boolean }) {
+  const sum = (key: "count" | "tried") =>
+    covers.reduce((total, cover) => total + cover[key], 0);
   return (
-    <FoldSection
-      name="championship-covers"
-      title="What it covers"
-      note={counted(covers.length, "course")}
+    <Block
+      title={open ? "What it covers" : "Are you ready for it?"}
+      aside={`${sum("tried")} of ${sum("count")} tried`}
       guide={open ? undefined : "championship-covers"}
-      className="grid gap-3"
+      className="@container"
     >
-      <ul className="border-line divide-line divide-y border-y">
-        {covers.map(({ course, title, topics, count, tried, href }) => (
-          <ListRow
-            key={course}
-            href={open ? undefined : href}
-            title={title}
-            detail={topics.length ? topics.join(", ") : "The whole course"}
-            // The topics of a test, but not all that was taught so far.
-            whole={topics.length <= MOST_TOPICS}
-            aside={
-              <>
-                <span className="block font-semibold">
-                  {count === 1 ? "1 question" : count + " questions"}
+      <ul className="divide-line -mt-2 divide-y">
+        {covers.map(({ course, title, topics, count, tried, href }) => {
+          const left = count - tried;
+          const content = (
+            <>
+              <CoursePart code={course} />
+              <span className="min-w-0 flex-1">
+                <span className="text-ink block text-base font-semibold wrap-anywhere group-hover:underline group-hover:underline-offset-4">
+                  {title}
                 </span>
-                {!!tried && (
-                  <span className="text-muted-foreground">{tried} tried</span>
-                )}
-              </>
-            }
-          />
-        ))}
+                <span
+                  className={cn(
+                    "text-muted-foreground text-sm wrap-anywhere",
+                    // The topics of a test, but not all that was taught so far.
+                    topics.length <= MOST_TOPICS ? "block" : "line-clamp-2",
+                  )}
+                >
+                  {topics.length ? topics.join(", ") : "The whole course"}
+                </span>
+                <span className="mt-2 flex items-center gap-3">
+                  <span className="w-full max-w-72">
+                    <ProgressTrack done={tried} total={count} />
+                  </span>
+                  <span className="shrink-0 text-sm tabular-nums">
+                    {tried
+                      ? `${tried} of ${count} tried`
+                      : counted(count, "question")}
+                  </span>
+                </span>
+              </span>
+              {!open && (
+                <span className="border-line group-hover:border-dash text-ink flex h-10 shrink-0 items-center self-center rounded-md border px-4 text-sm font-medium tabular-nums @max-md:hidden">
+                  {left ? `Practise ${left}` : "Practise again"}
+                </span>
+              )}
+            </>
+          );
+          const row = "flex items-start gap-4 py-4";
+          return (
+            <li key={course}>
+              {open ? (
+                <div className={row}>{content}</div>
+              ) : (
+                <WarmLink cold href={href} className={"group " + row}>
+                  {content}
+                </WarmLink>
+              )}
+            </li>
+          );
+        })}
       </ul>
       {!open && (
-        <p className="text-muted-foreground max-w-prose text-sm">
+        <p className="border-line text-muted-foreground border-t pt-3 text-sm">
           Open a course to practise exactly what can come up.
           {covers.some(({ topics }) => topics.length) &&
             " If its topics have too few questions, others of the same course fill the paper."}
         </p>
       )}
-    </FoldSection>
+    </Block>
   );
 }
 
-function Rules() {
-  return (
-    <FoldSection
-      name="championship-rules"
-      title="How it works"
-      guide="championship-rules"
-    >
-      <ul className="grid max-w-prose list-disc gap-2 pl-5 text-base">
-        <li>
-          You have one attempt of {MINUTES} minutes, at any time between 8 PM
-          and 10 PM.
+const rules = [
+  {
+    icon: Timer,
+    title: "One attempt",
+    text: `You have ${MINUTES} minutes, at any time between 8 PM and 10 PM.`,
+  },
+  {
+    icon: Award,
+    title: `Up to ${(TAKING_PART_XP + ANSWERS_XP + PLACES_XP[0]).toLocaleString("en-US")} XP`,
+    text: `Answering half of it earns ${TAKING_PART_XP} XP, right answers up to ${ANSWERS_XP}, and the first three places ${PLACES_XP[0]}, ${PLACES_XP[1]} and ${PLACES_XP[2]}.`,
+  },
+  {
+    icon: LockKeyhole,
+    title: "Results at 10 PM",
+    text: "Until then, nobody can open the solutions of its courses.",
+  },
+];
+
+const Rules = () => (
+  <Block title="How it works" guide="championship-rules" className="@container">
+    <ul className="grid gap-5 @xl:grid-cols-3 @xl:gap-6">
+      {rules.map(({ icon: Icon, title, text }) => (
+        <li key={title} className="flex gap-3 @xl:flex-col @xl:gap-2">
+          <Icon aria-hidden className="text-action size-6 shrink-0" />
+          <span>
+            <span className="text-ink block text-base font-semibold">
+              {title}
+            </span>
+            <span className="text-muted-foreground block text-sm">{text}</span>
+          </span>
         </li>
-        <li>
-          Answering half of it earns {TAKING_PART_XP} XP, right answers up to{" "}
-          {ANSWERS_XP}, and the first three places {PLACES_XP[0]},{" "}
-          {PLACES_XP[1]} and {PLACES_XP[2]}.
-        </li>
-        <li>
-          Results come at 10 PM. Until then, nobody can open the solutions of
-          its courses.
-        </li>
-      </ul>
-    </FoldSection>
-  );
-}
+      ))}
+    </ul>
+  </Block>
+);
 
 /** The ones that are over, each with the student's own result. */
 function Fridays({
   rows,
   series,
   today,
+  children,
 }: {
   rows: PastFriday[];
   /** Another series they look after. */
   series?: string;
   today?: string;
+  /** Who came first on the last one. */
+  children?: ReactNode;
 }) {
   if (!rows.length) return null;
-  return (
-    <div data-guide={series ? undefined : "championship-results"}>
+  const list = rows.map(({ day, courses, count, marks, place }) => (
+    <ListRow
+      key={day}
+      href={fridayHref(day, series)}
+      title={
+        today && day >= addDays(today, -7)
+          ? `Last Friday, ${formatShortDate(day)}`
+          : formatShortDate(day)
+      }
+      detail={courses.join(", ")}
+      aside={
+        marks === null ? (
+          !series && <span className="text-muted-foreground">Not taken</span>
+        ) : (
+          <>
+            <span className="block font-semibold">
+              {marks} of {count}
+            </span>
+            {place && (
+              <span className="text-muted-foreground">
+                {ordinal(place)} place
+              </span>
+            )}
+          </>
+        )
+      }
+    />
+  ));
+  if (series)
+    return (
       <ListSection
-        title={series ? `Results of ${series} Series` : "Earlier Fridays"}
-        fold={foldName("championship results", series ?? "own")}
+        title={`Results of ${series} Series`}
+        fold={foldName("championship results", series)}
         note={counted(rows.length, "Friday")}
       >
-        {rows.map(({ day, courses, count, marks, place }) => (
-          <ListRow
-            key={day}
-            href={fridayHref(day, series)}
-            title={
-              today && day >= addDays(today, -7)
-                ? `Last Friday, ${formatShortDate(day)}`
-                : formatShortDate(day)
-            }
-            detail={courses.join(", ")}
-            aside={
-              marks === null ? (
-                !series && (
-                  <span className="text-muted-foreground">Not taken</span>
-                )
-              ) : (
-                <>
-                  <span className="block font-semibold">
-                    {marks} of {count}
-                  </span>
-                  {place && (
-                    <span className="text-muted-foreground">
-                      {ordinal(place)} place
-                    </span>
-                  )}
-                </>
-              )
-            }
-          />
-        ))}
+        {list}
       </ListSection>
-    </div>
+    );
+  return (
+    <Block title="Earlier Fridays" guide="championship-results">
+      {children}
+      <ul className="divide-line -mb-3 divide-y">{list}</ul>
+    </Block>
   );
 }

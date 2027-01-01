@@ -41,7 +41,7 @@ export default function CourseNotes({
       }
     >
       {notes.length ? (
-        <ul className="border-line divide-line divide-y border-y">
+        <ul className="border-line divide-line divide-y border-t">
           {notes.map((note) => {
             const state = stateOf(note);
             const by = note.mine ? "You" : note.owner.name;

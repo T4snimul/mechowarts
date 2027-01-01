@@ -70,13 +70,12 @@ const list = {
   me: "2408020",
   incomplete: false,
 };
+/** Of a student, in the last list that has them. The one above is the series. */
 const row = (name: string) =>
-  within(screen.getByText(name).closest("li") as HTMLElement);
+  within(screen.getAllByText(name).at(-1)!.closest("li") as HTMLElement);
 
 it("lists Google and roll users together with the actions that apply", async () => {
   render(<Users {...list} admin />);
-  expect(screen.getAllByRole("listitem")).toHaveLength(4);
-
   const google = row("Rafi Ahmed");
   expect(google.getByText("2308002")).toBeTruthy();
   const user = userEvent.setup();
@@ -184,7 +183,7 @@ it("names the student, and leaves deleting a used account to the administrator",
   };
   const { rerender } = render(<Users {...list} admin users={[revoked]} />);
   // It is not a new request.
-  expect(screen.queryByText("Waiting for approval")).toBeNull();
+  expect(screen.queryByText("To approve")).toBeNull();
   await user.click(screen.getByRole("button", { name: /Oishi Roy/ }));
   expect(screen.getByRole("button", { name: "Approve again" })).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Delete account" }));
@@ -352,7 +351,7 @@ it("warns when a new request would open somebody else's marks", () => {
 it("assigns a content manager by typing a roll number", async () => {
   const user = userEvent.setup();
   render(<AdminPanel series={["23", "24"]} roles={[]} users={users} />);
-  expect(screen.getAllByText("Nobody has a role yet.")).toHaveLength(2);
+  expect(screen.getAllByText("Choose someone")).toHaveLength(4);
   await user.click(screen.getByRole("button", { name: "Assign role" }));
   const roll = screen.getByLabelText("Roll number");
   await user.type(roll, "2408003");

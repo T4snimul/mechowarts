@@ -314,12 +314,10 @@
 @layer base {
   :root,
   .dark {
-    --scroll-thumb: color-mix(
-      in srgb,
-      var(--muted-foreground) 80%,
-      var(--card)
-    );
-    --scroll-track: color-mix(in srgb, var(--muted) 40%, transparent);
+    --scroll-thumb: color-mix(in srgb, var(--foreground) 24%, transparent);
+    --scroll-hover: color-mix(in srgb, var(--foreground) 42%, transparent);
+    --scroll-active: color-mix(in srgb, var(--foreground) 58%, transparent);
+    --scroll-track: transparent;
   }
 
   @media (forced-colors: none) {
@@ -343,16 +341,16 @@
       ::-webkit-scrollbar-thumb {
         min-width: 32px;
         min-height: 32px;
-        border: 2px solid transparent;
+        border: 3px solid transparent;
         border-radius: 999px;
         background: var(--scroll-thumb);
         background-clip: padding-box;
       }
       ::-webkit-scrollbar-thumb:hover {
-        background-color: var(--primary);
+        background-color: var(--scroll-hover);
       }
       ::-webkit-scrollbar-thumb:active {
-        background-color: var(--primary-hover);
+        background-color: var(--scroll-active);
       }
       ::-webkit-scrollbar-corner {
         background: transparent;

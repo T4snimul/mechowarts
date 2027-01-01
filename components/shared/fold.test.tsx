@@ -63,6 +63,25 @@ it("only folds on phones where wide screens have the room", () => {
   expect(button("Learn next").className).toContain("lg:hidden");
 });
 
+it("keeps each header stuck to the top on the surface of its part", () => {
+  render(
+    <FoldProvider>
+      <FoldSection name="settings" title="Settings">
+        Colours
+      </FoldSection>
+      <FoldSection unframed name="courses-theory" title="Theory">
+        Courses
+      </FoldSection>
+    </FoldProvider>,
+  );
+  const header = (name: string) => button(name).parentElement;
+  expect(header("Settings")?.className).toContain("sticky");
+  expect(header("Settings")?.className).toContain("top-0");
+  expect(header("Settings")?.className).toContain("bg-sheet");
+  expect(header("Theory")?.className).toContain("bg-page");
+  expect(header("Theory")?.className).not.toContain("bg-sheet");
+});
+
 it("closes and opens all parts together", () => {
   const names = ["a", "b"];
   render(

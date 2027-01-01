@@ -104,7 +104,7 @@ export function FoldHeader({
   return (
     <div
       className={cn(
-        "group/fold relative isolate -my-1 flex min-h-11 items-center justify-between gap-x-4",
+        "group/fold bg-sheet sticky top-0 isolate z-20 -my-1 flex min-h-11 items-center justify-between gap-x-4",
         phones && "lg:min-h-8",
         className,
       )}
@@ -197,7 +197,7 @@ export default function FoldSection({
       data-guide={guide}
       className={cn("min-w-0 scroll-mt-4", !unframed && "sheet")}
     >
-      <FoldHeader {...header} />
+      <FoldHeader {...header} className={unframed ? "bg-page" : undefined} />
       <div id={id} className={cn("pt-2", className, hide)}>
         {children}
       </div>

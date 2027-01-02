@@ -43,6 +43,8 @@ const nextConfig: NextConfig = {
   },
   // Short, browser-local reuse for repeat navigations. Mutations refresh the router.
   experimental: {
+    // Render exposes more CPU cores than its build memory can support.
+    ...(process.env.SELF_HOSTED_BUILD ? { cpus: 2 } : {}),
     staleTimes: { dynamic: 60, static: 60 },
     // An import of questions can be large. Vercel stops at 4.5 MB.
     serverActions: { bodySizeLimit: "4mb" },

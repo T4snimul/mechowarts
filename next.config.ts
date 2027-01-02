@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  ...(process.env.SELF_HOSTED_BUILD ? { output: "standalone" as const } : {}),
   images: {
     // Pictures of teachers and staff. Two sizes, kept for 31 days, because the
     // free plan of Vercel counts each picture it makes. A picture of our own

@@ -1,0 +1,57 @@
+services:
+  - type: web
+    name: mechowarts
+    runtime: node
+    region: singapore
+    plan: free
+    branch: deploy/render
+    autoDeployTrigger: commit
+    healthCheckPath: /privacy
+    buildCommand: |
+      set -eu
+      export SITE_URL="${SITE_URL:-$RENDER_EXTERNAL_URL}"
+      node scripts/check-production.mjs
+      npx --yes pnpm@12.23.0 install --frozen-lockfile --ignore-scripts --prod=false
+      node scripts/storage.mjs
+      node scripts/lessons/publish.mjs --save
+      SELF_HOSTED_BUILD=1 node_modules/.bin/next build
+      cp -R .next/static .next/standalone/.next/static
+      mkdir -p .next/standalone/public
+      find public -mindepth 1 -maxdepth 1 ! -name lessons -exec cp -R {} .next/standalone/public/ \;
+      test ! -e .next/standalone/public/lessons
+    startCommand: SITE_URL="${SITE_URL:-$RENDER_EXTERNAL_URL}" HOSTNAME=0.0.0.0 node .next/standalone/server.js
+    envVars:
+      - key: NODE_VERSION
+        value: "24.24.0"
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+      - key: NEXT_PUBLIC_CLERK_SIGN_IN_URL
+        value: /sign-in
+      - key: NEXT_PUBLIC_CLERK_SIGN_UP_URL
+        value: /sign-in
+      - key: NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL
+        value: /dashboard
+      - key: NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL
+        value: /dashboard
+      - key: NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SCHEDULE_ADMIN_EMAIL
+        sync: false
+      - key: R2_ENDPOINT
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: NEXT_PUBLIC_VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false

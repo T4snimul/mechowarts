@@ -18,7 +18,7 @@ export async function GET(
   const access = await getScheduleAccess();
   if (!access || !(await canStudy(access, lesson)))
     return new Response(null, { status: 403, headers });
-  if (process.env.VERCEL_ENV === "production") {
+  if ((process.env.VERCEL_ENV ?? process.env.NODE_ENV) === "production") {
     const track = file === lesson.id + ".mp3" ? lesson.track : lesson.questions;
     const location = await fileLink(
       `lessons/${file.slice(0, -4)}-${track.sounds}.mp3`,

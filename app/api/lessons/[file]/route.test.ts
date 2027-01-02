@@ -36,18 +36,24 @@ it("never signs a locked recording, its questions, or an unknown path", async ()
   expect((await read(id + ".mp3")).status).toBe(403);
   expect(mocks.link).not.toHaveBeenCalled();
 });
-it("signs only the authorized track and never caches the redirect", async () => {
-  vi.stubEnv("VERCEL_ENV", "production");
-  mocks.canStudy.mockResolvedValue(true);
-  const r = await read(id + ".mp3");
-  expect(r.status).toBe(307);
-  expect(r.headers.get("Cache-Control")).toContain("no-store");
-  expect(mocks.link).toHaveBeenCalledWith(`lessons/${id}-${track.sounds}.mp3`);
-  await read(id + "-questions.mp3");
-  expect(mocks.link).toHaveBeenCalledWith(
-    `lessons/${id}-questions-${questions.sounds}.mp3`,
-  );
-});
+it.each(["production", undefined])(
+  "signs only the authorized track and never caches the redirect (Vercel environment %s)",
+  async (environment) => {
+    vi.stubEnv("VERCEL_ENV", environment);
+    vi.stubEnv("NODE_ENV", "production");
+    mocks.canStudy.mockResolvedValue(true);
+    const r = await read(id + ".mp3");
+    expect(r.status).toBe(307);
+    expect(r.headers.get("Cache-Control")).toContain("no-store");
+    expect(mocks.link).toHaveBeenCalledWith(
+      `lessons/${id}-${track.sounds}.mp3`,
+    );
+    await read(id + "-questions.mp3");
+    expect(mocks.link).toHaveBeenCalledWith(
+      `lessons/${id}-questions-${questions.sounds}.mp3`,
+    );
+  },
+);
 it("supports seeking before publication", async () => {
   vi.stubEnv("VERCEL_ENV", "development");
   mocks.canStudy.mockResolvedValue(true);

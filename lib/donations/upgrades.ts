@@ -4,7 +4,7 @@
  */
 export const PRICES_FROM = "29 December 2026";
 
-export type ServiceId = "vercel" | "neon" | "clerk" | "cloudflare";
+export type ServiceId = "render" | "neon" | "clerk" | "cloudflare";
 
 export const services: {
   id: ServiceId;
@@ -20,8 +20,8 @@ export const services: {
     id: "clerk",
     name: "Clerk",
     does: "Sign in with Google",
-    period: "All accounts so far",
-    full: "At the limit, nobody new can sign in with Google. A roll number and a password still work.",
+    period: "Development accounts",
+    full: "The free production plan covers 50,000 monthly retained users. Each person counts once per month.",
     pricing: "https://clerk.com/pricing",
   },
   {
@@ -33,12 +33,12 @@ export const services: {
     pricing: "https://neon.com/pricing",
   },
   {
-    id: "vercel",
-    name: "Vercel",
-    does: "The computer that runs the app",
-    period: "The last 30 days",
-    full: "At a limit, the app can stop for up to 30 days.",
-    pricing: "https://vercel.com/pricing",
+    id: "render",
+    name: "Render Free",
+    does: "Hosts Mechowarts in Singapore",
+    period: "750 running hours and 5 GB of outbound bandwidth per month",
+    full: "After 15 minutes without traffic the site sleeps. The next visit wakes it up.",
+    pricing: "https://render.com/pricing",
   },
   {
     id: "cloudflare",
@@ -50,20 +50,21 @@ export const services: {
   },
 ];
 
+const renewalDate = "2 January 2028";
+export const renewal = {
+  due: renewalDate,
+  id: "renewal",
+  service: "clerk",
+  name: "Renew mechowarts.top",
+  goal: "renew mechowarts.top",
+  cost: 700,
+  every: "year",
+  gets: ["Keep our address for another year."],
+  note: `Renewal is due on ${renewalDate}.`,
+} as const;
+
 export const upgrades = [
-  {
-    id: "address",
-    service: "clerk",
-    name: "Our own web address",
-    goal: "our own web address",
-    cost: 1400,
-    every: "year",
-    gets: [
-      "Google sign in for 50,000 people instead of 100",
-      "An address that is ours, instead of one that ends in vercel.app",
-    ],
-    note: "Clerk only opens its full free plan to sites with an address of their own.",
-  },
+  renewal,
   {
     id: "neon",
     service: "neon",
@@ -79,18 +80,17 @@ export const upgrades = [
     note: "The price follows the use. With many more students it can reach about 2,500 taka a month.",
   },
   {
-    id: "vercel",
-    service: "vercel",
-    name: "Vercel Pro",
-    goal: "Vercel Pro",
-    cost: 2500,
+    id: "render",
+    service: "render",
+    name: "Render Starter",
+    goal: "Render Starter",
+    cost: 875,
     every: "month",
     gets: [
-      "The app goes on when a free limit is reached",
-      "Use worth 20 dollars each month, many times the free processor time",
-      "1,000 GB of transfer a month instead of 100",
+      "Keep the site awake between visits",
+      "Remove the free instance hour limit",
     ],
-    note: "",
+    note: "Bandwidth is billed separately above the workspace allowance.",
   },
   {
     id: "photos",
@@ -113,7 +113,7 @@ export const upgrades = [
       "Stay signed in with Google for longer than seven days",
       "Sign in with a passkey or with a second step",
     ],
-    note: "It needs our own web address first.",
+    note: "Requires a production Clerk instance.",
   },
 ] as const satisfies {
   id: string;
@@ -124,7 +124,7 @@ export const upgrades = [
   /** About this many taka. */
   cost: number;
   every: "month" | "year";
-  gets: string[];
+  gets: readonly string[];
   note: string;
 }[];
 
@@ -135,6 +135,13 @@ export const upgradeIds = upgrades.map(({ id }) => id) as [
   ...UpgradeId[],
 ];
 export const upgradeOf = (id: string) => upgrades.find((u) => u.id === id);
+
+export const costName = (id: string) =>
+  id === "address"
+    ? "mechowarts.top registration"
+    : id === "vercel"
+      ? "Vercel Pro"
+      : (upgradeOf(id)?.name ?? "Another service");
 
 /**
  * The upgrade the money goes to next: the one with the most votes that is not

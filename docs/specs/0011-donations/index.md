@@ -36,8 +36,8 @@ A page shows what the app runs on, how full each free limit is, and what the nex
 - **The message is never stored.** It has the balance of the account in it. Only the transaction ID, the amount, the last four digits of the number and the time are kept, and for 90 days when nobody wrote the donation down.
 - **The number is a setting, not in the code.** The repository is public.
 - **One vote for each donor, not for each taka.** Everyone in a class can take part.
-- **Vercel has no official address for usage.** The app asks the one that the `vercel usage` command uses. If it changes, the page says that the numbers can't be read.
-- **The token for Vercel can change projects too.** Vercel has none that only reads. It stays on the server, like the key of the database.
+- Render shows the free workspace limits. Clerk development counts accounts. Production uses monthly retained users, which the lifetime account count cannot measure.
+- Domain registration is an address expense. Renewal has its own vote and cost so the original purchase never counts towards renewal.
 
 ## Data
 

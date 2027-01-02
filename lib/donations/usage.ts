@@ -21,6 +21,8 @@ export type Usage = { at: number; meters: Meter[] } | null;
 const HALF_AN_HOUR = 30 * 60;
 const GB = 1e9;
 const HOUR = 3600;
+export const clerkDevelopment = () =>
+  process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.startsWith("pk_test_");
 
 /** What each service says about us. It is asked at most twice an hour. */
 export const loadUsage = (id: ServiceId): Promise<Usage> =>
@@ -32,12 +34,7 @@ export const loadUsage = (id: ServiceId): Promise<Usage> =>
     return null;
   });
 
-// An error is not kept, so the next visit asks again.
-//
-// Next gives an old answer once more and asks for a new one after the page is
-// sent. Vercel stops the server then, so that never ends and the old answer
-// stays. With the half hour in the key an old answer is never found, and with
-// the deployment in it a new key counts at once.
+// Refresh on each deployment and every half hour.
 const remember = (id: ServiceId, load: () => Promise<Meter[] | null>) => () =>
   unstable_cache(
     async (): Promise<Usage> => {
@@ -47,94 +44,30 @@ const remember = (id: ServiceId, load: () => Promise<Meter[] | null>) => () =>
     [
       "service-usage",
       id,
-      process.env.VERCEL_DEPLOYMENT_ID ?? "",
+      process.env.RENDER_GIT_COMMIT ?? "",
       String(Math.floor(Date.now() / 1000 / HALF_AN_HOUR)),
     ],
     { revalidate: HALF_AN_HOUR },
   )();
 
 const ask: Record<ServiceId, () => Promise<Usage>> = {
-  vercel: remember("vercel", vercel),
+  render: async () => null,
   neon: remember("neon", neon),
   clerk: remember("clerk", clerk),
   cloudflare: remember("cloudflare", cloudflare),
 };
 
-async function json<T>(url: string, token: string, body?: object): Promise<T> {
+async function json<T>(url: string, token: string): Promise<T> {
   const response = await fetch(url, {
-    method: body ? "POST" : "GET",
     headers: {
       Authorization: "Bearer " + token,
       Accept: "application/json",
-      ...(body && { "Content-Type": "application/json" }),
     },
-    body: body && JSON.stringify(body),
     cache: "no-store",
     signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) throw new Error(`It answered ${response.status}.`);
   return response.json();
-}
-
-/** The question the `vercel usage` command asks. Every project shares a limit. */
-async function vercel(): Promise<Meter[] | null> {
-  const { USAGE_VERCEL_TOKEN: token, USAGE_VERCEL_TEAM: team } = process.env;
-  if (!token || !team) return null;
-  const to = new Date();
-  const count = async (metric: string, unit?: string) => {
-    const { metric: about, results } = await json<{
-      metric: { unit?: { name?: string } };
-      results: {
-        totalValue: number;
-        views?: {
-          byGroup?: {
-            results: {
-              dimensionValues: { resourceId?: string };
-              totalValue: number;
-            }[];
-          };
-        };
-      };
-    }>(
-      "https://api.vercel.com/v1/usage-metrics/query?teamId=" +
-        encodeURIComponent(team),
-      token,
-      {
-        metric,
-        from: new Date(to.getTime() - 30 * 24 * HOUR * 1000).toISOString(),
-        to: to.toISOString(),
-        format: "scalar",
-        views: {
-          total: { groupBy: [] },
-          byGroup: { groupBy: ["resourceId"] },
-        },
-      },
-    );
-    if (unit && about.unit?.name !== unit)
-      throw new Error(`${metric} is counted in ${about.unit?.name} now.`);
-    return {
-      used: results.totalValue,
-      own: results.views?.byGroup?.results.find(
-        ({ dimensionValues }) =>
-          dimensionValues.resourceId === process.env.VERCEL_PROJECT_ID,
-      )?.totalValue,
-    };
-  };
-  const [cpu, calls] = await Promise.all([
-    count("fluid_cpu_duration", "millisecond"),
-    count("function_invocations"),
-  ]);
-  const hours = (ms: number) => ms / 1000 / HOUR;
-  return [
-    {
-      name: "Processor time",
-      used: hours(cpu.used),
-      own: cpu.own === undefined ? undefined : hours(cpu.own),
-      limit: 4,
-      unit: "hours",
-    },
-    { name: "Requests to the server", ...calls, limit: 1_000_000, unit: "" },
-  ];
 }
 
 async function neon(): Promise<Meter[]> {
@@ -183,20 +116,17 @@ async function neon(): Promise<Meter[]> {
 }
 
 async function clerk(): Promise<Meter[] | null> {
-  if (guestMode()) return null;
+  if (guestMode() || !clerkDevelopment()) return null;
   // Not clerkClient(): it reads the headers of the request, and Next refuses
   // that inside an answer that is kept.
   const client = createClerkClient({
     secretKey: process.env.CLERK_SECRET_KEY,
   });
-  // Keys for testing are all a site without its own address can get.
-  const testing =
-    process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.startsWith("pk_test_");
   return [
     {
-      name: "Google accounts",
+      name: "Clerk accounts",
       used: await client.users.getCount(),
-      limit: testing ? 100 : 50_000,
+      limit: 100,
       unit: "",
     },
   ];

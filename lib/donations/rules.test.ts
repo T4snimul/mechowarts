@@ -101,9 +101,9 @@ it("accepts an amount and a transaction ID as people type them", () => {
 });
 
 it("puts the money towards the upgrade with the most votes", () => {
-  expect(nextUpgrade({}, [])?.id).toBe("address");
-  expect(nextUpgrade({ neon: 1, vercel: 2 }, [])?.id).toBe("vercel");
-  expect(nextUpgrade({ neon: 1, vercel: 2 }, ["vercel"])?.id).toBe("neon");
+  expect(nextUpgrade({ address: 1 }, ["address"])?.id).toBe("renewal");
+  expect(nextUpgrade({ neon: 1, render: 2 }, [])?.id).toBe("render");
+  expect(nextUpgrade({ neon: 1, render: 2 }, ["render"])?.id).toBe("neon");
   expect(
     nextUpgrade(
       {},

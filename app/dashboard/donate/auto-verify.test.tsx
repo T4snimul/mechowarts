@@ -50,7 +50,7 @@ const admin = (set: Partial<DonationWork> = {}) =>
     <AdminWork
       work={{ ...work, ...set }}
       address="https://example.com/api/bkash"
-      connected={{ vercel: true, neon: true }}
+      connected={{ neon: true }}
       costs={[]}
     />,
   );

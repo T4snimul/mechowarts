@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { isDeletedRoll } from "@/lib/deleted-roll";
 import { addDonationCost, removeDonationCost } from "@/lib/donations/actions";
 import type { Donations, DonationWork } from "@/lib/donations/data";
-import { upgradeOf, upgrades } from "@/lib/donations/upgrades";
+import { costName, upgrades } from "@/lib/donations/upgrades";
 import { taka } from "@/lib/notes/words";
 import { checkNote } from "./check-note";
 import {
@@ -143,7 +143,7 @@ function Costs({ costs }: { costs: Donations["costs"] }) {
               key={cost.id}
               className="flex items-center justify-between gap-4 py-2 text-base"
             >
-              {upgradeOf(cost.upgrade)?.name}, {taka(cost.amount)}
+              {costName(cost.upgrade)}, {taka(cost.amount)}
               <ConfirmAction
                 title="Take this payment away?"
                 description="The money counts as left again, and the upgrade can get votes."

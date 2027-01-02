@@ -14,7 +14,7 @@ import { SECRET_HEADER, TEST_MESSAGE } from "@/lib/donations/rules";
 import CopyButton from "./copy-button";
 import { when } from "./when";
 
-export type Connected = { vercel: boolean; neon: boolean };
+export type Connected = { neon: boolean };
 
 const Code = ({ children }: { children: ReactNode }) => (
   <code className="bg-muted rounded-xs px-1 text-sm break-all">{children}</code>
@@ -241,32 +241,14 @@ export default function SetupGuide({
       </Step>
 
       {connected && (
-        <Step
-          number={5}
-          title="Live numbers of Vercel and Neon"
-          done={connected.vercel && connected.neon}
-        >
+        <Step number={5} title="Neon usage" done={connected.neon}>
           <p className="text-base">
-            Clerk, Cloudflare and the size of the database need nothing. The
-            other two need a key, saved in Vercel under Environment Variables.
-            They start to work with the next deployment.
+            To show compute hours and transfer, create a project API key in
+            Neon. In Render’s Environment settings, save it as{" "}
+            <Code>USAGE_NEON_KEY</Code> and the project ID as{" "}
+            <Code>USAGE_NEON_PROJECT</Code>. Save and redeploy. The database
+            size is available without a key.
           </p>
-          <ul className="list-disc space-y-2 pl-5 text-base">
-            <li>
-              <strong>Vercel{connected.vercel && ", connected"}:</strong> in
-              Account Settings, Tokens, make a token for only your team, with
-              all its projects. One for a single project can’t read the usage.
-              Save it as <Code>USAGE_VERCEL_TOKEN</Code>, and the Team ID from
-              the team’s settings as <Code>USAGE_VERCEL_TEAM</Code>. The token
-              can also change your projects, so never show it to anybody.
-            </li>
-            <li>
-              <strong>Neon{connected.neon && ", connected"}:</strong> in the
-              organization’s settings, API keys, make a key for only this
-              project. Save it as <Code>USAGE_NEON_KEY</Code>, and the Project
-              ID from the project’s settings as <Code>USAGE_NEON_PROJECT</Code>.
-            </li>
-          </ul>
         </Step>
       )}
     </ol>

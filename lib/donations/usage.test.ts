@@ -11,7 +11,7 @@ vi.mock("@/lib/storage", () => ({
   storageReady: () => false,
   storageSize: vi.fn(),
 }));
-// As on Vercel: an answer that was kept is given for ever, however old it is.
+// Simulate a stale cache: an answer that was kept is given for ever, however old it is.
 vi.mock("next/cache", () => ({
   unstable_cache:
     (load: () => Promise<unknown>, parts: string[]) => async () => {
@@ -41,6 +41,7 @@ import { loadUsage } from "./usage";
 beforeEach(() => {
   vi.unstubAllEnvs();
   vi.stubEnv("GUEST_DEMO", "");
+  vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "pk_test_x");
   state.count.mockReset();
   state.answers.clear();
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -49,7 +50,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test("counts the Google accounts, with the limit of the keys in use", async () => {
+test("never compares lifetime accounts to monthly retained users", async () => {
   state.count.mockResolvedValue(7);
   vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "pk_test_x");
   expect((await loadUsage("clerk"))?.meters).toMatchObject([
@@ -57,18 +58,16 @@ test("counts the Google accounts, with the limit of the keys in use", async () =
   ]);
   state.answers.clear();
   vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "pk_live_x");
-  expect((await loadUsage("clerk"))?.meters).toMatchObject([
-    { used: 7, limit: 50_000 },
-  ]);
+  expect(await loadUsage("clerk")).toBeNull();
+  expect(state.count).toHaveBeenCalledTimes(1);
 });
 
 test("a service that is away or not connected leaves the page standing", async () => {
   state.count.mockRejectedValue(new Error("away"));
-  vi.stubEnv("USAGE_VERCEL_TOKEN", "");
   vi.stubEnv("USAGE_NEON_KEY", "");
   expect(
     await Promise.all(
-      (["clerk", "vercel", "neon", "cloudflare"] as const).map(loadUsage),
+      (["clerk", "render", "neon", "cloudflare"] as const).map(loadUsage),
     ),
   ).toEqual([null, null, null, null]);
 });
@@ -84,6 +83,6 @@ test("asks again after half an hour, and at once in a new deployment", async () 
   vi.setSystemTime(new Date("2027-01-01T10:31:00Z"));
   expect(await used()).toBe(8);
   state.count.mockResolvedValue(9);
-  vi.stubEnv("VERCEL_DEPLOYMENT_ID", "dpl_new");
+  vi.stubEnv("RENDER_GIT_COMMIT", "dpl_new");
   expect(await used()).toBe(9);
 });

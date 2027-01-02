@@ -418,7 +418,7 @@ export const guides: Record<string, GuideStep[]> = {
     {
       target: '[data-guide="services"]',
       title: "What the app runs on",
-      text: "How full each free limit is, read from the services themselves, and what the next step would cost.",
+      text: "See the free limits, available usage figures and the cost of each upgrade.",
     },
     {
       target: '[data-guide="donate"]',

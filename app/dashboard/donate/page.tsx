@@ -25,11 +25,12 @@ import {
   nextUpgrade,
   PRICES_FROM,
   services,
-  upgradeOf,
+  costName,
+  renewal,
   upgrades,
   type Upgrade,
 } from "@/lib/donations/upgrades";
-import { loadUsage } from "@/lib/donations/usage";
+import { clerkDevelopment, loadUsage } from "@/lib/donations/usage";
 import { taka } from "@/lib/notes/words";
 import { getDashboardAccess } from "@/lib/schedule/dashboard-access";
 import { formatShortDate, todayInDhaka } from "@/lib/schedule/dates";
@@ -58,7 +59,7 @@ export default async function DonatePage() {
     <div className="stack page-width">
       <PageHeader
         title={headline(data, next)}
-        detail="Mechowarts runs on four free plans, and each has a limit. Donations pay for the next step, and everyone who gave votes on which one comes first."
+        detail="Donations pay for our domain and service upgrades. Everyone who gives can vote on what to fund next."
       />
       <Bench>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
@@ -67,7 +68,7 @@ export default async function DonatePage() {
             donated so far
             {people > 0 && ` by ${counted(people, "person", "people")}`}
             {data.given > data.left &&
-              `, and ${taka(data.given - data.left)} spent on upgrades`}
+              `, and ${taka(data.given - data.left)} spent`}
           </p>
           {data.number ? (
             <Donate number={data.number} />
@@ -77,12 +78,18 @@ export default async function DonatePage() {
             </p>
           )}
         </div>
+        {paid.includes("address") && !paid.includes(renewal.id) && (
+          <p className="mt-3 text-base">
+            Renewing mechowarts.top will cost {taka(renewal.cost)} on{" "}
+            {renewal.due}.
+          </p>
+        )}
         <Steps data={data} paid={paid} />
       </Bench>
 
       <div className="rail">
         <div className="stack">
-          <Block title="How full is each service?" guide="services">
+          <Block title="Free plans and usage" guide="services">
             <ul className="border-line divide-line divide-y border-t">
               {services.map(({ id, name, does, full, period }) => (
                 <li
@@ -92,11 +99,28 @@ export default async function DonatePage() {
                   <div className="grid content-start gap-1">
                     <h3 className="text-ink text-base font-semibold">{name}</h3>
                     <p className="text-muted-foreground text-base">{does}</p>
-                    <p className="text-muted-foreground text-sm">{full}</p>
+                    <p className="text-muted-foreground text-sm">
+                      {id === "clerk" && clerkDevelopment()
+                        ? "We’re using Clerk’s development instance. "
+                        : ""}
+                      {full}
+                    </p>
                   </div>
-                  <Suspense fallback={<Skeleton className="h-16 w-full" />}>
-                    <Meters usage={loadUsage(id)} period={period} />
-                  </Suspense>
+                  {id === "render" ? (
+                    <p className="text-base">
+                      {period}. If we use up the free allowance, the site can
+                      pause until the next billing cycle.
+                    </p>
+                  ) : id === "clerk" && !clerkDevelopment() ? (
+                    <p className="text-base">
+                      Clerk counts people who return at least 24 hours after
+                      signing up.
+                    </p>
+                  ) : (
+                    <Suspense fallback={<Skeleton className="h-16 w-full" />}>
+                      <Meters usage={loadUsage(id)} period={period} />
+                    </Suspense>
+                  )}
                 </li>
               ))}
             </ul>
@@ -130,12 +154,14 @@ export default async function DonatePage() {
                     className="flex justify-between gap-4 py-3 text-base"
                   >
                     <span>
-                      {upgradeOf(upgrade)?.name ?? "Another service"}
+                      {costName(upgrade)}
                       <span className="text-muted-foreground block text-sm">
                         {formatShortDate(todayInDhaka(createdAt))}
                       </span>
                     </span>
-                    <span className="tabular-nums">{taka(amount)}</span>
+                    <span className="shrink-0 tabular-nums">
+                      {taka(amount)}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -225,9 +251,6 @@ export default async function DonatePage() {
           work={work}
           address={new URL("/api/bkash", siteUrl).href}
           connected={{
-            vercel:
-              !!process.env.USAGE_VERCEL_TOKEN &&
-              !!process.env.USAGE_VERCEL_TEAM,
             neon:
               !!process.env.USAGE_NEON_KEY && !!process.env.USAGE_NEON_PROJECT,
           }}
@@ -289,7 +312,7 @@ function Steps({ data, paid }: { data: Donations; paid: string[] }) {
               </span>
               <span className="text-muted-foreground block text-sm tabular-nums">
                 {i || !there
-                  ? `About ${taka(cost)} a ${every}`
+                  ? `${id === renewal.id ? "" : "About "}${taka(cost)} a ${every}`
                   : `${there.toLocaleString("en")} of ${taka(cost)}`}
               </span>
             </span>
@@ -369,7 +392,8 @@ function UpgradeItem({
       </div>
       <details className="group/more">
         <summary className="text-muted-foreground hover:text-ink flex w-fit cursor-pointer list-none items-center gap-1 py-1 text-sm max-lg:min-h-11 [&::-webkit-details-marker]:hidden">
-          About {taka(cost)} a {every}
+          {id === renewal.id ? "" : "About "}
+          {taka(cost)} a {every}
           <ChevronDown
             aria-hidden
             className="size-4 transition-transform group-open/more:rotate-180"

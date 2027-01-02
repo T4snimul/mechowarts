@@ -57,12 +57,13 @@ const data: SemesterData = {
   finalExams: [],
   results: [],
 };
-const show = (date: string, time: string, topics = true) => {
+const show = (date: string, time: string, topics = true, semester = data) => {
   const now = utcMilliseconds(date, time);
   render(
     <CourseTest
-      data={data}
-      upcoming={upcomingTests(data, now)[0]}
+      data={semester}
+      courseSlides={courseSlides}
+      upcoming={upcomingTests(semester, now)[0]}
       topics={
         topics
           ? [
@@ -106,4 +107,57 @@ it("says that it runs now, and that nobody added its topics", () => {
     "Class test now, since 9:40 AM",
   );
   expect(screen.getByText(/topics have not been added yet/)).toBeTruthy();
+});
+
+function withSlides(slideIds: string[]) {
+  const semester = structuredClone(data);
+  semester.classTests[0].slideIds = slideIds;
+  return semester;
+}
+
+const courseSlides = [
+  {
+    teacherAssignmentId: "t2",
+    id: "other",
+    title: "Another teacher",
+    topicKeys: ["a"],
+    driveUrl: "https://drive.google.com/file/d/323456789012345/view",
+  },
+  {
+    teacherAssignmentId: "t1",
+    id: "one",
+    title: "Lecture 1",
+    topicKeys: ["a", "b"],
+    driveUrl: "https://drive.google.com/file/d/123456789012345/view",
+  },
+  {
+    teacherAssignmentId: "t1",
+    id: "two",
+    title: "Lecture 2",
+    topicKeys: [],
+    driveUrl: "https://drive.google.com/file/d/223456789012345/view",
+  },
+];
+
+it("links only the assigned slides even when another file covers the topics", () => {
+  show("2026-12-27", "12:00", true, withSlides(["two"]));
+  expect(screen.getByText("Slides to study")).toBeTruthy();
+  expect(
+    screen.getByRole("link", { name: "Lecture 2" }).getAttribute("href"),
+  ).toContain("223456789012345/preview");
+  expect(screen.queryByText("Lecture 1")).toBeNull();
+});
+
+it("suggests a matching slide once when only topics were assigned", () => {
+  show("2026-12-27", "12:00", true, withSlides([]));
+  expect(screen.getByText("Related slides")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Lecture 1" })).toBeTruthy();
+  expect(screen.queryByText("Lecture 2")).toBeNull();
+  expect(screen.queryByText("Another teacher")).toBeNull();
+});
+
+it("keeps the count when a selected slide is missing and no topics are listed", () => {
+  show("2026-12-27", "12:00", false, withSlides(["two", "missing"]));
+  expect(screen.getByText(/2 slides to study/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Lecture 2" })).toBeTruthy();
 });

@@ -801,6 +801,7 @@ export default async function CourseResourceView({
             <CourseTest
               data={data}
               upcoming={upcoming}
+              courseSlides={courseSlides}
               topics={testTopics}
               study={study}
               href={page}

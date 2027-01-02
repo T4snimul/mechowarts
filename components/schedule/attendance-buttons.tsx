@@ -1,5 +1,6 @@
 "use client";
 
+import { entryLabel } from "@/lib/schedule/routine";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, X } from "lucide-react";
@@ -57,7 +58,7 @@ export default function AttendanceButtons({
   const variant = present ? "secondary" : "destructive";
   const button = {
     type: "button" as const,
-    "aria-label": `${label} · ${entry.courseCode} · ${formatShortDate(entry.date)} P${entry.firstPeriod}. ${action}`,
+    "aria-label": `${label} · ${entry.courseCode} · ${formatShortDate(entry.date)} ${entryLabel(entry)}. ${action}`,
     title: action,
     disabled: pending,
     onClick: toggle,
@@ -105,8 +106,8 @@ export default function AttendanceButtons({
             entry.courseCode +
             " " +
             formatShortDate(entry.date) +
-            " P" +
-            entry.firstPeriod
+            " " +
+            entryLabel(entry)
           }
           aria-busy={pending}
           className="pointer-events-auto relative inline-flex shrink-0 items-center"

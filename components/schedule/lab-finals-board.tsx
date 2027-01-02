@@ -17,7 +17,6 @@ import {
   formatDateLabel,
   formatShortDate,
   formatTime12,
-  periodLabel,
 } from "@/lib/schedule/dates";
 import { labLabels } from "@/lib/schedule/groups";
 import { listed } from "@/lib/schedule/names";
@@ -26,7 +25,7 @@ import {
   labFinalIssue,
   labFinalOptions,
 } from "@/lib/schedule/lab-finals";
-import { finalSlot, holdsFinal } from "@/lib/schedule/routine";
+import { entryLabel, finalSlot, holdsFinal } from "@/lib/schedule/routine";
 import { semesterDays, EXAM_HOURS } from "@/lib/schedule/semester-rules";
 import type { LabFinals, LabViva, SemesterData } from "@/lib/schedule/types";
 import ActionError from "./action-error";
@@ -205,7 +204,7 @@ export default function LabFinalsBoard({
                                   {[
                                     e.week && "Week " + e.week,
                                     formatShortDate(e.date),
-                                    periodLabel(e.firstPeriod, e.periodCount),
+                                    entryLabel(e),
                                     e.room,
                                   ]
                                     .filter(Boolean)
@@ -228,8 +227,7 @@ export default function LabFinalsBoard({
                         {slot ? (
                           <>
                             <span className="text-muted-foreground text-sm">
-                              {formatDateLabel(slot.date)} ·{" "}
-                              {periodLabel(slot.firstPeriod, slot.periodCount)}{" "}
+                              {formatDateLabel(slot.date)} · {entryLabel(slot)}{" "}
                               · {slot.room}
                             </span>
                             <CalendarEntryLink

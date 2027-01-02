@@ -52,7 +52,7 @@ import type { Vacation } from "@/lib/schedule/types";
 import type { CalendarView } from "@/lib/schedule/calendar";
 import { groupsOverlap, labLabels } from "@/lib/schedule/groups";
 import { occurrenceId } from "@/lib/schedule/attendance";
-import { entryTimes } from "@/lib/schedule/routine";
+import { byStart, entryTimes } from "@/lib/schedule/routine";
 import { cn } from "@/lib/utils";
 import SubmissionDetails from "./submission-details";
 import TeacherNames from "./teacher-names";
@@ -485,10 +485,27 @@ export default function RoutineGrid({
   const hasExams = DAYS.some((day) =>
     exams.some((exam) => exam.date === addDays(weekStart, DAY_OFFSETS[day])),
   );
-  // In the lunch break, after P9: tests that no period can hold.
-  const between = entries.filter(
-    (entry) => !entry.firstPeriod && DAYS.includes(entry.day),
-  );
+  // Two short tests can share a grid cell without sharing any minutes.
+  const abovePeriods = (entry: RoutineGridEntry) =>
+    !entry.firstPeriod ||
+    (!!entry.startTime &&
+      (entry.kind !== "test" ||
+        !validatePeriodSpan(entry.firstPeriod, entry.periodCount) ||
+        entries.some(
+          (other) =>
+            other !== entry &&
+            other.day === entry.day &&
+            other.kind === "test" &&
+            periodRangesOverlap(
+              entry.firstPeriod,
+              entry.periodCount,
+              other.firstPeriod,
+              other.periodCount,
+            ),
+        )));
+  const between = entries
+    .filter((entry) => abovePeriods(entry) && DAYS.includes(entry.day))
+    .sort(byStart);
   const hasTop = hasExams || hasDeadlines || between.length > 0;
   const firstRow = hasTop ? 3 : 2;
   // A usual week fits a laptop. A box is never as high as its words, but as its
@@ -538,7 +555,7 @@ export default function RoutineGrid({
         ref={entry.key === news ? reveal : undefined}
         style={place}
         {...hueOf(entry.courseCode)}
-        {...(cancelled || !entry.firstPeriod ? {} : draggable(entry))}
+        {...(cancelled || abovePeriods(entry) ? {} : draggable(entry))}
         className={cn(
           drag && "pointer-events-none",
           "group relative m-0.5 flex min-h-0 flex-col overflow-hidden rounded-sm border-l-[5px] px-2 text-sm",
@@ -726,7 +743,7 @@ export default function RoutineGrid({
 
                   const items = entries
                     .filter((e) => e.date === date)
-                    .sort((a, b) => a.firstPeriod - b.firstPeriod);
+                    .sort(byStart);
                   return (
                     <div
                       key={date}
@@ -938,7 +955,13 @@ export default function RoutineGrid({
                   style={{ gridRow: 2, gridColumn: 1 }}
                   className="bg-sheet text-muted-foreground sticky left-0 z-20 border-r border-b p-2 text-sm"
                 >
-                  {hasExams ? "Exams" : between.length ? "Tests" : "Due"}
+                  {between.some((e) => e.kind !== "test")
+                    ? "Other times"
+                    : hasExams
+                      ? "Exams"
+                      : between.length
+                        ? "Tests"
+                        : "Due"}
                 </div>
                 {DAYS.map((day, dayIndex) => (
                   <div
@@ -1028,6 +1051,7 @@ export default function RoutineGrid({
             })}
 
             {entries.map((entry) => {
+              if (abovePeriods(entry)) return null;
               const slotIndex = slotRowIndex(entry.firstPeriod);
               const dayIndex = DAYS.indexOf(entry.day);
               if (slotIndex < 0 || dayIndex < 0) return null;

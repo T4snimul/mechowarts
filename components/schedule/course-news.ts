@@ -1,3 +1,4 @@
+import { byStart, entryTimes } from "@/lib/schedule/routine";
 import type { RoutineGridEntry, SemesterData } from "@/lib/schedule/types";
 import type { Submission } from "@/lib/schedule/types";
 import {
@@ -10,7 +11,6 @@ import { calendarFinals, teachingWeekStarts } from "@/lib/schedule/calendar";
 import {
   formatDayPhrase,
   formatTime12,
-  periodStartTime,
   todayInDhaka,
   utcMilliseconds,
 } from "@/lib/schedule/dates";
@@ -70,9 +70,7 @@ export function semesterFacts(data: SemesterData, today: string) {
 export const nextClass = (classes: RoutineGridEntry[], now: Date) =>
   classes
     .filter((entry) => !finishedBy(entry, now))
-    .sort(
-      (a, b) => a.date.localeCompare(b.date) || a.firstPeriod - b.firstPeriod,
-    )
+    .sort(byStart)
     .at(0);
 
 /** "Today, 10:50 AM" */
@@ -80,7 +78,7 @@ export function classTime(entry: RoutineGridEntry, now: Date) {
   const day = formatDayPhrase(todayInDhaka(now), entry.date);
   return startedBy(entry, now)
     ? "Now"
-    : `${capital(day.replace(/^on /, ""))}, ${formatTime12(periodStartTime(entry.firstPeriod))}`;
+    : `${capital(day.replace(/^on /, ""))}, ${formatTime12(entryTimes(entry).start)}`;
 }
 
 /** The news of the sessionals: when and where the next lab is. */
@@ -88,7 +86,7 @@ export function labTitle(entry: RoutineGridEntry, now: Date) {
   const room = entry.room ? " in " + entry.room : "";
   if (startedBy(entry, now)) return `Your lab is on now${room}`;
   const day = formatDayPhrase(todayInDhaka(now), entry.date);
-  return `Next lab ${day === "today" ? "" : day + " "}at ${formatTime12(periodStartTime(entry.firstPeriod))}${room}`;
+  return `Next lab ${day === "today" ? "" : day + " "}at ${formatTime12(entryTimes(entry).start)}${room}`;
 }
 
 export type LabMark = "attended" | "missed" | "next" | "later";

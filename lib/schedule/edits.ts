@@ -14,16 +14,16 @@ import {
   isTimeString,
   normalizeTime,
   periodLabel,
-  periodRangesOverlap,
+  timeRangeToPeriods,
   timeToMinutes,
   timeRangesOverlap,
   utcMilliseconds,
   validatePeriodSpan,
   weekStartFor,
 } from "./dates";
-import { groupsOverlap, splitLab } from "./groups";
+import { splitLab } from "./groups";
 import { labFinalIssue, labFinalOptions } from "./lab-finals";
-import { buildRoutineBaseEntries, sameAsWeekly } from "./routine";
+import { buildRoutineBaseEntries, sameAsWeekly, samePlace } from "./routine";
 import { examTimeIssue, semesterDayIssue } from "./semester-rules";
 import {
   meetingsConflict,
@@ -216,24 +216,14 @@ function saveMeeting(
         `This overlaps ${byId.get(clash.courseId)?.code}, ${clash.day} ${periodLabel(clash.firstPeriod, clash.periodCount)}.`,
       );
     for (const change of next.calendarChanges) {
-      if (
-        change.action !== "add" ||
-        change.day !== slot.day ||
-        change.firstPeriod === null ||
-        change.periodCount === null ||
-        !periodRangesOverlap(
-          slot.firstPeriod,
-          slot.periodCount,
-          change.firstPeriod,
-          change.periodCount,
-        )
-      )
-        continue;
+      if (change.action !== "add" || change.day !== slot.day) continue;
       const week = change.weekStartDate ?? weekStartFor(change.targetDate!);
-      const there = buildRoutineBaseEntries(week, next).find(
-        (entry) => entry.weeklyMeetingId === slot.id,
+      const entries = buildRoutineBaseEntries(week, next);
+      const there = entries.find((entry) => entry.weeklyMeetingId === slot.id);
+      const added = entries.find(
+        (entry) => entry.key === "change:" + change.id,
       );
-      if (there && groupsOverlap(there.labGroup, change.labGroup))
+      if (there && added && samePlace(there, added))
         throw new ActionError(
           `This overlaps ${byId.get(change.courseId ?? "")?.code ?? "a class"} on ${formatDateLabel(there.date)}, which was added in the Calendar.`,
         );
@@ -262,18 +252,7 @@ function removeMeeting(data: SemesterData, { id }: { id: string }) {
 
 /** Something else at the same time as this class, on the same day. */
 const overlapping = (entries: RoutineGridEntry[], own: RoutineGridEntry) =>
-  entries.find(
-    (entry) =>
-      entry.key !== own.key &&
-      entry.date === own.date &&
-      groupsOverlap(own.labGroup, entry.labGroup) &&
-      periodRangesOverlap(
-        entry.firstPeriod,
-        entry.periodCount,
-        own.firstPeriod,
-        own.periodCount,
-      ),
-  );
+  entries.find((entry) => entry.key !== own.key && samePlace(entry, own));
 
 /** Adds a class for one day, or changes a weekly class on one day. */
 function saveDayClass(
@@ -289,6 +268,8 @@ function saveDayClass(
     teacherAssignmentId: string;
     secondTeacherAssignmentId?: string | null;
     labGroup?: LabGroup | null;
+    customStartTime?: string | null;
+    customEndTime?: string | null;
     firstPeriod: number;
     periodCount: number;
     room: string;
@@ -332,7 +313,20 @@ function saveDayClass(
     originalDate = input.originalDate;
   }
 
-  const span = periods(input.firstPeriod, input.periodCount);
+  const custom =
+    input.customStartTime != null || input.customEndTime != null
+      ? customTimes(input.customStartTime, input.customEndTime)
+      : null;
+  if (custom) {
+    const issue = examTimeIssue(custom.customStartTime, custom.customEndTime);
+    if (issue) throw new ActionError(issue);
+  }
+  const span = custom
+    ? (timeRangeToPeriods(custom.customStartTime, custom.customEndTime) ?? {
+        firstPeriod: 0,
+        periodCount: 0,
+      })
+    : periods(input.firstPeriod, input.periodCount);
   const room = requireText(input.room, "Room", 80);
   const day = dayNameForDate(targetDate);
   if (!isSchoolDay(day))
@@ -357,6 +351,7 @@ function saveDayClass(
     labGroup: checkLabGroup(input.labGroup, course.type),
     day,
     ...span,
+    ...custom,
     room,
   };
   const usual = {
@@ -593,13 +588,19 @@ function testTimes(input: TestTimes) {
       throw new ActionError(SPAN_ISSUE);
     return { ...none, periodStart, periodCount };
   }
-  const start = normalizeTime(input.customStartTime);
-  const end = normalizeTime(input.customEndTime);
+  return {
+    ...none,
+    ...customTimes(input.customStartTime, input.customEndTime),
+  };
+}
+function customTimes(from?: string | null, to?: string | null) {
+  const start = normalizeTime(from);
+  const end = normalizeTime(to);
   if (!start || !end || !isTimeString(start) || !isTimeString(end))
     throw new ActionError("Enter valid custom start and end times.");
   if (timeToMinutes(end) <= timeToMinutes(start))
     throw new ActionError("Custom end time must be after the start time.");
-  return { ...none, customStartTime: start, customEndTime: end };
+  return { customStartTime: start, customEndTime: end };
 }
 
 /** The same, but a test that is not confirmed does not need a time. */
@@ -987,6 +988,8 @@ export const stored = {
     secondTeacherAssignmentId: row.secondTeacherAssignmentId ?? null,
     labGroup: row.labGroup ?? null,
     day: row.day,
+    customStartTime: normalizeTime(row.customStartTime),
+    customEndTime: normalizeTime(row.customEndTime),
     firstPeriod: row.firstPeriod,
     periodCount: row.periodCount,
     room: row.room,

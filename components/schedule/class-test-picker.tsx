@@ -1,5 +1,6 @@
 "use client";
 
+import { entryLabel } from "@/lib/schedule/routine";
 import { EmptySlot } from "./empty-slot";
 import { Button } from "@/components/ui/button";
 import {
@@ -58,10 +59,7 @@ export default function ClassTestPicker({
                     {entry.courseCode} · {teacher.teacherName}
                   </span>
                   <span className="text-muted-foreground truncate text-sm">
-                    P{entry.firstPeriod}
-                    {entry.periodCount > 1 &&
-                      "–P" + (entry.firstPeriod + entry.periodCount - 1)}{" "}
-                    · {entry.room}
+                    {entryLabel(entry)} · {entry.room}
                   </span>
                 </span>
               </Button>

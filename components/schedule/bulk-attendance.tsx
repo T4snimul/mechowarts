@@ -1,5 +1,6 @@
 "use client";
 
+import { byStart, entryLabel } from "@/lib/schedule/routine";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -59,7 +60,7 @@ export default function BulkAttendance({
     .sort(
       (left, right) =>
         right.entry.date.localeCompare(left.entry.date) ||
-        left.entry.firstPeriod - right.entry.firstPeriod,
+        byStart(left.entry, right.entry),
     );
   const semesterId = rows[0]?.semesterId;
   if (!semesterId) return fallback;
@@ -179,7 +180,7 @@ export default function BulkAttendance({
                         onCheckedChange={() => toggle([row])}
                       />
                       <span className="text-muted-foreground text-sm">
-                        P{entry.firstPeriod}
+                        {entryLabel(entry)}
                       </span>
                       <span className="font-medium">
                         {entry.courseCode}

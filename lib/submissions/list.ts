@@ -5,7 +5,7 @@ import {
 } from "@/lib/schedule/attendance";
 import { timeToMinutes } from "@/lib/schedule/dates";
 import { labLabels, groupsOverlap, type Half } from "@/lib/schedule/groups";
-import { entryTimes } from "@/lib/schedule/routine";
+import { byStart, entryTimes } from "@/lib/schedule/routine";
 import type {
   LabGroup,
   RoutineGridEntry,
@@ -68,9 +68,7 @@ export function labReports(
     ),
   })
     .filter(({ kind }) => kind === "lab")
-    .sort(
-      (a, b) => a.date.localeCompare(b.date) || a.firstPeriod - b.firstPeriod,
-    );
+    .sort(byStart);
   return courses.flatMap(({ id }) => {
     const saved = overrides.filter((row) => row.courseId === id && row.lab);
     const [first, second] = halves.map((half) => {

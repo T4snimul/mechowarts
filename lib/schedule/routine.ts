@@ -10,7 +10,8 @@ import {
   formatTime12,
   isSchoolDay,
   periodEndTime,
-  periodRangesOverlap,
+  periodLabel,
+  formatTimeRange,
   periodStartTime,
   timeRangeToPeriods,
   weekStartFor,
@@ -164,15 +165,29 @@ export function buildRoutineBaseEntries(
   return collectEntries(weekStart, data, teaching);
 }
 
-const samePlace = (a: RoutineGridEntry, b: RoutineGridEntry) =>
-  a.date === b.date &&
-  groupsOverlap(a.labGroup, b.labGroup) &&
-  periodRangesOverlap(
-    a.firstPeriod,
-    a.periodCount,
-    b.firstPeriod,
-    b.periodCount,
+export function samePlace(a: RoutineGridEntry, b: RoutineGridEntry) {
+  const left = entryTimes(a);
+  const right = entryTimes(b);
+  return (
+    a.date === b.date &&
+    groupsOverlap(a.labGroup, b.labGroup) &&
+    left.start < right.end &&
+    right.start < left.end
   );
+}
+
+export function entryLabel(entry: RoutineGridEntry) {
+  return entry.startTime && entry.endTime
+    ? formatTimeRange(entry.startTime, entry.endTime)
+    : periodLabel(entry.firstPeriod, entry.periodCount);
+}
+
+export function byStart(a: RoutineGridEntry, b: RoutineGridEntry) {
+  return (
+    a.date.localeCompare(b.date) ||
+    entryTimes(a).start.localeCompare(entryTimes(b).start)
+  );
+}
 
 /**
  * Weekly classes that were called off or moved away, unless something else is
@@ -223,9 +238,18 @@ export function entryTimes(
 }
 
 /** "Mon 8:00 AM", with its date when that is not in the week shown. */
-function moment(date: string, weekStart: string, firstPeriod: number | null) {
+function moment(
+  date: string,
+  weekStart: string,
+  firstPeriod: number | null,
+  custom?: string | null,
+) {
   const day = dayNameForDate(date);
-  const time = firstPeriod ? formatTime12(periodStartTime(firstPeriod)) : "";
+  const time = custom
+    ? formatTime12(custom)
+    : firstPeriod
+      ? formatTime12(periodStartTime(firstPeriod))
+      : "";
   return weekStartFor(date) === weekStart
     ? `${day} ${time}`.trim()
     : `${day} ${formatShortDate(date)}` + (time && ", " + time);
@@ -244,6 +268,7 @@ export function sameAsWeekly(
   change: CalendarChangeView,
 ) {
   return (
+    !change.customStartTime &&
     weekly.date === changeDate(change) &&
     weekly.courseId === change.courseId &&
     weekly.firstPeriod === change.firstPeriod &&
@@ -268,7 +293,8 @@ function difference(
   if (!usual) return "Extra class";
   const moved =
     usual.date !== changeDate(change) ||
-    usual.firstPeriod !== change.firstPeriod;
+    usual.firstPeriod !== change.firstPeriod ||
+    !!change.customStartTime;
   const place = moment(usual.date, weekStart, usual.firstPeriod);
   // Another course has its own room and teacher, so they are not news.
   if (usual.courseId !== change.courseId)
@@ -346,7 +372,12 @@ function collectEntries(
         cancelled: (moved ?? removed)?.id,
         ...(to &&
           groupsOverlap(group, moved.labGroup) && {
-            movedTo: moment(to, weekStart, moved.firstPeriod),
+            movedTo: moment(
+              to,
+              weekStart,
+              moved.firstPeriod,
+              moved.customStartTime,
+            ),
           }),
       });
   }
@@ -396,6 +427,10 @@ function collectEntries(
       `change:${change.id}`,
     );
     if (entry) {
+      if (change.customStartTime && change.customEndTime) {
+        entry.startTime = change.customStartTime;
+        entry.endTime = change.customEndTime;
+      }
       const from = change.originalDate && weekStartFor(change.originalDate);
       const meeting = data.weeklyMeetings.find(
         ({ id }) => id === change.replacesMeetingId,

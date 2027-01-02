@@ -9,6 +9,7 @@ import {
   weekStartFor,
 } from "./dates";
 import {
+  byStart,
   buildRoutineBaseEntries,
   availableDays,
   teachingWeekStarts,
@@ -131,9 +132,7 @@ export function classTestSlot(
         days.includes(e.date) &&
         (!requested || e.date === requested),
     )
-    .sort(
-      (a, b) => a.date.localeCompare(b.date) || a.firstPeriod - b.firstPeriod,
-    );
+    .sort(byStart);
   const meeting =
     (teacher &&
       matches.find((e) => e.teacherNames.includes(teacher.teacherName))) ||

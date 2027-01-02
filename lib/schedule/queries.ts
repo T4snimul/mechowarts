@@ -551,6 +551,8 @@ export async function loadSemesterData(
       teacherAssignmentId: row.teacherAssignmentId,
       labGroup: row.labGroup,
       day: row.day,
+      customStartTime: normalizeTime(row.customStartTime),
+      customEndTime: normalizeTime(row.customEndTime),
       firstPeriod: row.firstPeriod,
       periodCount: row.periodCount,
       room: row.room,

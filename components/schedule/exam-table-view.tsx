@@ -208,12 +208,12 @@ export default function ExamTableView({
       plannedDay: entry.day,
       state: "confirmed",
       confirmedDate: entry.date,
-      timeMode: "period",
-      periodStart: entry.firstPeriod,
-      periodCount: entry.periodCount,
+      timeMode: entry.startTime ? "custom" : "period",
+      periodStart: entry.startTime ? null : entry.firstPeriod,
+      periodCount: entry.startTime ? null : entry.periodCount,
       room: entry.room,
-      customStartTime: null,
-      customEndTime: null,
+      customStartTime: entry.startTime ?? null,
+      customEndTime: entry.endTime ?? null,
       cancellationNotice: null,
     });
   }

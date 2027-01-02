@@ -1,0 +1,3 @@
+ALTER TABLE "calendar_changes" ADD COLUMN "custom_start_time" time;--> statement-breakpoint
+ALTER TABLE "calendar_changes" ADD COLUMN "custom_end_time" time;--> statement-breakpoint
+ALTER TABLE "calendar_changes" ADD CONSTRAINT "calendar_changes_custom_time_check" CHECK (("calendar_changes"."custom_start_time" is null and "calendar_changes"."custom_end_time" is null) or ("calendar_changes"."action" = 'add' and "calendar_changes"."custom_start_time" is not null and "calendar_changes"."custom_end_time" is not null and "calendar_changes"."custom_end_time" > "calendar_changes"."custom_start_time"));

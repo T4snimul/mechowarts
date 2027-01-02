@@ -1,9 +1,11 @@
+import { buildWeekEntries, entryTimes } from "@/lib/schedule/routine";
 import { describe, expect, it } from "vitest";
 import {
   applyEdit,
   applyEdits,
   isSameSchedule,
   scheduleDiff,
+  stored,
   type Edit,
   type EditInput,
   type EditType,
@@ -260,4 +262,79 @@ describe("says what is wrong", () => {
       applyEdit(marked, edit("removeFinal", { id: data.finalExams[0].id })),
     ).toThrow(/saved student marks/);
   });
+});
+
+it("moves one occurrence after P9, then restores its regular period", () => {
+  const late = edit("saveDayClass", {
+    ...moved,
+    targetDate: moved.originalDate,
+    customStartTime: "18:15",
+    customEndTime: "19:10",
+  });
+  const data = applyEdit(base, late);
+  const entry = buildWeekEntries("2026-12-12", data).find(
+    (e) => e.date === moved.originalDate,
+  )!;
+  expect(entry.firstPeriod).toBe(0);
+  expect(entryTimes(entry)).toEqual({ start: "18:15", end: "19:10" });
+  const [added] = scheduleDiff(base, data).changes.added;
+  expect(stored.change(added)).toMatchObject({
+    customStartTime: "18:15",
+    customEndTime: "19:10",
+  });
+  const restored = applyEdit(
+    data,
+    edit("saveDayClass", {
+      ...moved,
+      replaceId: late.id,
+      targetDate: moved.originalDate,
+      firstPeriod: 1,
+    }),
+  );
+  expect(restored.calendarChanges).toEqual([]);
+});
+
+it("checks custom classes by the minute and rejects incomplete or reversed times", () => {
+  const add = (start: string, end: string) =>
+    edit("saveDayClass", {
+      ...moved,
+      weeklyMeetingId: undefined,
+      customStartTime: start,
+      customEndTime: end,
+    });
+  const data = applyEdit(base, add("08:00", "08:20"));
+  expect(() => applyEdit(data, add("08:20", "08:40"))).not.toThrow();
+  expect(() => applyEdit(data, add("08:19", "08:40"))).toThrow(/overlaps/);
+  expect(() => applyEdit(base, add("20:30", "21:15"))).toThrow(/9 PM/);
+  expect(() => applyEdit(base, add("18:30", ""))).toThrow(/valid custom/);
+  expect(() => applyEdit(base, add("18:30", "18:15"))).toThrow(/after/);
+});
+
+it("keeps a custom class when an evening test ends at its start", () => {
+  const data = applyEdit(
+    base,
+    edit("saveDayClass", {
+      ...moved,
+      customStartTime: "18:30",
+      customEndTime: "19:00",
+    }),
+  );
+  const withTest = applyEdit(
+    data,
+    edit("saveTest", {
+      ...test,
+      confirmedDate: moved.targetDate,
+      timeMode: "custom",
+      periodStart: null,
+      periodCount: null,
+      customStartTime: "18:00",
+      customEndTime: "18:30",
+    }),
+  );
+  expect(
+    buildWeekEntries("2026-12-12", withTest)
+      .filter((e) => e.date === moved.targetDate)
+      .map((e) => e.kind)
+      .sort(),
+  ).toEqual(["class", "test"]);
 });

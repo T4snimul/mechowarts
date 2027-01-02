@@ -93,6 +93,8 @@ export interface CalendarChangeView {
   teacherAssignmentId: string | null;
   labGroup?: LabGroup | null;
   day: ScheduleDayName | null;
+  customStartTime?: string | null;
+  customEndTime?: string | null;
   firstPeriod: number | null;
   periodCount: number | null;
   room: string | null;

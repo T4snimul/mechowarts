@@ -1,3 +1,4 @@
+import { entryTimes } from "@/lib/schedule/routine";
 import {
   finishedBy,
   occurrenceId,
@@ -9,8 +10,6 @@ import {
   classTestTimeRange,
   formatShortDate,
   formatTime12,
-  periodEndTime,
-  periodStartTime,
   todayInDhaka,
   utcMilliseconds,
 } from "@/lib/schedule/dates";
@@ -173,13 +172,13 @@ function classNotes(data: SemesterData, group: Half, now: number): Draft[] {
     .map((entry) => {
       const occurrence = occurrenceId(entry);
       const absent = absences.has(entry.courseId + occurrence);
-      const end = periodEndTime(entry.firstPeriod, entry.periodCount);
+      const end = entryTimes(entry).end;
       return {
         key: "class:" + occurrence,
         kind: "class",
         title: className(entry) + " is over",
         body:
-          `${formatShortDate(entry.date)}, ${formatTime12(periodStartTime(entry.firstPeriod))} to ${formatTime12(end)}. ` +
+          `${formatShortDate(entry.date)}, ${formatTime12(entryTimes(entry).start)} to ${formatTime12(end)}. ` +
           `You are marked ${absent ? "absent" : "present"}.`,
         href: dayHref(entry.date),
         at: utcMilliseconds(entry.date, end),

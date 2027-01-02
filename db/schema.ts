@@ -337,6 +337,8 @@ export const calendarChanges = pgTable(
     teacherAssignmentId: uuid("teacher_assignment_id"),
     labGroup: labGroup("lab_group"),
     day: scheduleDay("day"),
+    customStartTime: time("custom_start_time"),
+    customEndTime: time("custom_end_time"),
     firstPeriod: integer("first_period"),
     periodCount: integer("period_count"),
     room: varchar("room", { length: 80 }),
@@ -355,6 +357,10 @@ export const calendarChanges = pgTable(
     check(
       "calendar_changes_one_target_check",
       sql`(${table.targetDate} is not null and ${table.weekStartDate} is null) or (${table.targetDate} is null and ${table.weekStartDate} is not null)`,
+    ),
+    check(
+      "calendar_changes_custom_time_check",
+      sql`(${table.customStartTime} is null and ${table.customEndTime} is null) or (${table.action} = 'add' and ${table.customStartTime} is not null and ${table.customEndTime} is not null and ${table.customEndTime} > ${table.customStartTime})`,
     ),
     check(
       "calendar_changes_action_shape_check",

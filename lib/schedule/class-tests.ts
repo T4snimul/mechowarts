@@ -5,7 +5,7 @@ import {
   DAY_OFFSETS,
   formatDateLabel,
 } from "./dates";
-import { buildWeekEntries } from "./routine";
+import { byStart, buildWeekEntries } from "./routine";
 import { shortName } from "./teachers";
 import type { ClassTestView, ScheduleDayName, SemesterData } from "./types";
 
@@ -155,7 +155,7 @@ export function classTestChoices(
         entry.day === day &&
         entry.kind === (quiz ? "lab" : "class"),
     )
-    .sort((a, b) => a.firstPeriod - b.firstPeriod)
+    .sort(byStart)
     .flatMap((entry) => {
       const course = data.courses.find((c) => c.id === entry.courseId);
       return (course?.teachers ?? [])

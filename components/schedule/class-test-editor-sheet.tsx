@@ -1,5 +1,6 @@
 "use client";
 
+import { entryLabel } from "@/lib/schedule/routine";
 import ConfirmAction from "@/components/shared/confirm-action";
 import CalendarEntryLink from "./calendar-entry-link";
 import CancelTest from "./cancel-test";
@@ -131,26 +132,30 @@ export default function ClassTestEditorSheet({
         ? "period"
         : undefined,
   );
-  const timeMode = modeOverride ?? (meeting ? "period" : "unset");
+  const timeMode =
+    modeOverride ??
+    (meeting?.startTime ? "custom" : meeting ? "period" : "unset");
   const [startOverride, setPeriodStart] = useState(
     editing?.periodStart?.toString(),
   );
   const [countOverride, setPeriodCount] = useState(
     editing?.periodCount?.toString(),
   );
-  const periodStart = startOverride ?? String(meeting?.firstPeriod ?? 1);
+  const periodStart = startOverride ?? String(meeting?.firstPeriod || 1);
   const suggestedCount = String(meeting?.periodCount ?? 1);
   const periodCount =
     countOverride ??
     (validatePeriodSpan(Number(periodStart), Number(suggestedCount))
       ? suggestedCount
       : "1");
-  const [customStart, setCustomStart] = useState(
-    normalizeTime(editing?.customStartTime) ?? "09:00",
+  const [customStartOverride, setCustomStart] = useState(
+    normalizeTime(editing?.customStartTime) ?? undefined,
   );
-  const [customEnd, setCustomEnd] = useState(
-    normalizeTime(editing?.customEndTime) ?? "10:00",
+  const [customEndOverride, setCustomEnd] = useState(
+    normalizeTime(editing?.customEndTime) ?? undefined,
   );
+  const customStart = customStartOverride ?? meeting?.startTime ?? "09:00";
+  const customEnd = customEndOverride ?? meeting?.endTime ?? "10:00";
   const [roomOverride, setRoom] = useState(editing?.room ?? undefined);
   const room = roomOverride ?? meeting?.room ?? "";
   const [selection, setSelection] = useState<TestSelection>({
@@ -356,9 +361,7 @@ export default function ClassTestEditorSheet({
                   : "Enter a teaching week to see the date."}
               {meeting && (
                 <span className="block text-sm">
-                  Timetable ·{" "}
-                  {periodLabel(meeting.firstPeriod, meeting.periodCount)} ·{" "}
-                  {meeting.room}
+                  Timetable · {entryLabel(meeting)} · {meeting.room}
                 </span>
               )}
             </p>

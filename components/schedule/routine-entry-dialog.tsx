@@ -57,7 +57,7 @@ import {
 } from "@/lib/schedule/clashes";
 import { listed } from "@/lib/schedule/names";
 import { holdsFinal } from "@/lib/schedule/routine";
-import { semesterDays } from "@/lib/schedule/semester-rules";
+import { EXAM_HOURS, semesterDays } from "@/lib/schedule/semester-rules";
 import {
   LAB_STARTS,
   LAB_PERIODS,
@@ -294,11 +294,11 @@ function EntryFields({
     String(
       weeklyLab
         ? LAB_PERIODS
-        : (entry?.periodCount ??
+        : entry?.periodCount ||
             (template === "lab" &&
             validatePeriodSpan(initial.firstPeriod ?? 1, 3)
               ? 3
-              : 1)),
+              : 1),
     ),
   );
   const [second, setSecond] = useState(
@@ -328,9 +328,10 @@ function EntryFields({
     slideIds: test?.slideIds ?? [],
   });
   const [plan, setPlan] = useState("");
+  const timed = test ?? change;
   const originalPeriod =
-    test?.customStartTime && test.customEndTime
-      ? timeRangeToPeriods(test.customStartTime, test.customEndTime)
+    timed?.customStartTime && timed.customEndTime
+      ? timeRangeToPeriods(timed.customStartTime, timed.customEndTime)
           ?.firstPeriod
       : undefined;
   const shift =
@@ -340,9 +341,9 @@ function EntryFields({
       : 0;
   const shiftedTime = (time?: string | null) =>
     time && shift ? minutesToTime(timeToMinutes(time) + shift) : (time ?? "");
-  const [start, setStart] = useState(shiftedTime(test?.customStartTime));
-  const [end, setEnd] = useState(shiftedTime(test?.customEndTime));
-  const custom = !!test?.customStartTime;
+  const [start, setStart] = useState(shiftedTime(timed?.customStartTime));
+  const [end, setEnd] = useState(shiftedTime(timed?.customEndTime));
+  const [custom, setCustom] = useState(!!timed?.customStartTime);
   const plans = data.classTests.filter(
     (t) => t.courseId === courseId && t.state === "planned",
   );
@@ -361,6 +362,7 @@ function EntryFields({
       firstPeriod,
       periodCount,
       room,
+      custom,
       start,
       end,
       selection,
@@ -411,8 +413,8 @@ function EntryFields({
           timeMode: custom ? "custom" : "period",
           periodStart: custom ? null : Number(firstPeriod),
           periodCount: custom ? null : Number(periodCount),
-          customStartTime: start || null,
-          customEndTime: end || null,
+          customStartTime: custom ? start : null,
+          customEndTime: custom ? end : null,
           room,
           ...teacherSelection(
             teachers.find((t) => t.id === teacherId),
@@ -428,6 +430,8 @@ function EntryFields({
         {
           ...values,
           targetDate,
+          customStartTime: custom ? start : null,
+          customEndTime: custom ? end : null,
           replaceId: change?.id,
           weeklyMeetingId: meeting?.id,
           originalDate: meeting
@@ -694,20 +698,60 @@ function EntryFields({
             </>
           )}
         </div>
+        {!weeklyOnly && (
+          <div className="space-y-1.5">
+            <Label htmlFor="meeting-time-mode">Time</Label>
+            <Choice
+              id="meeting-time-mode"
+              className="w-full"
+              label="Time"
+              value={custom ? "custom" : "period"}
+              options={[
+                ["period", "Periods"],
+                ["custom", "Custom times"],
+              ]}
+              onChange={(mode) => {
+                if (mode === "custom" && !start && !end) {
+                  setStart(periodStartTime(Number(firstPeriod)));
+                  setEnd(
+                    periodEndTime(Number(firstPeriod), Number(periodCount)),
+                  );
+                }
+                if (
+                  mode === "period" &&
+                  !validatePeriodSpan(Number(firstPeriod), Number(periodCount))
+                )
+                  setPeriodCount("1");
+                setCustom(mode === "custom");
+              }}
+            />
+          </div>
+        )}
         {custom ? (
           <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
-            <Input
-              type="time"
-              aria-label="Start time"
-              value={start}
-              onChange={(e) => setStart(e.target.value)}
-            />
-            <Input
-              type="time"
-              aria-label="End time"
-              value={end}
-              onChange={(e) => setEnd(e.target.value)}
-            />
+            <div className="space-y-1.5">
+              <Label htmlFor="meeting-start">Start time</Label>
+              <Input
+                type="time"
+                id="meeting-start"
+                {...EXAM_HOURS}
+                value={start}
+                onChange={(e) => setStart(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="meeting-end">End time</Label>
+              <Input
+                type="time"
+                id="meeting-end"
+                {...EXAM_HOURS}
+                value={end}
+                onChange={(e) => setEnd(e.target.value)}
+              />
+            </div>
+            <p className="text-muted-foreground col-span-full text-sm">
+              Choose a time between 7 AM and 9 PM.
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-2">

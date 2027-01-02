@@ -1,6 +1,6 @@
 import { teachingWeekStarts } from "./calendar";
 import { addDays, isDateString, isTimeString, weekStartFor } from "./dates";
-import { buildWeekEntries, holdsFinal } from "./routine";
+import { byStart, buildWeekEntries, holdsFinal } from "./routine";
 import type { LabFinals, SemesterData } from "./types";
 
 export const labGroups = ["first", "second"] as const;
@@ -24,9 +24,7 @@ export function labFinalOptions(data: SemesterData) {
     .at(-1);
   const slots = entries
     .filter((e) => e.kind === "lab" && e.labGroup !== "pending")
-    .sort(
-      (a, b) => a.date.localeCompare(b.date) || a.firstPeriod - b.firstPeriod,
-    );
+    .sort(byStart);
   // A lab without a weekly class, such as Industrial Training, has no final.
   const labs = data.courses.filter((course) => course.type === "lab");
   const weekly = new Set(
